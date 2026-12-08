@@ -622,7 +622,7 @@
     try { if (musicCtx.state === 'suspended' && musicCtx.resume) musicCtx.resume(); } catch (e) {}
     musicStep = 0;
     musicNote();
-    musicTimer = setInterval(musicNote, 700);
+    musicTimer = setInterval(musicNote, 460);
   }
 
   function musicStop() {
