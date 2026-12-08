@@ -202,8 +202,12 @@
       renderSessions();
       $('#chipGroup').textContent = GROUP;
       var tpl = $('#tplFull');
-      tpl.href = 'templates/schedule-' + GROUP + '.xlsx';
+      var full = 'templates/schedule-' + GROUP + '.xlsx';
+      tpl.href = full;
       tpl.setAttribute('download', 'schedule-' + GROUP + '.xlsx');
+      fetch(full, { method: 'HEAD' }).then(function (r) {
+        if (!r.ok) tpl.href = 'templates/schedule-blank.xlsx';
+      }).catch(function () { tpl.href = 'templates/schedule-blank.xlsx'; });
     });
   }
 
@@ -248,10 +252,58 @@
 
   function afterSignIn() {
     showApp(true);
-    return loadSubjects().then(refresh).then(function () {
+    var ready = window.QZ_GROUPS ? window.QZ_GROUPS.load().then(function () {
+      var sel = $('#groupSel');
+      if (sel) { window.QZ_GROUPS.fill(sel, GROUP); GROUP = sel.value || GROUP; }
+    }).catch(function () {}) : Promise.resolve();
+    return ready.then(loadSubjects).then(refresh).then(function () {
       if (window.QZ_CODES && window.QZ_CODES.initCodes) return window.QZ_CODES.initCodes();
     }).catch(function (e) {
       say(e.message || 'تعذر تحميل الجلسات.', 'err');
+    });
+  }
+
+  function syncCodes() {
+    if (window.QZ_CODES && window.QZ_CODES.setGroup) {
+      return window.QZ_CODES.setGroup(GROUP).catch(function () {});
+    }
+    return Promise.resolve();
+  }
+
+  function doNewGroup() {
+    var name = ($('#ngName').value || '').trim();
+    var start = $('#ngStart').value || '10:00';
+    var min = parseInt($('#ngMin').value, 10) || 45;
+    var msg = $('#ngMsg');
+    if (!window.QZ_GROUPS) {
+      msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'تعذر الإنشاء.';
+      return;
+    }
+    if (!name) {
+      msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'اسم المجموعة مطلوب.';
+      return;
+    }
+    var btn = $('#ngSave');
+    btn.disabled = true;
+    msg.hidden = false; msg.className = 'imp-msg'; msg.textContent = '';
+    window.QZ_GROUPS.create(name, start, min).then(function (g) {
+      return window.QZ_GROUPS.load().then(function () {
+        var sel = $('#groupSel');
+        window.QZ_GROUPS.fill(sel, g && g.id);
+        GROUP = sel.value || (g && g.id) || GROUP;
+        $('#chipGroup').textContent = GROUP;
+        $('#ngName').value = '';
+        $('#newGroupCard').hidden = true;
+        $('#previewCard').hidden = true;
+        current = null;
+        $('#fileInput').value = '';
+        btn.disabled = false;
+        say('تم إنشاء ' + GROUP + '.', 'ok');
+        return refresh();
+      });
+    }).then(syncCodes).catch(function (e) {
+      btn.disabled = false;
+      msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = (e.message || 'تعذر الإنشاء.');
     });
   }
 
@@ -272,8 +324,22 @@
       current = null;
       $('#fileInput').value = '';
       say('');
-      refresh().catch(function (e) { say(e.message || 'تعذر التحميل.', 'err'); });
+      refresh().then(syncCodes).catch(function (e) { say(e.message || 'تعذر التحميل.', 'err'); });
     });
+
+    var ngBtn = $('#newGroupBtn');
+    if (ngBtn) {
+      ngBtn.addEventListener('click', function () {
+        var card = $('#newGroupCard');
+        card.hidden = !card.hidden;
+        if (!card.hidden) { $('#ngMsg').hidden = true; $('#ngName').focus(); }
+      });
+      $('#ngCancel').addEventListener('click', function () {
+        $('#newGroupCard').hidden = true;
+        $('#ngMsg').hidden = true;
+      });
+      $('#ngSave').addEventListener('click', doNewGroup);
+    }
 
     $('#loginBtn').addEventListener('click', function () {
       var mail = ($('#loginEmail').value || '').trim();
@@ -308,6 +374,8 @@
     preview: function () { return current; },
     rows: function (rows) { return renderPreview(IMP.validate(rows, { existing: existing, group: GROUP })); },
     confirm: doConfirm,
-    file: handleFile
+    file: handleFile,
+    groups: function () { return window.QZ_GROUPS ? window.QZ_GROUPS.list() : []; },
+    newGroup: doNewGroup
   };
 })();

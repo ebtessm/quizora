@@ -215,6 +215,13 @@
     if (sel) sel.addEventListener('change', function () { GROUP = sel.value; load(); });
     $('#exportBtn').addEventListener('click', function () { if (cache.length) exportAttendance(cache); });
     load();
+    if (sel && window.QZ_GROUPS) {
+      window.QZ_GROUPS.load().then(function () {
+        window.QZ_GROUPS.fill(sel, GROUP);
+        GROUP = sel.value || GROUP;
+        return load();
+      }).catch(function () {});
+    }
   }
 
   /* ---------- شاشة الكود للمتدرب ---------- */
@@ -277,6 +284,7 @@
     exportRows: function (rows) { exportAttendance(rows); },
     signIn: signIn,
     initCodes: function () { return loadSubjects().then(loadSessions).then(initImportCodes); },
+    setGroup: function (g) { GROUP = g; return loadSubjects().then(loadSessions).then(initImportCodes); },
     hasToken: function () { return !!token(); }
   };
 })();
