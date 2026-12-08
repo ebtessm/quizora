@@ -16,6 +16,7 @@
   var SUBJ = {};
   var existing = [];
   var current = null;
+  var pendingMaterial = null;
 
   var $ = function (s) { return document.querySelector(s); };
 
@@ -80,7 +81,7 @@
   }
 
   function loadExisting() {
-    var cols = 'id,day_no,session_date,weekday,subject_id,instructor,start_time,end_time,has_test,material_available';
+    var cols = 'id,day_no,session_date,weekday,subject_id,instructor,start_time,end_time,has_test,material_available,pdf_path';
     return get('sessions?select=' + cols + '&group_id=eq.' + encodeURIComponent(GROUP) + '&order=day_no.asc')
       .then(function (rows) {
         existing = (rows || []).map(function (r) {
@@ -95,7 +96,8 @@
             start: r.start_time,
             end: r.end_time,
             hasTest: r.has_test !== false,
-            hasMaterial: r.material_available !== false
+            hasMaterial: r.material_available !== false,
+            pdf: r.pdf_path || ''
           };
         });
         return existing;
@@ -175,6 +177,47 @@
     });
   }
 
+  var MAT_MAX = 41943040;
+
+  function isStoredMaterial(path) {
+    return /\/storage\/v1\/object\/public\/materials\//.test(String(path || ''));
+  }
+
+  function materialUrl(path) {
+    return base + '/storage/v1/object/public/materials/' + path;
+  }
+
+  function uploadMaterial(sessionId, file) {
+    var path = GROUP + '/s' + sessionId + '.pdf';
+    return S.jsonFetch(base + '/storage/v1/object/materials/' + path, {
+      method: 'POST',
+      headers: headers({ 'Content-Type': 'application/pdf', 'x-upsert': 'true' }),
+      body: file
+    }, 180000).then(function () {
+      return rpc('set_session_material', {
+        p_session_id: Number(sessionId),
+        p_url: materialUrl(path) + '?v=' + Date.now(),
+        p_page: null
+      });
+    });
+  }
+
+  function onMaterialFile(file) {
+    if (!file || !pendingMaterial) return;
+    var id = pendingMaterial;
+    pendingMaterial = null;
+    var isPdf = /\.pdf$/i.test(file.name || '') || file.type === 'application/pdf';
+    if (!isPdf) { say('الملف ليس PDF.', 'err'); return; }
+    if (file.size > MAT_MAX) { say('الحجم أكبر من 40 ميجابايت.', 'err'); return; }
+    say('جار رفع المادة…');
+    uploadMaterial(id, file).then(function () {
+      say('تم رفع المادة.', 'ok');
+      return refresh();
+    }).catch(function (e) {
+      say('تعذر الرفع: ' + (e.message || ''), 'err');
+    });
+  }
+
   function renderSessions() {
     var box = $('#sessionList');
     if (!existing.length) {
@@ -182,7 +225,7 @@
       return;
     }
     var rows = existing.slice().sort(function (a, b) { return a.dayNo - b.dayNo; });
-    var head = '<thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>المدة</th><th>المحتوى</th></tr></thead>';
+    var head = '<thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>المدة</th><th>المحتوى</th><th>ملف المادة</th></tr></thead>';
     var body = rows.map(function (s) {
       var state = (s.hasTest || s.hasMaterial)
         ? '<span class="st st-new">مكتمل</span>'
@@ -192,7 +235,9 @@
         '<td dir="ltr">' + esc(s.material) + '</td>' +
         '<td class="mid">' + esc(s.instructor) + '</td>' +
         '<td>' + minutesText(s.minutes) + '</td>' +
-        '<td>' + state + '</td></tr>';
+        '<td>' + state + '</td>' +
+        '<td><button class="btn btn-ghost mat-btn" type="button" data-mat="' + esc(s.id) + '">' +
+        (isStoredMaterial(s.pdf) ? 'استبدال' : 'رفع PDF') + '</button></td></tr>';
     }).join('');
     box.innerHTML = '<div class="imp-scroll"><table class="imp-table">' + head + '<tbody>' + body + '</tbody></table></div>';
   }
@@ -310,6 +355,19 @@
   function bind() {
     $('#fileInput').addEventListener('change', function () { handleFile($('#fileInput').files[0]); });
     $('#confirmBtn').addEventListener('click', doConfirm);
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-mat]') : null;
+      if (!b) return;
+      pendingMaterial = b.getAttribute('data-mat');
+      var inp = $('#matFile');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    });
+
+    var matInput = $('#matFile');
+    if (matInput) matInput.addEventListener('change', function () { onMaterialFile(matInput.files[0]); });
+
     $('#cancelBtn').addEventListener('click', function () {
       $('#previewCard').hidden = true;
       current = null;
@@ -376,6 +434,8 @@
     confirm: doConfirm,
     file: handleFile,
     groups: function () { return window.QZ_GROUPS ? window.QZ_GROUPS.list() : []; },
-    newGroup: doNewGroup
+    newGroup: doNewGroup,
+    uploadMaterial: function (id, file) { pendingMaterial = id; onMaterialFile(file); },
+    materialUrl: materialUrl
   };
 })();
