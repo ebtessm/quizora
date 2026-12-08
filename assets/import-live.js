@@ -234,7 +234,7 @@
       current = null;
       $('#fileInput').value = '';
       say('تمت إضافة ' + n + ' جلسة.', 'ok');
-      return refresh();
+      return refresh().then(syncCodes);
     }).catch(function (e) {
       btn.disabled = false;
       btn.textContent = 'إعادة المحاولة';
