@@ -578,12 +578,14 @@
     var g = ctx.createGain();
     osc.type = type || 'sine';
     osc.frequency.value = freq;
-    g.gain.value = gain || 0.07;
+    var t0 = ctx.currentTime + (delay || 0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gain || 0.22, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
     g.connect(ctx.destination);
-    var t0 = ctx.currentTime + delay;
     osc.start(t0);
-    osc.stop(t0 + dur);
+    osc.stop(t0 + dur + 0.05);
   }
 
   function playFeedback(ok) {
@@ -616,12 +618,12 @@
   }
 
   function musicStart() {
-    if (!soundOn || musicTimer) return;
+    musicStop();
+    if (!soundOn) return;
     musicCtx = audioContext();
     if (!musicCtx) return;
     try { if (musicCtx.state === 'suspended' && musicCtx.resume) musicCtx.resume(); } catch (e) {}
     musicStep = 0;
-    musicNote();
     musicTimer = setInterval(musicNote, 460);
   }
 
