@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كويزورا — فحص التركيب</title>
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+  .st { max-width: 820px; margin: 0 auto; padding: 24px 16px 70px; }
+  .st h1 { font-size: 21px; margin: 0 0 8px; }
+  .st p { color: #64748b; font-size: 13.5px; line-height: 1.9; }
+  .st ol { list-style: none; padding: 0; margin: 18px 0 0; }
+  .st li { background: #fff; border: 1px solid #e5e9ef; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; font-size: 13.5px; }
+  .st li .ok { color: #0f9d6b; font-weight: 700; }
+  .st li .no { color: #b91c1c; font-weight: 700; }
+  .st li .det { display: block; color: #64748b; font-size: 12.5px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner"><span class="brand"><span class="brand-text"><strong>كويزورا</strong><small>فحص التركيب</small></span></span></div></header>
+<main class="st">
+  <h1>فحص التركيب</h1>
+  <p>
+    هذه الصفحة تتأكد أن الصفحة تستطيع القراءة من قاعدة البيانات وأن كتابة محاولة اختبار تصل
+    بالدرجة الصحيحة. تُنشئ محاولة تجريبية واحدة باسم «اختبار التركيب» — احذفيها بعد ذلك من
+    لوحة المدرّب.
+  </p>
+  <ol id="list"><li>جارٍ الفحص…</li></ol>
+  <p><a class="btn btn-quiet" href="index.html">رجوع</a> <a class="btn btn-quiet" href="dashboard.html">لوحة المدرّب</a></p>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/store-supabase.js"></script>
+<script>
+(function () {
+  'use strict';
+  var list = document.getElementById('list');
+  var out = [];
+  function row(ok, title, detail) {
+    out.push({ ok: ok, title: title, detail: detail || '' });
+    list.innerHTML = out.map(function (r) {
+      return '<li><span class="' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? '✓' : '✗') + '</span> ' + r.title +
+        (r.detail ? '<span class="det">' + r.detail + '</span>' : '') + '</li>';
+    }).join('');
+  }
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/</g, '&lt;'); }
+
+  var api;
+  try { api = window.QUIZORA_STORE.create(window.QUIZORA_CONFIG, 'G1'); }
+  catch (e) { row(false, 'تحميل الإعدادات', esc(e.message)); return; }
+
+  var course;
+  api.bootstrap().then(function (c) {
+    course = c;
+    row(c.sessions.length === 15, 'قراءة جلسات المجموعة الأولى: ' + c.sessions.length + ' جلسة',
+      c.sessions.length === 15 ? 'العدد صحيح (١٥ جلسة).' : 'المتوقع ١٥ جلسة.');
+    var withTests = c.sessions.filter(function (s) { return s.quiz.length > 0; }).length;
+    row(withTests > 0, 'الجلسات المفتوحة للاختبار الآن: ' + withTests,
+      'الجلسات المقفلة لا تُرجع أسئلتها (قفل على مستوى قاعدة البيانات).');
+    return api.settings();
+  }).then(function (st) {
+    row(true, 'قراءة الإعدادات', st.timer ? 'مؤقّت الاختبار مفعّل.' : 'مؤقّت الاختبار متوقف.');
+    var s = course.sessions.filter(function (x) { return x.quiz.length > 0; })[0];
+    if (!s) { row(false, 'لا توجد جلسة مفتوحة لاختبار الكتابة', 'افتحي جلسة من لوحة المدرّب ثم أعيدي الفحص.'); return null; }
+    var answers = s.quiz.map(function (q) { return { question_id: q.id, chosen: q.answer }; });
+    return api.submitAttempt({
+      sessionId: s.id, name: 'اختبار التركيب', seconds: 5, timedOut: false,
+      startedAt: new Date(Date.now() - 5000).toISOString(), answers: answers
+    }).then(function (res) {
+      row(res.score === res.total && res.total === s.quiz.length,
+        'كتابة محاولة اختبار: ' + res.score + ' من ' + res.total,
+        'الدرجة محسوبة داخل قاعدة البيانات من مفتاح الإجابة، لا من المتصفح. رقم المحاولة: ' + res.id);
+      return api.progress().then(function (state) {
+        var mine = (state.sessions[String(s.id)] || {}).attempts || [];
+        row(mine.length > 0, 'قراءة التقدّم بعد الحفظ: ' + mine.length + ' محاولة لهذا الجهاز',
+          mine.length ? 'آخر درجة: ' + mine[mine.length - 1].score + '/' + mine[mine.length - 1].total : 'لم تُقرأ المحاولة.');
+      });
+    });
+  }).then(function () {
+    row(true, 'لوحة المدرّب', 'افتحي لوحة المدرّب وسجّلي الدخول للتأكد من قراءة كل النتائج.');
+  }).catch(function (e) {
+    row(false, 'خطأ', esc(e && e.message ? e.message : e));
+  });
+})();
+</script>
+</body>
+</html>
