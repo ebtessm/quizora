@@ -89,6 +89,7 @@
   }
   /* تهريب النص + عزل الكلمات اللاتينية حتى لا يختلط اتجاهها داخل النص العربي */
   function esc(s) {
+    if (s === null || s === undefined) return '';
     var out = String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     return out.replace(/[A-Za-z][A-Za-z0-9.+#]*(?:[ \t]+[A-Za-z][A-Za-z0-9.+#]*)*/g, function (m) { return '<bdi dir="ltr">' + m + '</bdi>'; });
   }
@@ -227,7 +228,7 @@
               statusHtml +
             '</div>' +
             '<h3>' + esc(s.title) + '</h3>' +
-            '<p class="summary">' + esc(s.summary) + '</p>' +
+            (s.summary ? '<p class="summary">' + esc(s.summary) + '</p>' : '') +
             '<div class="meta">' + metaRows + '</div>' +
             (s.topics.length ? '<div class="topics">' + s.topics.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
             '<div class="card-foot">' + scoreHtml + '</div>' +
