@@ -612,8 +612,8 @@
   function musicNote() {
     if (!musicCtx || !soundOn) return;
     var f = LOOP_NOTES[musicStep % LOOP_NOTES.length];
-    tone(musicCtx, f, 0, 0.2, 'triangle', 0.026);
-    if (musicStep % 2 === 0) tone(musicCtx, f / 2, 0, 0.32, 'sine', 0.018);
+    tone(musicCtx, f, 0, 0.2, 'triangle', 0.013);
+    if (musicStep % 2 === 0) tone(musicCtx, f / 2, 0, 0.32, 'sine', 0.009);
     musicStep++;
   }
 
