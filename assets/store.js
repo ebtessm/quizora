@@ -35,6 +35,25 @@
     try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; }
   }
 
+  /* جذر الموقع: من وسم assets/config.js المحمّل في كل صفحة مهما كان عمقها */
+  var SITE_ROOT = (function () {
+    try {
+      var doc = root.document;
+      if (doc) {
+        var el = doc.querySelector('script[src$="assets/config.js"]');
+        if (el && el.src) return el.src.replace(/assets\/config\.js(\?.*)?$/, '');
+      }
+    } catch (e) {}
+    try { return new URL('./', root.location.href).href; } catch (e) { return ''; }
+  })();
+
+  /* كل مسار ملف (مثل pdf/windows.pdf) يصبح رابطًا مطلقًا من جذر الموقع */
+  function siteUrl(path) {
+    if (!path) return path;
+    if (/^(https?:)?\/\//i.test(path) || path.charAt(0) === '/') return path;
+    try { return new URL(path, SITE_ROOT).href; } catch (e) { return path; }
+  }
+
   function hhmm(t) { return String(t || '').slice(0, 5); }
 
   function timeLabel(start, end) {
@@ -96,7 +115,7 @@
         lastPage: r.page_to,
         pageCount: hasMaterial ? (r.page_to - r.page_from + 1) : 0,
         pagesLabel: hasMaterial ? (r.page_from + ' – ' + r.page_to) : null,
-        pdf: r.pdf_path,
+        pdf: siteUrl(r.pdf_path),
         pdfPage: r.pdf_page,
         materialAvailable: !!r.material_available && hasMaterial,
         missing: !hasMaterial,
@@ -198,6 +217,7 @@
     traineeName: traineeName,
     uuid: uuid,
     timeLabel: timeLabel,
+    siteUrl: siteUrl,
     mapCourse: mapCourse,
     mapState: mapState,
     jsonFetch: jsonFetch
