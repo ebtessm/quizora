@@ -1,4 +1,5 @@
 /* لوحة المدرب — أنماط إضافية فوق assets/styles.css */
+:root{--c1:#0d9488; --c2:#14b8a6;}
 .dash-body { background: #f6f8fa; }
 .dash-app { max-width: 1180px; margin: 0 auto; padding: 22px 16px 60px; }
 

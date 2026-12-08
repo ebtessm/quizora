@@ -5,6 +5,7 @@
 @font-face{font-family:'Noto Kufi Arabic';src:url('../fonts/NotoKufiArabic-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
 
 :root{
+  --c1:#0d9488; --c2:#14b8a6;
   --ink:#132340;
   --ink-soft:#3d4f6e;
   --muted:#67788f;
@@ -191,7 +192,7 @@ p{margin:0}
   transition:transform .12s ease, filter .12s ease, background .12s ease;
 }
 .btn:active{transform:translateY(1px)}
-.btn-primary{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;box-shadow:0 8px 20px color-mix(in srgb, var(--c1) 30%, transparent)}
+.btn-primary{background:linear-gradient(135deg,var(--c1,#0d9488),var(--c2,#14b8a6));color:#fff;box-shadow:0 8px 20px color-mix(in srgb, var(--c1,#0d9488) 30%, transparent)}
 .btn-primary:hover{filter:brightness(1.05)}
 .btn-secondary{background:#f1f5fa;color:var(--ink-soft);border:1px solid #e3eaf4}
 .btn-secondary:hover{background:#e9f0f9}
