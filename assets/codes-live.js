@@ -272,6 +272,7 @@
     attendance: function () { return attendanceRows(); },
     exportRows: function (rows) { exportAttendance(rows); },
     signIn: signIn,
+    initCodes: function () { return loadSubjects().then(loadSessions).then(initImportCodes); },
     hasToken: function () { return !!token(); }
   };
 })();

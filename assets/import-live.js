@@ -248,7 +248,9 @@
 
   function afterSignIn() {
     showApp(true);
-    return loadSubjects().then(refresh).catch(function (e) {
+    return loadSubjects().then(refresh).then(function () {
+      if (window.QZ_CODES && window.QZ_CODES.initCodes) return window.QZ_CODES.initCodes();
+    }).catch(function (e) {
       say(e.message || 'تعذر تحميل الجلسات.', 'err');
     });
   }
