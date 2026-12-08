@@ -996,13 +996,56 @@
     }
   }
 
+  var MASTERY = 70;
+
+  function arNum(n) {
+    try { return Number(n).toLocaleString('ar-EG'); } catch (e) { return String(n); }
+  }
+
+  function confettiHtml() {
+    var colors = ['#0d9488', '#14b8a6', '#f59e0b', '#fb7185', '#6d28d9', '#22c55e'];
+    var out = '';
+    for (var i = 0; i < 40; i++) {
+      var left = (i * 97) % 100;
+      var delay = ((i * 137) % 900) / 1000;
+      var dur = 2.6 + ((i * 53) % 120) / 100;
+      var c = colors[i % colors.length];
+      var w = 7 + (i % 4) * 2;
+      out += '<span class="confetti-piece" style="left:' + left + '%;animation-delay:' + delay +
+        's;animation-duration:' + dur + 's;background:' + c + ';width:' + w + 'px;height:' + Math.round(w * 1.6) +
+        'px;transform:rotate(' + ((i * 37) % 360) + 'deg)"></span>';
+    }
+    return '<div class="confetti" aria-hidden="true">' + out + '</div>';
+  }
+
+  function gaugeHtml(pct, color) {
+    var r = 54, c = 2 * Math.PI * r;
+    var dash = Math.round(c * pct) / 100;
+    return '<div class="gauge">' +
+      '<svg viewBox="0 0 128 128" role="img" aria-label="' + arNum(pct) + ' بالمئة">' +
+        '<circle class="gauge-track" cx="64" cy="64" r="' + r + '"></circle>' +
+        '<circle class="gauge-bar" cx="64" cy="64" r="' + r + '" stroke="' + color +
+          '" stroke-dasharray="' + dash + ' ' + Math.round(c) + '"></circle>' +
+      '</svg>' +
+      '<div class="gauge-in"><b>' + arNum(pct) + '%</b><span>النسبة</span></div>' +
+    '</div>';
+  }
+
+  function chipsHtml(s, attempt) {
+    return '<div class="q-chips">' + s.quiz.map(function (q, i) {
+      var ok = L.isCorrect(q, attempt.answers[i]);
+      return '<span class="q-chip ' + (ok ? 'ok' : 'no') + '">' + arNum(i + 1) + '</span>';
+    }).join('') + '</div>';
+  }
+
   function resultPanel(s, attempt) {
     var pct = Math.round(attempt.score / attempt.total * 100);
-    var ring = pct >= 80 ? '#0f9d6b' : pct >= 50 ? '#d97706' : '#e11d48';
-    var verdict = pct === 100 ? 'درجة كاملة. أداء ممتاز.' : pct >= 80 ? 'نتيجة قوية. راجع الأسئلة التي أخطأت فيها فقط.' :
-      pct >= 50 ? 'نتيجة مقبولة. أعد قراءة صفحات الأسئلة التي أخطأت فيها ثم أعد المحاولة.' :
-      'تحتاج مراجعة للمادة قبل إعادة المحاولة.';
-    var letters = ['أ', 'ب', 'ج', 'د'];
+    var pass = pct >= MASTERY;
+    var color = pass ? '#0f9d6b' : '#e11d48';
+    var best = L.bestScore(state, s.id);
+    var bestPct = best && best.total ? Math.round(best.score / best.total * 100) : pct;
+    var testName = 'اختبار اليوم ' + arNum(s.n) + ' — ' + s.title;
+
     var review = s.quiz.map(function (q, i) {
       var chosen = attempt.answers[i];
       var ok = L.isCorrect(q, chosen);
@@ -1014,32 +1057,61 @@
       '</div>';
     }).join('');
 
+    var saveLine = attempt.pending ? 'جار حفظ النتيجة في قاعدة البيانات…'
+      : attempt.saved ? I.check + ' حفظت النتيجة في قاعدة البيانات ووصلت إلى لوحة المدرب.'
+      : attempt.failed ? I.warn + ' لم تحفظ النتيجة: ' + esc(attempt.error || '') + ' — أرسل ملف النتيجة للمدربة.'
+      : '';
+
+    var stats = '' +
+      '<div class="result-stats">' +
+        '<div class="rstat"><b>' + arNum(attempt.score) + ' من ' + arNum(attempt.total) + '</b><span>الدرجة</span></div>' +
+        '<div class="rstat"><b>' + arNum(pct) + '%</b><span>نسبة المحاولة</span></div>' +
+        '<div class="rstat"><b>' + arNum(bestPct) + '%</b><span>أفضل نسبة</span></div>' +
+        '<div class="rstat"><b>' + arNum(MASTERY) + '%</b><span>درجة الإتقان</span></div>' +
+      '</div>';
+
+    var hero = pass
+      ? '<div class="result-hero pass">' +
+          confettiHtml() +
+          '<div class="result-eyebrow">النتيجة النهائية</div>' +
+          '<h2>أحسنت! أتقنت الاختبار</h2>' +
+          '<p class="result-test">' + esc(testName) + '</p>' +
+          gaugeHtml(pct, color) +
+          stats +
+          chipsHtml(s, attempt) +
+        '</div>'
+      : '<div class="result-hero fail">' +
+          '<div class="result-eyebrow">النتيجة النهائية</div>' +
+          '<h2>لم تتجاوز درجة الإتقان</h2>' +
+          '<p class="result-test">' + esc(testName) + '</p>' +
+          gaugeHtml(pct, color) +
+          stats +
+          chipsHtml(s, attempt) +
+        '</div>';
+
+    var actions = pass
+      ? '<div class="actions" style="justify-content:center">' +
+          '<button class="btn btn-primary" id="exportResult">' + I.download + ' صدر نتيجتي كملف</button>' +
+          '<button class="btn btn-secondary" id="retryTest">إعادة الاختبار</button>' +
+          '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
+        '</div>'
+      : '<div class="actions" style="justify-content:center">' +
+          '<button class="btn btn-primary" id="retryTest">إعادة الاختبار</button>' +
+          '<button class="btn btn-secondary" id="exportResult">' + I.download + ' صدر نتيجتي كملف</button>' +
+          '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
+        '</div>';
+
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
-        '<div class="result">' +
-          '<div class="score-ring" style="--pct:' + pct + ';--ring:' + ring + '">' +
-            '<div class="score-in"><b>' + attempt.score + '/' + attempt.total + '</b><span>' + pct + '%</span></div>' +
-          '</div>' +
-          '<h2>' + (pct >= 50 ? 'أنجز اختبار اليوم ' + s.n : 'تحتاج مراجعة') + '</h2>' +
-          '<p class="verdict">' + verdict + (attempt.timedOut ? ' (انتهى الوقت قبل الإنهاء)' : '') + '</p>' +
-          '<p class="hint" style="justify-content:center;margin-bottom:6px">' +
-            (attempt.pending ? 'جار حفظ النتيجة في قاعدة البيانات…'
-              : attempt.saved ? I.check + ' حفظت النتيجة في قاعدة البيانات ووصلت إلى لوحة المدرب.'
-              : attempt.failed ? I.warn + ' لم تحفظ النتيجة: ' + esc(attempt.error || '') + ' — أرسل ملف النتيجة للمدربة.'
-              : '') +
-          '</p>' +
-          '<div class="rules" style="margin-bottom:18px">' +
-            '<div class="rule"><b>' + attempt.score + '</b><span>إجابات صحيحة</span></div>' +
-            '<div class="rule"><b>' + (attempt.total - attempt.score) + '</b><span>إجابات خاطئة</span></div>' +
-            '<div class="rule"><b>' + L.fmtClock(attempt.seconds) + '</b><span>زمن الحل</span></div>' +
-          '</div>' +
-          '<div class="actions" style="justify-content:center">' +
-            '<button class="btn btn-primary" id="exportResult">' + I.download + ' صدر نتيجتي كملف</button>' +
-            '<button class="btn btn-secondary" id="retryTest">إعادة الاختبار</button>' +
-            '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
-          '</div>' +
-          '<p class="hint" style="justify-content:center;margin-top:12px">' + I.download + ' ملف نصي: الاسم والنتيجة وتفصيل الأسئلة.</p>' +
+        hero +
+        '<div class="rules" style="margin:18px 0">' +
+          '<div class="rule"><b>' + arNum(attempt.score) + '</b><span>إجابات صحيحة</span></div>' +
+          '<div class="rule"><b>' + arNum(attempt.total - attempt.score) + '</b><span>إجابات خاطئة</span></div>' +
+          '<div class="rule"><b>' + L.fmtClock(attempt.seconds) + '</b><span>زمن الحل</span></div>' +
         '</div>' +
+        (saveLine ? '<p class="hint" style="justify-content:center;margin-bottom:10px">' + saveLine + '</p>' : '') +
+        actions +
+        '<p class="hint" style="justify-content:center;margin-top:12px">' + I.download + ' ملف نصي: الاسم والنتيجة وتفصيل الأسئلة.</p>' +
         '<div class="section-head" style="margin:26px 0 10px"><div><h2 style="font-size:17px">مراجعة الأسئلة</h2>' +
         '<p>الإجابة الصحيحة مع موضعها في كتاب ' + esc(C.subjects[s.subject].name) + '.</p></div></div>' +
         '<div class="review">' + review + '</div>' +
