@@ -228,6 +228,7 @@
               statusHtml +
             '</div>' +
             '<h3>' + esc(s.title) + '</h3>' +
+            '<div class="card-cover"><span class="cv-mat">' + I.book + ' ' + esc(s.subjectName) + '</span><span class="cv-ins">' + I.user + ' ' + esc(s.instructor) + '</span></div>' +
             (s.summary ? '<p class="summary">' + esc(s.summary) + '</p>' : '') +
             '<div class="meta">' + metaRows + '</div>' +
             (s.topics.length ? '<div class="topics">' + s.topics.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
@@ -368,6 +369,7 @@
         '</div>';
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
+        '<div class="mat-cover"><span>' + I.book + ' المادة: <b>' + esc(s.subjectName) + '</b></span><span>' + I.user + ' المدرب: <b>' + esc(s.instructor) + '</b></span></div>' +
         '<div class="reader-toolbar">' +
           '<div class="pages-count">' + pagesLine + '</div>' +
           '<div class="actions">' +

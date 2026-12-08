@@ -555,3 +555,13 @@ p{margin:0}
   .instr-bar .instr-state{flex:0 0 auto;text-align:right}
   .instr-bar .instr-primary{flex:0 0 auto}
 }
+
+/* غلاف المادة واسم المدرب عند المتدرب */
+.card-cover{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.card-cover span{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800;line-height:1}
+.card-cover .cv-mat{background:rgba(37,99,235,.12);color:#1e3a8a}
+.card-cover .cv-ins{background:rgba(13,148,136,.14);color:#0f766e}
+.mat-cover{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:13px 15px;border-radius:14px;margin-bottom:12px;background:linear-gradient(135deg,var(--c1,#1e40af),var(--c2,#0f766e));color:#fff;font-size:13.5px;font-weight:700}
+.mat-cover span{display:inline-flex;align-items:center;gap:6px}
+.mat-cover b{font-weight:900}
+@media (min-width:640px){.mat-cover{font-size:14.5px}}

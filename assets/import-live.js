@@ -87,6 +87,7 @@
         existing = (rows || []).map(function (r) {
           return {
             id: r.id,
+            subjectId: r.subject_id,
             dayNo: r.day_no,
             day: r.weekday || '',
             date: r.session_date,
@@ -225,7 +226,7 @@
       return;
     }
     var rows = existing.slice().sort(function (a, b) { return a.dayNo - b.dayNo; });
-    var head = '<thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>المدة</th><th>المحتوى</th><th>ملف المادة</th></tr></thead>';
+    var head = '<thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>المدة</th><th>المحتوى</th><th>ملف المادة</th><th>تعديل</th></tr></thead>';
     var body = rows.map(function (s) {
       var state = (s.hasTest || s.hasMaterial)
         ? '<span class="st st-new">مكتمل</span>'
@@ -237,7 +238,8 @@
         '<td>' + minutesText(s.minutes) + '</td>' +
         '<td>' + state + '</td>' +
         '<td><button class="btn btn-ghost mat-btn" type="button" data-mat="' + esc(s.id) + '">' +
-        (isStoredMaterial(s.pdf) ? 'استبدال' : 'رفع PDF') + '</button></td></tr>';
+        (isStoredMaterial(s.pdf) ? 'استبدال' : 'رفع PDF') + '</button></td>' +
+        '<td><button class="btn btn-ghost mat-btn" type="button" data-edit="' + esc(s.id) + '">تعديل</button></td></tr>';
     }).join('');
     box.innerHTML = '<div class="imp-scroll"><table class="imp-table">' + head + '<tbody>' + body + '</tbody></table></div>';
   }
@@ -352,6 +354,99 @@
     });
   }
 
+  /* ---------------- تعديل الجلسة وسجل التعديلات ---------------- */
+  var editingId = null;
+
+  var AUDIT_FIELDS = [
+    ['subject_id', 'المادة'],
+    ['instructor', 'المدرب'],
+    ['session_date', 'التاريخ'],
+    ['weekday', 'اليوم'],
+    ['start_time', 'وقت البدء'],
+    ['end_time', 'وقت الانتهاء']
+  ];
+
+  function auditChanges(oldRow, newRow) {
+    var out = [];
+    AUDIT_FIELDS.forEach(function (f) {
+      var a = oldRow[f[0]], b = newRow[f[0]];
+      if (String(a === undefined || a === null ? '' : a) === String(b === undefined || b === null ? '' : b)) return;
+      var av = f[0] === 'subject_id' ? (SUBJ[a] || a || '') : a;
+      var bv = f[0] === 'subject_id' ? (SUBJ[b] || b || '') : b;
+      out.push(f[1] + ': ' + av + ' ← ' + bv);
+    });
+    return out;
+  }
+
+  function auditTable(rows) {
+    if (!rows.length) return '<span class="imp-empty">لا توجد تعديلات بعد.</span>';
+    var head = '<thead><tr><th>الوقت</th><th>من</th><th>التغيير</th></tr></thead>';
+    var body = rows.map(function (r) {
+      var ch = auditChanges(r.old_row || {}, r.new_row || {});
+      return '<tr><td dir="ltr">' + esc(String(r.changed_at || '').slice(0, 16).replace('T', ' ')) + '</td>' +
+        '<td dir="ltr">' + esc(r.changed_by || '') + '</td>' +
+        '<td>' + (ch.length ? ch.map(function (t) { return esc(t); }).join('<br>') : '—') + '</td></tr>';
+    }).join('');
+    return '<div class="imp-scroll"><table class="imp-table">' + head + '<tbody>' + body + '</tbody></table></div>';
+  }
+
+  function loadAudit(id) {
+    var box = $('#edAudit');
+    box.innerHTML = '<span class="imp-empty">جار التحميل…</span>';
+    get('session_audit?select=changed_at,changed_by,old_row,new_row&session_id=eq.' +
+      encodeURIComponent(id) + '&order=changed_at.desc&limit=20')
+      .then(function (rows) { box.innerHTML = auditTable(rows || []); })
+      .catch(function (e) { box.innerHTML = '<div class="imp-msg err">' + esc(e.message || 'تعذر تحميل السجل.') + '</div>'; });
+  }
+
+  function openEdit(id) {
+    var s = existing.filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!s) return;
+    editingId = s.id;
+    var sel = $('#edSubject');
+    sel.innerHTML = Object.keys(SUBJ).map(function (k) {
+      return '<option value="' + esc(k) + '"' + (k === s.subjectId ? ' selected' : '') + '>' + esc(SUBJ[k]) + '</option>';
+    }).join('');
+    $('#edInstructor').value = s.instructor || '';
+    $('#edDate').value = String(s.date || '').slice(0, 10);
+    $('#edMinutes').value = s.minutes || 45;
+    var m = $('#edMsg');
+    m.hidden = true; m.textContent = '';
+    $('#editCard').hidden = false;
+    loadAudit(s.id);
+    try { $('#editCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }
+
+  function saveEdit() {
+    if (!editingId) return;
+    var id = editingId;
+    var btn = $('#edSave');
+    var m = $('#edMsg');
+    var instructor = ($('#edInstructor').value || '').trim();
+    var minutes = Number($('#edMinutes').value);
+    var date = $('#edDate').value;
+    if (!instructor) { m.hidden = false; m.className = 'imp-msg err'; m.textContent = 'اسم المدرب مطلوب.'; return; }
+    if (!(minutes >= 15 && minutes <= 300)) { m.hidden = false; m.className = 'imp-msg err'; m.textContent = 'المدة من 15 إلى 300 دقيقة.'; return; }
+    btn.disabled = true;
+    m.hidden = false; m.className = 'imp-msg'; m.textContent = 'جار الحفظ…';
+    rpc('update_session', {
+      p_session_id: Number(id),
+      p_subject: $('#edSubject').value,
+      p_instructor: instructor,
+      p_date: date || null,
+      p_minutes: minutes
+    }).then(function () {
+      btn.disabled = false;
+      m.className = 'imp-msg ok';
+      m.textContent = 'تم الحفظ.';
+      return refresh().then(function () { loadAudit(id); });
+    }).catch(function (e) {
+      btn.disabled = false;
+      m.className = 'imp-msg err';
+      m.textContent = 'تعذر الحفظ: ' + (e.message || '');
+    });
+  }
+
   function bind() {
     $('#fileInput').addEventListener('change', function () { handleFile($('#fileInput').files[0]); });
     $('#confirmBtn').addEventListener('click', doConfirm);
@@ -367,6 +462,19 @@
 
     var matInput = $('#matFile');
     if (matInput) matInput.addEventListener('change', function () { onMaterialFile(matInput.files[0]); });
+
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-edit]') : null;
+      if (!b) return;
+      openEdit(b.getAttribute('data-edit'));
+    });
+    var edSaveBtn = $('#edSave');
+    if (edSaveBtn) edSaveBtn.addEventListener('click', saveEdit);
+    var edCancelBtn = $('#edCancel');
+    if (edCancelBtn) edCancelBtn.addEventListener('click', function () {
+      editingId = null;
+      $('#editCard').hidden = true;
+    });
 
     $('#cancelBtn').addEventListener('click', function () {
       $('#previewCard').hidden = true;
