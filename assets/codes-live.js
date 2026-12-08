@@ -87,7 +87,7 @@
   /* ---------- المدرب: توليد الأكواد وتفعيلها ---------- */
   function stateChip(active) {
     return active
-      ? '<span class="st st-new">مفعّل</span>'
+      ? '<span class="st st-new">نشط</span>'
       : '<span class="st st-error">موقوف</span>';
   }
 
@@ -102,7 +102,7 @@
       return '<tr><td dir="ltr"><span class="code">' + esc(c.code) + '</span></td>' +
         '<td>' + stateChip(c.active) + '</td>' +
         '<td><button class="btn btn-ghost" type="button" data-code="' + esc(c.id) + '" data-active="' + (c.active ? '1' : '0') + '">' +
-        (c.active ? 'إيقاف' : 'تفعيل') + '</button></td></tr>';
+        (c.active ? 'إيقاف' : 'تنشيط') + '</button></td></tr>';
     }).join('');
     box.innerHTML = '<div class="imp-scroll"><table class="imp-table">' + head + '<tbody>' + body + '</tbody></table></div>';
   }
@@ -187,7 +187,7 @@
     var head = ['اليوم', 'الكود', 'الحالة', 'الاسم', 'المسمى الوظيفي', 'الإدارة', 'التاريخ', 'وقت الدخول', 'عدد الدخول', 'المادة', 'المدرب'];
     var data = [head].concat(rows.map(function (r) {
       return [
-        r.day_no, r.code, r.active ? 'مفعّل' : 'موقوف', r.name || '', r.job_title || '',
+        r.day_no, r.code, r.active ? 'نشط' : 'موقوف', r.name || '', r.job_title || '',
         r.department || '', r.session_date || '', hhmm(r.entered_at), r.entries || 0,
         SUBJ[r.subject_id] || '', r.instructor || ''
       ];
