@@ -6,6 +6,7 @@
 (function () {
   'use strict';
 
+  var BUILD = '20261208-1';
   var STORE_KEY = 'quizora-course-state-v1';
   var SETTINGS_KEY = 'quizora-course-settings-v1';
 
@@ -82,7 +83,7 @@
           ' · ' + used.length + ' مواد · ' + course.sessions.length + ' جلسة';
       }
 
-      return loadScript(ASSET_BASE + 'logic.js').then(function () { return loadScript(ASSET_BASE + 'app.js'); });
+      return loadScript(ASSET_BASE + 'logic.js?v=' + BUILD).then(function () { return loadScript(ASSET_BASE + 'app.js?v=' + BUILD); });
     }).catch(function (e) {
       showError(esc(e && e.message ? e.message : String(e)));
       if (window.console) console.error(e);
