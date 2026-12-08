@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-                                                      var BUILD = '20261208-27';
+                                                        var BUILD = '20261208-28';
   var STORE_KEY = 'quizora-course-state-v1';
   var SETTINGS_KEY = 'quizora-course-settings-v1';
 
