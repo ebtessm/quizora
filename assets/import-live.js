@@ -378,16 +378,16 @@
     return out;
   }
 
-  function auditTable(rows) {
+  function auditList(rows) {
     if (!rows.length) return '<span class="imp-empty">لا توجد تعديلات بعد.</span>';
-    var head = '<thead><tr><th>الوقت</th><th>من</th><th>التغيير</th></tr></thead>';
-    var body = rows.map(function (r) {
+    return '<div class="audit-list">' + rows.map(function (r) {
       var ch = auditChanges(r.old_row || {}, r.new_row || {});
-      return '<tr><td dir="ltr">' + esc(String(r.changed_at || '').slice(0, 16).replace('T', ' ')) + '</td>' +
-        '<td dir="ltr">' + esc(r.changed_by || '') + '</td>' +
-        '<td>' + (ch.length ? ch.map(function (t) { return esc(t); }).join('<br>') : '—') + '</td></tr>';
-    }).join('');
-    return '<div class="imp-scroll"><table class="imp-table">' + head + '<tbody>' + body + '</tbody></table></div>';
+      var when = String(r.changed_at || '').slice(0, 16).replace('T', ' ');
+      return '<div class="audit-row">' +
+        '<div class="audit-when" dir="ltr">' + esc(when) + ' · ' + esc(r.changed_by || '') + '</div>' +
+        '<div class="audit-what">' + (ch.length ? ch.map(function (t) { return esc(t); }).join('<br>') : '—') + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
   }
 
   function loadAudit(id) {
@@ -395,7 +395,7 @@
     box.innerHTML = '<span class="imp-empty">جار التحميل…</span>';
     get('session_audit?select=changed_at,changed_by,old_row,new_row&session_id=eq.' +
       encodeURIComponent(id) + '&order=changed_at.desc&limit=20')
-      .then(function (rows) { box.innerHTML = auditTable(rows || []); })
+      .then(function (rows) { box.innerHTML = auditList(rows || []); })
       .catch(function (e) { box.innerHTML = '<div class="imp-msg err">' + esc(e.message || 'تعذر تحميل السجل.') + '</div>'; });
   }
 
