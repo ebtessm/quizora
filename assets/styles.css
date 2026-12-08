@@ -498,3 +498,9 @@ p{margin:0}
 .fill-box input.wrong{border-color:#e11d48;background:#fff1f4}
 .order-list.correct .order-item{border-color:#0f9d6b;background:#eefaf4}
 .order-list.wrong .order-item{border-color:#e11d48;background:#fff1f4}
+
+/* زر الموسيقى وتفسير الإجابة */
+.music-toggle{font-size:15px;line-height:1}
+.music-toggle.off{text-decoration:line-through;opacity:.5}
+.q-feedback-answer{margin-top:4px;font-size:13px;font-weight:600;color:#0f9d6b}
+.q-feedback.bad .q-feedback-answer{color:#0f7a54}

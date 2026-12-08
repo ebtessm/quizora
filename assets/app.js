@@ -601,12 +601,79 @@
     } catch (e) {}
   }
 
+  /* ---------- موسيقى خلفية هادئة أثناء الاختبار، مولدة داخل المتصفح ---------- */
+  var MUSIC_KEY = 'quizora-music-v1';
+  var musicOn = loadJSON(MUSIC_KEY, true) !== false;
+  var musicTimer = null, musicStep = 0, musicCtx = null;
+  var MUSIC_NOTES = [392.00, 440.00, 523.25, 440.00, 349.23, 392.00, 466.16, 392.00];
+
+  function musicNote() {
+    if (!musicCtx) return;
+    var f = MUSIC_NOTES[musicStep % MUSIC_NOTES.length];
+    var t = musicCtx.currentTime;
+    try {
+      var o = musicCtx.createOscillator(), g = musicCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.02, t + 0.2);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.92);
+      o.connect(g); g.connect(musicCtx.destination);
+      o.start(t); o.stop(t + 0.95);
+      if (musicStep % 4 === 0) {
+        var b = musicCtx.createOscillator(), bg = musicCtx.createGain();
+        b.type = 'sine';
+        b.frequency.value = f / 2;
+        bg.gain.setValueAtTime(0.0001, t);
+        bg.gain.linearRampToValueAtTime(0.014, t + 0.3);
+        bg.gain.exponentialRampToValueAtTime(0.0004, t + 1.8);
+        b.connect(bg); bg.connect(musicCtx.destination);
+        b.start(t); b.stop(t + 1.85);
+      }
+      musicStep++;
+    } catch (e) {}
+  }
+
+  function musicStart() {
+    if (!musicOn || musicTimer) return;
+    musicCtx = audioContext();
+    if (!musicCtx) return;
+    try { if (musicCtx.state === 'suspended' && musicCtx.resume) musicCtx.resume(); } catch (e) {}
+    musicNote();
+    musicTimer = setInterval(musicNote, 760);
+  }
+
+  function musicStop() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  }
+
+  /* الموسيقى تعمل فقط داخل الاختبار الجاري */
+  function syncMusic(r) {
+    var inTest = !!(r && r.view === 'session' && r.tab === 'test' && activeTest && activeTest.id === r.id);
+    if (inTest) musicStart(); else musicStop();
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) musicStop();
+    else syncMusic(route());
+  });
+
+  /* نص الإجابة الصحيحة، يظهر تحت التغذية الراجعة عند الخطأ */
+  function correctAnswerText(q) {
+    if (q.type === 'fill') return q.answer === null || q.answer === undefined ? '' : String(q.answer);
+    if (q.type === 'multi') return correctSet(q).map(function (i) { return (q.options || [])[i]; }).filter(Boolean).join(' · ');
+    if (q.type === 'order') return correctSet(q).map(function (i) { return (q.options || [])[i]; }).filter(Boolean).join(' ← ');
+    return (q.options || [])[Number(q.answer)] || '';
+  }
+
   /* شرح السؤال بعد الإجابة، ويظهر فقط إذا كان للسؤال ملاحظة */
   function feedbackHtml(q, given) {
     var ok = L.isCorrect(q, given);
     var note = q.note ? String(q.note).trim() : '';
+    var right = ok ? '' : correctAnswerText(q);
     return '<div class="q-feedback ' + (ok ? 'ok' : 'bad') + '">' +
       '<div class="q-feedback-head">' + (ok ? I.check + ' إجابة صحيحة' : I.warn + ' إجابة غير صحيحة') + '</div>' +
+      (right ? '<div class="q-feedback-answer">الإجابة الصحيحة: ' + esc(right) + '</div>' : '') +
       (note ? '<div class="q-feedback-note">' + esc(note) + '</div>' : '') +
     '</div>';
   }
@@ -639,6 +706,7 @@
           '<div class="test-tools">' +
             timerHtml +
             '<button class="sound-toggle' + (soundOn ? '' : ' off') + '" id="soundToggle" aria-label="' + (soundOn ? 'إيقاف الصوت' : 'تشغيل الصوت') + '">' + (soundOn ? I.sound : I.mute) + '</button>' +
+            '<button class="sound-toggle music-toggle' + (musicOn ? '' : ' off') + '" id="musicToggle" aria-label="' + (musicOn ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى') + '">♪</button>' +
           '</div>' +
         '</div>' +
         '<div class="q-dots">' + dots + '</div>' +
@@ -705,6 +773,14 @@
       soundOn = !soundOn;
       saveJSON(SOUND_KEY, soundOn);
       if (soundOn) playFeedback(true);
+      render();
+    });
+
+    var musBtn = document.getElementById('musicToggle');
+    if (musBtn) musBtn.addEventListener('click', function () {
+      musicOn = !musicOn;
+      saveJSON(MUSIC_KEY, musicOn);
+      if (musicOn) musicStart(); else musicStop();
       render();
     });
 
@@ -981,6 +1057,7 @@
     if (r.view === 'session') renderSession(r);
     else renderList();
     syncChrome();
+    syncMusic(r);
   }
 
   /* ---------- معاينة المدرب ---------- */
