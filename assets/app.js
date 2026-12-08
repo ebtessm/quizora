@@ -1162,6 +1162,8 @@
     try { return api.currentUser(); } catch (e) { return null; }
   }
 
+  var instrSessionId = null;
+
   function paintInstructor() {
     var app = document.getElementById('app');
     if (!app || !app.parentNode) return;
@@ -1180,6 +1182,11 @@
 
     var r = route();
     var s = r.view === 'session' ? sessionById(r.id) : null;
+    if (s) instrSessionId = s.id;
+    if (instrSessionId === null || !sessionById(instrSessionId)) {
+      instrSessionId = (C.sessions && C.sessions.length) ? C.sessions[0].id : null;
+    }
+    if (!s) s = sessionById(instrSessionId);
     var html = '<div class="instr-bar">';
     if (!user) {
       html += '<span class="instr-title">دخول المدرب</span>' +
@@ -1188,9 +1195,14 @@
         '<button class="btn instr-primary" id="instrLogin">دخول</button>' +
         '<button class="btn instr-quiet" id="instrClose">إغلاق</button>';
     } else {
-      html += '<span class="instr-title">المدرب: ' + esc(user.email || '') + '</span>';
-      if (s && api && api.setControl) {
-        var on = s.allowRetake !== false;
+      html += '<span class="instr-title">المدرب: <bdi dir="ltr">' + esc(user.email || '') + '</bdi></span>';
+      if (api && api.setControl && C.sessions && C.sessions.length) {
+        html += '<select id="instrSession" class="instr-select" aria-label="الجلسة">' +
+          C.sessions.map(function (x) {
+            return '<option value="' + x.id + '"' + (x.id === instrSessionId ? ' selected' : '') + '>' +
+              'اليوم ' + arNum(x.n) + ' · ' + esc(x.title) + '</option>';
+          }).join('') + '</select>';
+        var on = s ? s.allowRetake !== false : true;
         html += '<span class="instr-state">إعادة الاختبار: <b>' + (on ? 'مسموح' : 'ممنوع') + '</b></span>' +
           '<button class="btn ' + (on ? 'instr-quiet' : 'instr-primary') + '" data-instr-retake="1">سماح</button>' +
           '<button class="btn ' + (on ? 'instr-primary' : 'instr-quiet') + '" data-instr-retake="0">منع</button>';
@@ -1239,12 +1251,19 @@
       });
     });
 
+    var pick = document.getElementById('instrSession');
+    if (pick) pick.addEventListener('change', function () {
+      instrSessionId = Number(pick.value);
+      paintInstructor();
+    });
+
     host.querySelectorAll('[data-instr-retake]').forEach(function (b) {
       b.addEventListener('click', function () {
-        if (!s || !api || !api.setControl) return;
+        var target = sessionById(instrSessionId);
+        if (!target || !api || !api.setControl) return;
         var val = b.getAttribute('data-instr-retake') === '1';
-        api.setControl(s.id, { allowRetake: val }).then(function (row) {
-          s.allowRetake = (row && row.allow_retake !== undefined) ? row.allow_retake : val;
+        api.setControl(target.id, { allowRetake: val }).then(function (row) {
+          target.allowRetake = (row && row.allow_retake !== undefined) ? row.allow_retake : val;
           toast(val ? 'إعادة الاختبار مسموحة' : 'إعادة الاختبار ممنوعة');
           paintInstructor(); render();
         }).catch(function (err) { toast('تعذر التحديث: ' + (err && err.message ? err.message : '')); });
