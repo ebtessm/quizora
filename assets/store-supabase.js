@@ -16,7 +16,7 @@
   var SESSION_COLS = [
     'id', 'group_id', 'day_no', 'session_date', 'weekday', 'start_time', 'end_time',
     'subject_id', 'instructor', 'title', 'summary', 'topics_json', 'page_from', 'page_to',
-    'pdf_path', 'pdf_page', 'material_available', 'test_minutes', 'timer_enabled', 'open_override',
+    'pdf_path', 'pdf_page', 'material_available', 'test_minutes', 'timer_enabled', 'open_override', 'allow_retake',
     'questions(id,position,body,choices_json,qtype,answer_index,answer_json,accepted,page_label,note)'
   ].join(',');
 
@@ -157,7 +157,7 @@
         return Promise.all([
           get('groups?select=id,name,sort_order&order=sort_order.asc'),
           get('subjects?select=id,name,short_name,book_title,book_pages,color1,color2'),
-          get('sessions?select=id,group_id,day_no,session_date,subject_id,instructor,title,open_override,timer_enabled,page_from&order=group_id.asc,day_no.asc')
+          get('sessions?select=id,group_id,day_no,session_date,subject_id,instructor,title,open_override,timer_enabled,allow_retake,page_from&order=group_id.asc,day_no.asc')
         ]).then(function (res) { return { groups: res[0] || [], subjects: res[1] || [], sessions: res[2] || [] }; });
       },
 
@@ -173,6 +173,7 @@
         var body = {};
         if (patch.openOverride !== undefined) body.open_override = patch.openOverride;
         if (patch.timerEnabled !== undefined) body.timer_enabled = !!patch.timerEnabled;
+        if (patch.allowRetake !== undefined) body.allow_retake = !!patch.allowRetake;
         return send('PATCH', 'sessions?id=eq.' + enc(sessionId), body, 'return=representation')
           .then(function (rows) { return (rows || [])[0] || null; });
       },

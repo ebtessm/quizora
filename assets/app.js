@@ -63,6 +63,9 @@
     if (s.openOverride === true) return true;
     return L.isUnlocked(s, todayISO(), nowMinutes(), C.meta.unlockRule);
   }
+  /* هل يسمح المدرب بإعادة الاختبار لهذه الجلسة؟ */
+  function canRetake(s) { return s.allowRetake !== false; }
+
   function arDate(iso) {
     var p = iso.split('-');
     return parseInt(p[2], 10) + ' ' + MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0];
@@ -196,7 +199,7 @@
         actions = '<div class="locked-note missing-note">' + I.warn + ' لا يوجد كتاب لهذه المادة في الحزمة، لذلك لا مادة ولا اختبار.</div>';
       } else {
         var primaryLabel = p.material ? 'متابعة المادة' : 'افتح المادة';
-        var testLabel = p.best ? 'إعادة الاختبار' : 'اختبار اليوم';
+        var testLabel = p.best ? (canRetake(s) ? 'إعادة الاختبار' : 'عرض النتيجة') : 'اختبار اليوم';
         actions = '<div class="actions">' +
           '<button class="btn btn-primary" data-go="#/session/' + s.id + '/material">' + I.book + ' ' + primaryLabel + '</button>' +
           '<button class="btn btn-secondary" data-go="#/session/' + s.id + '/test">' + I.quiz + ' ' + testLabel + '</button>' +
@@ -422,8 +425,16 @@
           '</div>' +
         '</div>';
     }
-    if (activeTest && activeTest.id === s.id) return questionPanel(s);
     if (lastResult && lastResult.sessionId === s.id) return resultPanel(s, lastResult.attempt);
+    if (!canRetake(s) && p.best) {
+      if (activeTest && activeTest.id === s.id) {
+        activeTest = null;
+        try { localStorage.removeItem(TEST_KEY); } catch (e) {}
+        if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+      }
+      return resultPanel(s, p.best);
+    }
+    if (activeTest && activeTest.id === s.id) return questionPanel(s);
     return testIntro(s, p);
   }
 
@@ -726,6 +737,11 @@
   }
 
   function startTest(s) {
+    if (!canRetake(s) && L.bestScore(state, s.id)) {
+      toast('إعادة الاختبار غير مسموحة لهذه الجلسة');
+      render();
+      return;
+    }
     activeTest = {
       id: s.id,
       index: 0,
@@ -760,7 +776,10 @@
 
     if (!activeTest || activeTest.id !== s.id) {
       var retry0 = document.getElementById('retryTest');
-      if (retry0) retry0.addEventListener('click', function () { lastResult = null; startTest(s); });
+      if (retry0) retry0.addEventListener('click', function () {
+        if (!canRetake(s)) return;
+        lastResult = null; startTest(s);
+      });
       var back0 = document.getElementById('backList');
       if (back0) back0.addEventListener('click', function () { location.hash = '#/'; });
       var exp0 = document.getElementById('exportResult');
@@ -886,6 +905,15 @@
 
   function submitTest(s, timedOut) {
     if (!activeTest || activeTest.id !== s.id) return;
+    if (!canRetake(s) && L.bestScore(state, s.id)) {
+      activeTest = null;
+      try { localStorage.removeItem(TEST_KEY); } catch (e) {}
+      if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+      musicStop();
+      toast('إعادة الاختبار غير مسموحة لهذه الجلسة');
+      render();
+      return;
+    }
     var startedAt = new Date(activeTest.startedAt).toISOString();
     var answers = activeTest.answers.slice();
     var payload = {
@@ -1089,17 +1117,16 @@
           chipsHtml(s, attempt) +
         '</div>';
 
-    var actions = pass
-      ? '<div class="actions" style="justify-content:center">' +
-          '<button class="btn btn-primary" id="exportResult">' + I.download + ' صدر نتيجتي كملف</button>' +
-          '<button class="btn btn-secondary" id="retryTest">إعادة الاختبار</button>' +
-          '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
-        '</div>'
-      : '<div class="actions" style="justify-content:center">' +
-          '<button class="btn btn-primary" id="retryTest">إعادة الاختبار</button>' +
-          '<button class="btn btn-secondary" id="exportResult">' + I.download + ' صدر نتيجتي كملف</button>' +
-          '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
-        '</div>';
+    var retake = canRetake(s);
+    var retryBtn = retake
+      ? '<button class="btn ' + (pass ? 'btn-secondary' : 'btn-primary') + '" id="retryTest">إعادة الاختبار</button>'
+      : '';
+    var exportBtn = '<button class="btn ' + (pass || !retake ? 'btn-primary' : 'btn-secondary') + '" id="exportResult">' +
+      I.download + ' صدر نتيجتي كملف</button>';
+    var actions = '<div class="actions" style="justify-content:center">' +
+      (pass ? exportBtn + retryBtn : retryBtn + exportBtn) +
+      '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
+    '</div>';
 
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
@@ -1228,7 +1255,7 @@
 
     if (q.get('autostart')) {
       var s = sessionById(Number(q.get('autostart')));
-      if (s && unlocked(s) && s.quiz.length) {
+      if (s && unlocked(s) && s.quiz.length && (canRetake(s) || !L.bestScore(state, s.id))) {
         if (!activeTest || activeTest.id !== s.id) {
           activeTest = {
             id: s.id, index: 0,

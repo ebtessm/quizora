@@ -387,7 +387,7 @@
     if (!box) return;
     var list = (cat.sessions || []).filter(function (s) { return !filter.group || s.group_id === filter.group; });
     if (!list.length) { box.innerHTML = '<p class="dash-empty">اختاري مجموعة لعرض جلساتها.</p>'; return; }
-    var html = '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>التاريخ</th><th>حالة الفتح</th><th>المؤقت</th></tr></thead><tbody>';
+    var html = '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>التاريخ</th><th>حالة الفتح</th><th>المؤقت</th><th>إعادة الاختبار</th></tr></thead><tbody>';
     list.forEach(function (s) {
       var state = s.open_override === true ? 'مفتوحة يدويا' : s.open_override === false ? 'مقفلة يدويا' : 'تلقائي بالتاريخ';
       html += '<tr>' +
@@ -400,6 +400,9 @@
         '<td>' + (s.timer_enabled === false ? 'متوقف' : 'مفعل') +
           ' <button class="linklike" data-timer="' + esc(s.id) + '" data-val="1">تشغيل</button> ' +
           '<button class="linklike" data-timer="' + esc(s.id) + '" data-val="0">إيقاف</button></td>' +
+        '<td>' + (s.allow_retake === false ? 'ممنوع' : 'مسموح') +
+          ' <button class="linklike" data-retake="' + esc(s.id) + '" data-val="1">سماح</button> ' +
+          '<button class="linklike" data-retake="' + esc(s.id) + '" data-val="0">منع</button></td>' +
         '</tr>';
     });
     html += '</tbody></table>';
@@ -411,6 +414,17 @@
         api.setControl(id, patch).then(function (row) {
           if (row) { var s = sessionMap[String(id)]; if (s) { s.open_override = row.open_override; } }
           toast('تم تحديث حالة فتح الجلسة');
+          load();
+        }).catch(function (e) { toast('تعذر التحديث: ' + (e && e.message ? e.message : '')); });
+      });
+    });
+    box.querySelectorAll('button[data-retake]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-retake'), val = b.getAttribute('data-val') === '1';
+        api.setControl(id, { allowRetake: val }).then(function (row) {
+          var s = sessionMap[String(id)];
+          if (s && row) s.allow_retake = row.allow_retake;
+          toast(val ? 'إعادة الاختبار مسموحة لهذه الجلسة' : 'إعادة الاختبار ممنوعة لهذه الجلسة');
           load();
         }).catch(function (e) { toast('تعذر التحديث: ' + (e && e.message ? e.message : '')); });
       });

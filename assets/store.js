@@ -124,6 +124,7 @@
         testMinutes: r.test_minutes || (meta && meta.testMinutes) || 10,
         timerEnabled: r.timer_enabled !== false,
         openOverride: (r.open_override === undefined ? null : r.open_override),
+        allowRetake: (r.allow_retake === undefined ? true : r.allow_retake !== false),
         quiz: quiz
       };
     });
