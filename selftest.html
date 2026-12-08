@@ -22,11 +22,11 @@
   <h1>فحص التركيب</h1>
   <p>
     هذه الصفحة تتأكد أن الصفحة تستطيع القراءة من قاعدة البيانات وأن كتابة محاولة اختبار تصل
-    بالدرجة الصحيحة. تُنشئ محاولة تجريبية واحدة باسم «اختبار التركيب» — احذفيها بعد ذلك من
-    لوحة المدرّب.
+    بالدرجة الصحيحة. تنشئ محاولة تجريبية واحدة باسم «اختبار التركيب» — احذفيها بعد ذلك من
+    لوحة المدرب.
   </p>
-  <ol id="list"><li>جارٍ الفحص…</li></ol>
-  <p><a class="btn btn-quiet" href="index.html">رجوع</a> <a class="btn btn-quiet" href="dashboard.html">لوحة المدرّب</a></p>
+  <ol id="list"><li>جار الفحص…</li></ol>
+  <p><a class="btn btn-quiet" href="index.html">رجوع</a> <a class="btn btn-quiet" href="dashboard.html">لوحة المدرب</a></p>
 </main>
 
 <script src="assets/config.js"></script>
@@ -57,13 +57,18 @@
       c.sessions.length === 15 ? 'العدد صحيح (١٥ جلسة).' : 'المتوقع ١٥ جلسة.');
     var withTests = c.sessions.filter(function (s) { return s.quiz.length > 0; }).length;
     row(withTests > 0, 'الجلسات المفتوحة للاختبار الآن: ' + withTests,
-      'الجلسات المقفلة لا تُرجع أسئلتها (قفل على مستوى قاعدة البيانات).');
+      'الجلسات المقفلة لا ترجع أسئلتها (قفل على مستوى قاعدة البيانات).');
     return api.settings();
   }).then(function (st) {
-    row(true, 'قراءة الإعدادات', st.timer ? 'مؤقّت الاختبار مفعّل.' : 'مؤقّت الاختبار متوقف.');
+    row(true, 'قراءة الإعدادات', st.timer ? 'مؤقت الاختبار مفعل.' : 'مؤقت الاختبار متوقف.');
     var s = course.sessions.filter(function (x) { return x.quiz.length > 0; })[0];
-    if (!s) { row(false, 'لا توجد جلسة مفتوحة لاختبار الكتابة', 'افتحي جلسة من لوحة المدرّب ثم أعيدي الفحص.'); return null; }
-    var answers = s.quiz.map(function (q) { return { question_id: q.id, chosen: q.answer }; });
+    if (!s) { row(false, 'لا توجد جلسة مفتوحة لاختبار الكتابة', 'افتحي جلسة من لوحة المدرب ثم أعيدي الفحص.'); return null; }
+    var answers = s.quiz.map(function (q) {
+      var t = q.type || 'single';
+      if (t === 'fill') return { question_id: q.id, text: q.answer };
+      if (t === 'multi' || t === 'order') return { question_id: q.id, chosen: q.answer };
+      return { question_id: q.id, chosen: q.answer };
+    });
     return api.submitAttempt({
       sessionId: s.id, name: 'اختبار التركيب', seconds: 5, timedOut: false,
       startedAt: new Date(Date.now() - 5000).toISOString(), answers: answers
@@ -73,12 +78,12 @@
         'الدرجة محسوبة داخل قاعدة البيانات من مفتاح الإجابة، لا من المتصفح. رقم المحاولة: ' + res.id);
       return api.progress().then(function (state) {
         var mine = (state.sessions[String(s.id)] || {}).attempts || [];
-        row(mine.length > 0, 'قراءة التقدّم بعد الحفظ: ' + mine.length + ' محاولة لهذا الجهاز',
-          mine.length ? 'آخر درجة: ' + mine[mine.length - 1].score + '/' + mine[mine.length - 1].total : 'لم تُقرأ المحاولة.');
+        row(mine.length > 0, 'قراءة التقدم بعد الحفظ: ' + mine.length + ' محاولة لهذا الجهاز',
+          mine.length ? 'آخر درجة: ' + mine[mine.length - 1].score + '/' + mine[mine.length - 1].total : 'لم تقرأ المحاولة.');
       });
     });
   }).then(function () {
-    row(true, 'لوحة المدرّب', 'افتحي لوحة المدرّب وسجّلي الدخول للتأكد من قراءة كل النتائج.');
+    row(true, 'لوحة المدرب', 'افتحي لوحة المدرب وسجلي الدخول للتأكد من قراءة كل النتائج.');
   }).catch(function (e) {
     row(false, 'خطأ', esc(e && e.message ? e.message : e));
   });

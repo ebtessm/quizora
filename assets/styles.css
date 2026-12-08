@@ -357,7 +357,7 @@ p{margin:0}
 }
 .next-session svg{color:#0d9488;flex:0 0 auto}
 
-/* مفتاح إلغاء وقت الاختبار (شريط المدرّب) */
+/* مفتاح إلغاء وقت الاختبار (شريط المدرب) */
 .preview-toggle{
   display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#e2e8f0;
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);
@@ -426,4 +426,51 @@ p{margin:0}
   display: flex; align-items: flex-start; gap: 6px;
   margin-top: 10px; font-size: 11.5px; line-height: 1.7; color: #b91c1c;
   background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 7px 10px;
+}
+
+/* ---- أنواع الأسئلة: صح/خطأ، إكمال الفراغ، الترتيب، اختيار متعدد ---- */
+.tf-options{grid-template-columns:1fr 1fr}
+.tf-options .option{justify-content:center;font-family:var(--font-display);font-size:17px}
+.fill-box{margin-top:6px}
+.fill-box input{
+  width:100%;font-family:inherit;font-size:16px;color:var(--ink);
+  background:#f8fafd;border:1.5px solid #e6ecf5;border-radius:16px;padding:14px 16px;text-align:right;
+}
+.fill-box input:focus{outline:none;border-color:var(--c1);background:#fff}
+.order-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.order-item{
+  display:flex;align-items:center;gap:10px;background:#f8fafd;border:1.5px solid #e6ecf5;
+  border-radius:16px;padding:10px 12px;font-size:15px;
+}
+.order-no{
+  width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;font-size:12.5px;font-family:var(--font-display);
+}
+.order-text{flex:1 1 auto;line-height:1.7}
+.order-btn{
+  width:30px;height:30px;border-radius:9px;border:1px solid #dfe7f2;background:#fff;color:var(--ink-soft);
+  cursor:pointer;font-size:11px;line-height:1;font-family:inherit;
+}
+.order-btn:hover:not([disabled]){border-color:var(--c1);color:var(--ink)}
+.order-btn[disabled]{opacity:.35;cursor:default}
+.qtype-chip{
+  display:inline-block;margin-inline-start:6px;padding:2px 9px;border-radius:99px;font-size:11.5px;
+  background:color-mix(in srgb, var(--c1) 12%, #fff);color:var(--ink-soft);border:1px solid #e6ecf5;
+}
+
+/* ---- مادة الجلسة على الهاتف: زر كبير يفتح PDF في نافذة جديدة ---- */
+.pdf-open-card{
+  margin-top:14px;background:#f8fafd;border:1.5px solid #e6ecf5;border-radius:20px;
+  padding:26px 18px;text-align:center;
+}
+.pdf-open-icon{
+  width:46px;height:46px;border-radius:14px;margin:0 auto 12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;
+}
+.pdf-open-card h3{font-size:17px;margin:0 0 6px;font-family:var(--font-display)}
+.pdf-open-card p{color:#64748b;font-size:13.5px;line-height:1.9;margin:0 0 16px}
+.btn-open-pdf{display:inline-flex;align-items:center;gap:8px;font-size:16px;padding:14px 26px}
+.pdf-open-hint{
+  display:flex;align-items:flex-start;gap:6px;justify-content:center;margin-top:14px;
+  color:#64748b;font-size:12px;line-height:1.8;
 }

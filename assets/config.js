@@ -1,6 +1,6 @@
 /* كويزورا — الإعداد الوحيد المطلوب تعديله.
    الخيار أ (GitHub Pages + Supabase): املئي supabaseUrl و supabaseAnonKey.
-   الخيار ب (سيرفر العمل): بدّلي mode إلى 'iis' واتركي الحقلين فارغين. */
+   الخيار ب (سيرفر العمل): بدلي mode إلى 'iis' واتركي الحقلين فارغين. */
 window.QUIZORA_CONFIG = {
   mode: 'supabase',
   supabaseUrl: 'https://pzpzzjijbkvovwxrjiye.supabase.co',

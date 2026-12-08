@@ -1,8 +1,8 @@
 /* ============================================================================
    كويزورا — طبقة البيانات المشتركة
-   تحوّل صفوف قاعدة البيانات إلى الشكل الذي تتوقعه الواجهة، وتختار الوصلة
+   تحول صفوف قاعدة البيانات إلى الشكل الذي تتوقعه الواجهة، وتختار الوصلة
    المناسبة حسب window.QUIZORA_CONFIG.mode.
-   لا يوجد أي تخزين للنتائج في المتصفح: النتيجة تُحفظ في قاعدة البيانات.
+   لا يوجد أي تخزين للنتائج في المتصفح: النتيجة تحفظ في قاعدة البيانات.
    ============================================================================ */
 (function (root) {
   'use strict';
@@ -21,8 +21,8 @@
     return s;
   }
 
-  /* رقم ثابت لهذا الجهاز/المتصفح: يُستخدم لربط محاولات المتدرب ببعضها
-     دون حساب أو كلمة مرور. يُرسل في الترويسة x-device-id. */
+  /* رقم ثابت لهذا الجهاز/المتصفح: يستخدم لربط محاولات المتدرب ببعضها
+     دون حساب أو كلمة مرور. يرسل في الترويسة x-device-id. */
   function deviceId() {
     try {
       var v = localStorage.getItem(DEVICE_KEY);
@@ -40,7 +40,7 @@
   function timeLabel(start, end) {
     var s = hhmm(start), e = hhmm(end);
     var hour = parseInt(s.split(':')[0], 10);
-    return s + ' – ' + e + ' ' + (hour < 12 ? 'صباحًا' : 'ظهرًا');
+    return s + ' – ' + e + ' ' + (hour < 12 ? 'صباحا' : 'ظهرا');
   }
 
   function mapSubjects(rows) {
@@ -57,9 +57,15 @@
   function mapQuestion(q) {
     var options = q.choices_json;
     if (typeof options === 'string') { try { options = JSON.parse(options); } catch (e) { options = []; } }
+    var accepted = q.accepted;
+    if (typeof accepted === 'string') { try { accepted = JSON.parse(accepted); } catch (e) { accepted = []; } }
+    var type = q.qtype || 'single';
+    var answer = q.answer_json;
+    if (answer === null || answer === undefined) answer = q.answer_index;
     return {
-      id: q.id, q: q.body, options: options || [],
-      answer: q.answer_index, note: q.note, page: q.page_label
+      id: q.id, q: q.body, type: type, options: options || [],
+      answer: answer, accepted: Array.isArray(accepted) ? accepted : [],
+      note: q.note, page: q.page_label
     };
   }
 
@@ -127,7 +133,7 @@
     };
   }
 
-  /* محاولات الجهاز + علامات المادة → حالة التقدّم التي تفهمها الواجهة */
+  /* محاولات الجهاز + علامات المادة → حالة التقدم التي تفهمها الواجهة */
   function mapState(attempts, marks) {
     var state = { sessions: {} };
     (marks || []).forEach(function (m) {

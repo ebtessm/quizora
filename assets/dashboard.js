@@ -1,10 +1,10 @@
 /* ============================================================================
-   كويزورا — لوحة المدرّب (تقرأ النتائج من قاعدة البيانات مباشرة)
+   كويزورا — لوحة المدرب (تقرأ النتائج من قاعدة البيانات مباشرة)
    ============================================================================ */
 (function (root) {
   'use strict';
 
-  /* ------------------------------- حسابات خالصة (تُختبر من node) ------------- */
+  /* ------------------------------- حسابات خالصة (تختبر من node) ------------- */
   function pct(score, total) {
     if (!total) return null;
     return Math.round((score / total) * 100);
@@ -160,25 +160,25 @@
   function renderLogin(msg) {
     $('dashApp').innerHTML =
       '<div class="dash-login">' +
-        '<h1>لوحة المدرّب</h1>' +
-        '<p>الدخول بحساب المدرّب لعرض نتائج المتدربين المسجّلة في قاعدة البيانات.</p>' +
+        '<h1>لوحة المدرب</h1>' +
+        '<p>الدخول بحساب المدرب لعرض نتائج المتدربين المسجلة في قاعدة البيانات.</p>' +
         (msg ? '<div class="dash-error">' + esc(msg) + '</div>' : '') +
         '<label>البريد الإلكتروني<input type="email" id="loginEmail" placeholder="name@example.com" autocomplete="username"></label>' +
         '<label>كلمة المرور<input type="password" id="loginPass" autocomplete="current-password"></label>' +
         '<button class="btn btn-primary" id="loginBtn">دخول</button>' +
-        '<p class="dash-note">هذه اللوحة للمدرّب فقط. حساب المتدربين لا يحتاج تسجيل دخول.</p>' +
+        '<p class="dash-note">هذه اللوحة للمدرب فقط. حساب المتدربين لا يحتاج تسجيل دخول.</p>' +
       '</div>';
     var btn = $('loginBtn');
     btn.addEventListener('click', function () {
       var email = ($('loginEmail') || {}).value || '';
       var pass = ($('loginPass') || {}).value || '';
       btn.disabled = true;
-      btn.textContent = 'جارٍ الدخول…';
+      btn.textContent = 'جار الدخول…';
       api.signIn(email, pass).then(function (u) {
         user = u;
         startDashboard();
       }).catch(function (e) {
-        renderLogin(e && e.message ? e.message : 'تعذّر الدخول');
+        renderLogin(e && e.message ? e.message : 'تعذر الدخول');
       });
     });
     var passEl = $('loginPass');
@@ -203,7 +203,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1200);
-      toast('نُزّل ملف CSV — يفتح في Excel بالعربية');
+      toast('نزل ملف CSV — يفتح في Excel بالعربية');
     });
     $('fGroup').addEventListener('change', function () {
       filter.group = this.value;
@@ -223,7 +223,7 @@
     }).join('');
     return '' +
       '<div class="dash-head">' +
-        '<div><h1>لوحة المدرّب</h1><p>نتائج المتدربين مباشرة من قاعدة البيانات · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
+        '<div><h1>لوحة المدرب</h1><p>نتائج المتدربين مباشرة من قاعدة البيانات · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
         '<div class="dash-actions">' +
           '<button class="btn btn-quiet" id="refreshBtn">تحديث</button>' +
           '<button class="btn btn-secondary" id="csvBtn">تنزيل CSV لإكسل</button>' +
@@ -240,7 +240,7 @@
         '<section class="dash-card"><h2>النتائج</h2><div id="tblResults" class="table-wrap"></div></section>' +
         '<section class="dash-card"><h2>متوسط كل جلسة</h2><div id="tblSessions" class="table-wrap"></div></section>' +
         '<section class="dash-card"><h2>متوسط كل متدرب</h2><div id="tblTrainees" class="table-wrap"></div></section>' +
-        '<section class="dash-card"><h2>التحكم في الجلسات</h2><p class="dash-hint">الفتح التلقائي يعني أن الجلسة تُفتح في تاريخها. يمكنك فتحها مبكرًا أو قفلها، وإيقاف مؤقّت الاختبار لكل جلسة.</p><div id="tblControl" class="table-wrap"></div></section>' +
+        '<section class="dash-card"><h2>التحكم في الجلسات</h2><p class="dash-hint">الفتح التلقائي يعني أن الجلسة تفتح في تاريخها. يمكنك فتحها مبكرا أو قفلها، وإيقاف مؤقت الاختبار لكل جلسة.</p><div id="tblControl" class="table-wrap"></div></section>' +
       '</div>' +
       '<div class="dash-toast" id="dashToast"></div>';
   }
@@ -264,8 +264,8 @@
       if (g && !g.options.length) { /* keep */ }
       renderAll();
     }).catch(function (e) {
-      toast('تعذّر تحميل النتائج: ' + (e && e.message ? e.message : ''));
-      if (e && e.status === 401) { user = null; renderLogin('انتهت جلسة الدخول، سجّلي الدخول من جديد.'); }
+      toast('تعذر تحميل النتائج: ' + (e && e.message ? e.message : ''));
+      if (e && e.status === 401) { user = null; renderLogin('انتهت جلسة الدخول، سجلي الدخول من جديد.'); }
     });
   }
 
@@ -316,7 +316,7 @@
   function renderResults(list) {
     var box = $('tblResults');
     if (!box) return;
-    if (!list.length) { box.innerHTML = '<p class="dash-empty">لا توجد محاولات مسجّلة بعد.</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="dash-empty">لا توجد محاولات مسجلة بعد.</p>'; return; }
     var html = '<table class="dash-table"><thead><tr>' +
       th('name', 'المتدرب') + th('day', 'الجلسة') + th('score', 'الدرجة') + th('pct', 'النسبة') +
       th('duration_seconds', 'الزمن') + th('submitted_at', 'وقت التسليم') + '<th></th>' +
@@ -341,12 +341,12 @@
     box.querySelectorAll('button.del').forEach(function (b) {
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-id');
-        if (!confirm('حذف هذه المحاولة نهائيًا من قاعدة البيانات؟')) return;
+        if (!confirm('حذف هذه المحاولة نهائيا من قاعدة البيانات؟')) return;
         api.deleteAttempt(id).then(function () {
           rows = rows.filter(function (r) { return r.id !== id; });
-          toast('حُذفت المحاولة');
+          toast('حذفت المحاولة');
           renderAll();
-        }).catch(function (e) { toast('تعذّر الحذف: ' + (e && e.message ? e.message : '')); });
+        }).catch(function (e) { toast('تعذر الحذف: ' + (e && e.message ? e.message : '')); });
       });
     });
   }
@@ -387,9 +387,9 @@
     if (!box) return;
     var list = (cat.sessions || []).filter(function (s) { return !filter.group || s.group_id === filter.group; });
     if (!list.length) { box.innerHTML = '<p class="dash-empty">اختاري مجموعة لعرض جلساتها.</p>'; return; }
-    var html = '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>التاريخ</th><th>حالة الفتح</th><th>المؤقّت</th></tr></thead><tbody>';
+    var html = '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>التاريخ</th><th>حالة الفتح</th><th>المؤقت</th></tr></thead><tbody>';
     list.forEach(function (s) {
-      var state = s.open_override === true ? 'مفتوحة يدويًا' : s.open_override === false ? 'مقفلة يدويًا' : 'تلقائي بالتاريخ';
+      var state = s.open_override === true ? 'مفتوحة يدويا' : s.open_override === false ? 'مقفلة يدويا' : 'تلقائي بالتاريخ';
       html += '<tr>' +
         '<td><span class="tag">' + esc(s.group_id) + '</span></td>' +
         '<td>اليوم ' + esc(s.day_no) + ' · ' + esc(s.title) + '</td>' +
@@ -397,7 +397,7 @@
         '<td>' + esc(state) + ' <button class="linklike" data-open="' + esc(s.id) + '" data-val="1">فتح</button> ' +
           '<button class="linklike" data-open="' + esc(s.id) + '" data-val="0">قفل</button> ' +
           '<button class="linklike" data-open="' + esc(s.id) + '" data-val="auto">تلقائي</button></td>' +
-        '<td>' + (s.timer_enabled === false ? 'متوقف' : 'مفعّل') +
+        '<td>' + (s.timer_enabled === false ? 'متوقف' : 'مفعل') +
           ' <button class="linklike" data-timer="' + esc(s.id) + '" data-val="1">تشغيل</button> ' +
           '<button class="linklike" data-timer="' + esc(s.id) + '" data-val="0">إيقاف</button></td>' +
         '</tr>';
@@ -412,7 +412,7 @@
           if (row) { var s = sessionMap[String(id)]; if (s) { s.open_override = row.open_override; } }
           toast('تم تحديث حالة فتح الجلسة');
           load();
-        }).catch(function (e) { toast('تعذّر التحديث: ' + (e && e.message ? e.message : '')); });
+        }).catch(function (e) { toast('تعذر التحديث: ' + (e && e.message ? e.message : '')); });
       });
     });
     box.querySelectorAll('button[data-timer]').forEach(function (b) {
@@ -420,9 +420,9 @@
         var id = b.getAttribute('data-timer'), val = b.getAttribute('data-val') === '1';
         api.setControl(id, { timerEnabled: val }).then(function () {
           var s = sessionMap[String(id)]; if (s) s.timer_enabled = val;
-          toast(val ? 'مؤقّت الجلسة مفعّل' : 'مؤقّت الجلسة متوقف');
+          toast(val ? 'مؤقت الجلسة مفعل' : 'مؤقت الجلسة متوقف');
           load();
-        }).catch(function (e) { toast('تعذّر التحديث: ' + (e && e.message ? e.message : '')); });
+        }).catch(function (e) { toast('تعذر التحديث: ' + (e && e.message ? e.message : '')); });
       });
     });
   }
@@ -430,7 +430,7 @@
   function init() {
     var cfg = root.QUIZORA_CONFIG || {};
     api = root.QUIZORA_STORE.create(cfg, '');
-    if (!root.QUIZORA_STORE || !api) { renderLogin('تعذّر تحميل وصلة قاعدة البيانات.'); return; }
+    if (!root.QUIZORA_STORE || !api) { renderLogin('تعذر تحميل وصلة قاعدة البيانات.'); return; }
     if (api.mode === 'iis' && api.whoami) {
       api.whoami().then(function (u) {
         if (u) { user = u; startDashboard(); } else renderLogin();

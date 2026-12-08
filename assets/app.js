@@ -54,7 +54,7 @@
     return d.getHours() * 60 + d.getMinutes();
   }
   function unlocked(s) {
-    /* قرار المدرّب من قاعدة البيانات يسبق قاعدة التاريخ */
+    /* قرار المدرب من قاعدة البيانات يسبق قاعدة التاريخ */
     if (s.openOverride === false) return false;
     if (s.openOverride === true) return true;
     return L.isUnlocked(s, todayISO(), nowMinutes(), C.meta.unlockRule);
@@ -123,7 +123,7 @@
     var toggle = document.getElementById('timerToggle');
     if (toggle) toggle.checked = settings.timer;
     var toggleLabel = document.getElementById('timerToggleLabel');
-    if (toggleLabel) toggleLabel.textContent = settings.timer ? 'مؤقّت الاختبار (10 دقائق)' : 'مؤقّت الاختبار متوقف';
+    if (toggleLabel) toggleLabel.textContent = settings.timer ? 'مؤقت الاختبار (10 دقائق)' : 'مؤقت الاختبار متوقف';
   }
 
   /* ---------- عرض القائمة ---------- */
@@ -149,21 +149,21 @@
             '<h1>' + esc(C.meta.program) + '</h1>' +
             '<p class="hero-sub">' + C.sessions.length + ' جلسة على ' + Object.keys(C.subjects).filter(function (k) {
               return C.sessions.some(function (s) { return s.subject === k; });
-            }).length + ' مواد · لكل جلسة مادتها واختبارها · الجلسة تُفتح في يومها.</p>' +
+            }).length + ' مواد · لكل جلسة مادتها واختبارها · الجلسة تفتح في يومها.</p>' +
             '<div class="subject-chips">' + subjectChips + '</div>' +
             '<div class="hero-chips">' +
-              '<span>' + I.user + ' المدرّبون: ' + esc(C.meta.instructors) + '</span>' +
+              '<span>' + I.user + ' المدربون: ' + esc(C.meta.instructors) + '</span>' +
               '<span>' + I.calendar + ' ' + esc(C.meta.schedule) + '</span>' +
             '</div>' +
           '</div>' +
           '<div class="progress-card">' +
             '<div class="progress-top"><b>' + prog.pct + '%</b><span>من الكورس</span></div>' +
-            '<div class="progress-label">تقدّمك في جلسات الكورس</div>' +
+            '<div class="progress-label">تقدمك في جلسات الكورس</div>' +
             '<div class="bar"><div class="bar-fill" style="width:' + prog.pct + '%"></div></div>' +
             '<div class="progress-legend"><span>' + done + ' من ' + prog.totalSessions + ' جلسات مكتملة</span><span>' + prog.pct + '%</span></div>' +
             '<div class="progress-stats">' +
               '<div class="pstat"><b>' + prog.materialCount + '/' + prog.totalSessions + '</b><span>مواد مقروءة</span></div>' +
-              '<div class="pstat"><b>' + prog.testCount + '/' + prog.totalSessions + '</b><span>اختبارات مؤدّاة</span></div>' +
+              '<div class="pstat"><b>' + prog.testCount + '/' + prog.totalSessions + '</b><span>اختبارات مؤداة</span></div>' +
               '<div class="pstat"><b>' + (prog.average === null ? '—' : prog.average + '%') + '</b><span>متوسط الدرجات</span></div>' +
             '</div>' +
             (prog.totalSessions < C.sessions.length
@@ -186,8 +186,8 @@
       var actions = '';
       if (!isOpen) {
         actions = s.openOverride === false
-          ? '<div class="locked-note">' + I.lock + ' مقفلة الآن — يفتحها المدرّب من لوحة المدرّب</div>'
-          : '<div class="locked-note">' + I.lock + ' تُفتح في ' + arDate(s.date) + '</div>';
+          ? '<div class="locked-note">' + I.lock + ' مقفلة الآن — يفتحها المدرب من لوحة المدرب</div>'
+          : '<div class="locked-note">' + I.lock + ' تفتح في ' + arDate(s.date) + '</div>';
       } else if (s.missing) {
         actions = '<div class="locked-note missing-note">' + I.warn + ' لا يوجد كتاب لهذه المادة في الحزمة، لذلك لا مادة ولا اختبار.</div>';
       } else {
@@ -203,7 +203,7 @@
         ? '<span class="test-badge">' + I.warn + ' بدون مادة أو أسئلة</span>'
         : (p.best
           ? '<span class="score-pill">أفضل نتيجة ' + p.best.score + '/' + p.best.total + '</span>'
-          : '<span class="test-badge">' + I.quiz + ' اختبار اليوم <b>' + C.meta.questionsPerTest + ' أسئلة · ' + C.meta.testMinutes + ' دقائق</b></span>');
+          : '<span class="test-badge">' + I.quiz + ' اختبار اليوم <b>' + s.quiz.length + ' أسئلة · ' + C.meta.testMinutes + ' دقائق</b></span>');
 
       var metaRows = '' +
         '<div>' + I.calendar + ' <span>' + s.weekday + ' ' + arDate(s.date) + '</span></div>' +
@@ -256,8 +256,8 @@
       app.innerHTML = '<a class="back" href="#/">' + I.arrow + ' رجوع إلى الجلسات</a>' +
         '<div class="panel" style="text-align:center;padding:40px">' +
         '<div style="font-size:34px;margin-bottom:10px">' + I.lock + '</div>' +
-        '<h2 style="font-size:20px;margin-bottom:8px">' + (s.openOverride === false ? 'هذه الجلسة مقفلة الآن' : 'هذه الجلسة لم تُفتح بعد') + '</h2>' +
-        '<p class="hint" style="justify-content:center">' + (s.openOverride === false ? 'يفتحها المدرّب من لوحة المدرّب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تُفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
+        '<h2 style="font-size:20px;margin-bottom:8px">' + (s.openOverride === false ? 'هذه الجلسة مقفلة الآن' : 'هذه الجلسة لم تفتح بعد') + '</h2>' +
+        '<p class="hint" style="justify-content:center">' + (s.openOverride === false ? 'يفتحها المدرب من لوحة المدرب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
         '<p style="margin-top:18px"><a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a></p></div>';
       syncChrome();
       return;
@@ -301,6 +301,30 @@
   }
 
   /* ---------- المادة ---------- */
+  /* ---------- ملفات PDF ---------- */
+  /* صفحات المجموعات في مجلد فرعي (g1/)، فالمسار يحل من جذر الموقع دائما */
+  var PDF_ROOT = (function () {
+    try {
+      var up = /\/g\d+\//.test(location.pathname) ? '../' : './';
+      return new URL(up, location.href).href;
+    } catch (e) { return ''; }
+  })();
+
+  function pdfUrl(path, page) {
+    if (!path) return '';
+    var full = (/^(https?:)?\/\//i.test(path) || path.charAt(0) === '/') ? path : PDF_ROOT + path;
+    return page ? full + '#page=' + page : full;
+  }
+
+  /* آيفون وآيباد وأندرويد لا يعرضون PDF داخل إطار: يفتح في نافذة جديدة */
+  var PDF_NEW_TAB = (function () {
+    var ua = navigator.userAgent || '';
+    if (/iPad|iPhone|iPod/i.test(ua)) return true;
+    if (/Android/i.test(ua)) return true;
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+    return false;
+  })();
+
   function materialPanel(s, p) {
     if (s.missing) {
       return '' +
@@ -313,20 +337,32 @@
           '</div>' +
         '</div>';
     }
+    var file = pdfUrl(s.pdf);
+    var atPage = pdfUrl(s.pdf, s.pdfPage);
+    var openLink = '<a class="btn btn-quiet" href="' + atPage + '" target="_blank" rel="noopener">' + I.open + ' افتح PDF في نافذة جديدة</a>';
+    var downloadLink = '<a class="btn btn-quiet" href="' + file + '" download>' + I.download + ' تحميل PDF</a>';
+    var finishBtn = '<button class="btn btn-primary" id="finishMaterial">' + (p.material ? I.check + ' المادة مكتملة' : 'أنهيت المادة') + '</button>';
+    var stage = PDF_NEW_TAB
+      ? '<div class="pdf-open-card">' +
+          '<div class="pdf-open-icon">' + I.book + '</div>' +
+          '<h3>مادة الجلسة: صفحات ' + s.pagesLabel + '</h3>' +
+          '<p>' + esc(C.subjects[s.subject].name) + ' — ' + s.pageCount + ' صفحة تبدأ من الصفحة ' + s.firstPage + '.</p>' +
+          '<a class="btn btn-primary btn-open-pdf" href="' + atPage + '" target="_blank" rel="noopener">' + I.open + ' افتح المادة</a>' +
+          '<div class="pdf-open-hint">' + I.book + ' يفتح الملف في نافذة جديدة عند الصفحة ' + s.firstPage + '، ثم ترجعين إلى البوابة من زر الرجوع.</div>' +
+        '</div>'
+      : '<div class="pdf-stage">' +
+          '<iframe id="pdfFrame" src="' + file + (s.pdfPage ? '#page=' + s.pdfPage + '&view=FitH' : '#view=FitH') + '" title="صفحات الجلسة"></iframe>' +
+        '</div>';
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
         '<div class="reader-toolbar">' +
           '<div class="pages-count">صفحات <b>' + s.pagesLabel + '</b> من ' + esc(C.subjects[s.subject].name) + ' · <b>' + s.pageCount + '</b> صفحة</div>' +
           '<div class="actions">' +
-            '<a class="btn btn-quiet" href="' + s.pdf + (s.pdfPage ? '#page=' + s.pdfPage : '') + '" target="_blank" rel="noopener">' + I.open + ' افتح PDF في نافذة جديدة</a>' +
-            '<a class="btn btn-quiet" href="' + s.pdf + '" download>' + I.download + ' تحميل PDF</a>' +
-            '<button class="btn btn-primary" id="finishMaterial">' + (p.material ? I.check + ' المادة مكتملة' : 'أنهيت المادة') + '</button>' +
+            (PDF_NEW_TAB ? downloadLink : openLink + downloadLink) +
+            finishBtn +
           '</div>' +
         '</div>' +
-        '<div class="pdf-stage">' +
-          '<iframe id="pdfFrame" src="' + s.pdf + (s.pdfPage ? '#page=' + s.pdfPage + '&view=FitH' : '#view=FitH') + '" title="صفحات الجلسة"></iframe>' +
-          '<div class="pdf-fallback">إذا لم تظهر الصفحات داخل الإطار، استخدم زر <b>افتح PDF في نافذة جديدة</b> بالأعلى.</div>' +
-        '</div>' +
+        stage +
         (s.topics.length ? '<div class="topics" style="margin:14px 0 4px">' + s.topics.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="reader-foot">' +
           '<div class="hint">' + I.book + ' يفتح الملف عند أول صفحة في هذه الجلسة (' + s.pagesLabel + ') من كتاب ' + esc(C.subjects[s.subject].name) + '.</div>' +
@@ -338,7 +374,7 @@
   function bindMaterial(s) {
     var fin = document.getElementById('finishMaterial');
     if (fin) fin.addEventListener('click', function () {
-      if (L.materialDone(state, s.id)) { toast('المادة مسجّلة كمقروءة'); return; }
+      if (L.materialDone(state, s.id)) { toast('المادة مسجلة كمقروءة'); return; }
       markMaterial(s);
     });
     var gt = document.getElementById('goTest');
@@ -349,11 +385,11 @@
     var st = state.sessions[String(s.id)] || (state.sessions[String(s.id)] = {});
     st.material = { done: true, at: new Date().toISOString() };
     saveJSON(STORE_KEY, state);
-    toast('تم تسجيل المادة كمقروءة — تحرّك شريط التقدّم');
+    toast('تم تسجيل المادة كمقروءة — تحرك شريط التقدم');
     render();
     if (window.QUIZORA_API && window.QUIZORA_API.markMaterial) {
       window.QUIZORA_API.markMaterial(s.id).catch(function (e) {
-        toast('لم تُحفظ علامة المادة على الخادم: ' + (e && e.message ? e.message : ''));
+        toast('لم تحفظ علامة المادة على الخادم: ' + (e && e.message ? e.message : ''));
       });
     }
   }
@@ -377,7 +413,7 @@
           '<div class="missing-panel">' +
             '<div class="missing-icon">' + I.warn + '</div>' +
             '<h2>الاختبار غير متاح الآن</h2>' +
-            '<p>هذه الجلسة ليست مفتوحة للاختبار حاليًا. تُفتح في يومها، أو يفتحها المدرّب من لوحة المدرّب.</p>' +
+            '<p>هذه الجلسة ليست مفتوحة للاختبار حاليا. تفتح في يومها، أو يفتحها المدرب من لوحة المدرب.</p>' +
             '<a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a>' +
           '</div>' +
         '</div>';
@@ -396,14 +432,14 @@
           '<h2>اختبار اليوم ' + s.n + ' — ' + esc(s.title) + '</h2>' +
           '<p>الأسئلة من صفحات هذه الجلسة (' + s.pagesLabel + ') — ' + esc(C.subjects[s.subject].name) + '.</p>' +
           '<div class="rules">' +
-            '<div class="rule"><b>' + C.meta.questionsPerTest + '</b><span>أسئلة اختيار من متعدد</span></div>' +
+            '<div class="rule"><b>' + s.quiz.length + '</b><span>أسئلة متنوعة الأنواع</span></div>' +
             (settings.timer
-              ? '<div class="rule"><b>' + C.meta.testMinutes + ' دقائق</b><span>مؤقّت يبدأ مع أول سؤال</span></div>'
-              : '<div class="rule"><b>بدون وقت</b><span>أوقف المدرّب مؤقّت الاختبار</span></div>') +
-            '<div class="rule"><b>10</b><span>درجة، تظهر نتيجتك فورًا</span></div>' +
+              ? '<div class="rule"><b>' + C.meta.testMinutes + ' دقائق</b><span>مؤقت يبدأ مع أول سؤال</span></div>'
+              : '<div class="rule"><b>بدون وقت</b><span>أوقف المدرب مؤقت الاختبار</span></div>') +
+            '<div class="rule"><b>' + s.quiz.length + '</b><span>درجة، تظهر نتيجتك فورا</span></div>' +
           '</div>' +
           (last ? '<p class="hint" style="justify-content:center;margin-bottom:14px">' + I.check + ' أفضل نتيجة سابقة: ' + last.score + ' من ' + last.total + ' (' + arDate(last.at.slice(0, 10)) + ')</p>' : '') +
-          '<label class="name-field">اسمك (يظهر في لوحة المدرّب):' +
+          '<label class="name-field">اسمك (يظهر في لوحة المدرب):' +
             '<input type="text" id="traineeName" placeholder="اكتب اسمك" value="' + esc(traineeName) + '">' +
           '</label>' +
           '<div class="actions" style="justify-content:center">' +
@@ -414,30 +450,110 @@
       '</div>';
   }
 
+  /* ---------------------------- أنواع الأسئلة ---------------------------- */
+  var QTYPE_NAMES = {
+    single: 'اختيار من متعدد', tf: 'صح أم خطأ', fill: 'أكمل الفراغ',
+    order: 'رتب الخطوات', multi: 'اختيار متعدد الإجابات'
+  };
+
+  function orderSeq(q, v) {
+    var n = (q.options || []).length;
+    if (Array.isArray(v) && v.length === n) return v.slice();
+    var base = [];
+    for (var i = 0; i < n; i++) base.push(i);
+    return base;
+  }
+
+  function isAnswered(q, v) {
+    if (q.type === 'fill') return typeof v === 'string' && v.replace(/\s+/g, '') !== '';
+    if (q.type === 'multi') return Array.isArray(v) && v.length > 0;
+    if (q.type === 'order') return Array.isArray(v) && v.length === (q.options || []).length;
+    return v !== null && v !== undefined;
+  }
+
+  function answerPayload(q, v) {    if (q.type === 'fill') return { question_id: q.id, text: typeof v === 'string' ? v : '' };
+    if (q.type === 'multi' || q.type === 'order') {
+      return { question_id: q.id, chosen: Array.isArray(v) ? v : [] };
+    }
+    return { question_id: q.id, chosen: (v === null || v === undefined) ? null : Number(v) };
+  }
+
+  /* نص مقروء لإجابة (إجابة المتدرب أو الإجابة الصحيحة) بأي نوع */
+  function answerText(q, v) {
+    var letters = ['أ', 'ب', 'ج', 'د', 'ه', 'و'];
+    if (v === null || v === undefined) return 'لم يجب';
+    if (typeof v === 'string' && v.replace(/\s+/g, '') === '') return 'لم يجب';
+    if (Array.isArray(v) && !v.length) return 'لم يجب';
+    if (q.type === 'fill') return String(v);
+    if (q.type === 'multi') {
+      return v.map(function (k) { return q.options[k]; }).join(' · ');
+    }
+    if (q.type === 'order') {
+      return v.map(function (k, i) { return (i + 1) + ') ' + q.options[k]; }).join('   ');
+    }
+    return (letters[v] || (Number(v) + 1)) + ' — ' + q.options[v];
+  }
+
+  function correctText(q) { return answerText(q, q.answer); }
+
+  function optionsHtml(q, v) {
+    if (q.type === 'tf') {
+      var labels = (q.options && q.options.length === 2) ? q.options : ['صح', 'خطأ'];
+      return '<div class="options tf-options">' + labels.map(function (o, k) {
+        return '<button class="option' + (v === k ? ' selected' : '') + '" data-opt="' + k + '">' +
+          '<span class="letter">' + (k === 0 ? '✓' : '✗') + '</span><span>' + esc(o) + '</span></button>';
+      }).join('') + '</div>';
+    }
+    if (q.type === 'fill') {
+      return '<div class="fill-box"><input type="text" id="fillInput" autocomplete="off" ' +
+        'placeholder="اكتب إجابتك" value="' + esc(typeof v === 'string' ? v : '') + '"></div>';
+    }
+    if (q.type === 'multi') {
+      var chosen = Array.isArray(v) ? v : [];
+      return '<div class="options multi-options">' + (q.options || []).map(function (o, k) {
+        var sel = chosen.indexOf(k) >= 0;
+        return '<button class="option' + (sel ? ' selected' : '') + '" data-multi="' + k + '">' +
+          '<span class="letter">' + (sel ? '✓' : '') + '</span><span>' + esc(o) + '</span></button>';
+      }).join('') + '</div>';
+    }
+    if (q.type === 'order') {
+      var seq = orderSeq(q, v);
+      return '<ol class="order-list">' + seq.map(function (idx, pos) {
+        return '<li class="order-item"><span class="order-no">' + (pos + 1) + '</span>' +
+          '<span class="order-text">' + esc(q.options[idx]) + '</span>' +
+          '<button class="order-btn" data-move="up" data-pos="' + pos + '"' + (pos === 0 ? ' disabled' : '') + '>▲</button>' +
+          '<button class="order-btn" data-move="down" data-pos="' + pos + '"' + (pos === seq.length - 1 ? ' disabled' : '') + '>▼</button>' +
+          '</li>';
+      }).join('') + '</ol>';
+    }
+    var letters = ['أ', 'ب', 'ج', 'د', 'ه', 'و'];
+    return '<div class="options">' + (q.options || []).map(function (o, k) {
+      return '<button class="option' + (v === k ? ' selected' : '') + '" data-opt="' + k + '">' +
+        '<span class="letter">' + (letters[k] || (k + 1)) + '</span><span>' + esc(o) + '</span></button>';
+    }).join('') + '</div>';
+  }
+
   function questionPanel(s) {
     var q = s.quiz[activeTest.index];
-    var letters = ['أ', 'ب', 'ج', 'د'];
-    var dots = s.quiz.map(function (_, i) {
+    var dots = s.quiz.map(function (qq, i) {
       var cls = 'q-dot';
       if (i === activeTest.index) cls += ' current';
-      else if (activeTest.answers[i] !== null && activeTest.answers[i] !== undefined) cls += ' answered';
+      else if (isAnswered(qq, activeTest.answers[i])) cls += ' answered';
       return '<span class="' + cls + '"></span>';
     }).join('');
-    var opts = q.options.map(function (o, i) {
-      var sel = activeTest.answers[activeTest.index] === i ? ' selected' : '';
-      return '<button class="option' + sel + '" data-opt="' + i + '"><span class="letter">' + letters[i] + '</span><span>' + esc(o) + '</span></button>';
-    }).join('');
+    var opts = optionsHtml(q, activeTest.answers[activeTest.index]);
     var timerHtml = settings.timer
       ? '<div class="timer" id="timerBox">' +
           '<div class="timer-ring" id="timerRing"><span id="timerRingTxt">' + C.meta.testMinutes + '</span></div>' +
           '<div><div class="timer-label">الوقت المتبقي</div><div class="timer-value" id="timerValue">' + pad2(C.meta.testMinutes) + ':00</div></div>' +
         '</div>'
-      : '<div class="timer-off" id="timerOff">' + I.clock + ' بدون وقت محدد <span>أوقف المدرّب مؤقّت الاختبار</span></div>';
+      : '<div class="timer-off" id="timerOff">' + I.clock + ' بدون وقت محدد <span>أوقف المدرب مؤقت الاختبار</span></div>';
 
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
         '<div class="test-top">' +
-          '<div class="q-progress">السؤال <b>' + (activeTest.index + 1) + '</b> من <b>' + s.quiz.length + '</b> · اليوم ' + s.n + '</div>' +
+          '<div class="q-progress">السؤال <b>' + (activeTest.index + 1) + '</b> من <b>' + s.quiz.length + '</b> · اليوم ' + s.n +
+            (q.type && q.type !== 'single' ? ' · <span class="qtype-chip">' + (QTYPE_NAMES[q.type] || '') + '</span>' : '') + '</div>' +
           timerHtml +
         '</div>' +
         '<div class="q-dots">' + dots + '</div>' +
@@ -445,7 +561,7 @@
         '<div class="options" id="options">' + opts + '</div>' +
         '<div class="test-nav">' +
           '<button class="btn btn-quiet" id="prevQ"' + (activeTest.index === 0 ? ' disabled' : '') + '>السؤال السابق</button>' +
-          '<button class="btn btn-primary" id="nextQ">' + (activeTest.index === s.quiz.length - 1 ? 'أنهِ الاختبار وأظهر النتيجة' : 'السؤال التالي') + '</button>' +
+          '<button class="btn btn-primary" id="nextQ">' + (activeTest.index === s.quiz.length - 1 ? 'أنه الاختبار وأظهر النتيجة' : 'السؤال التالي') + '</button>' +
         '</div>' +
       '</div>';
   }
@@ -473,7 +589,7 @@
       var n = document.getElementById('traineeName');
       if (n) { traineeName = n.value; saveJSON(NAME_KEY, traineeName); }
       if (!String(traineeName || '').trim() || String(traineeName).trim().length < 2) {
-        toast('اكتب اسمك أولًا (حرفان على الأقل) — النتيجة تُسجّل باسمك');
+        toast('اكتب اسمك أولا (حرفان على الأقل) — النتيجة تسجل باسمك');
         if (n) n.focus();
         return;
       }
@@ -499,6 +615,39 @@
         render();
       });
     });
+    document.querySelectorAll('[data-multi]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = Number(b.getAttribute('data-multi'));
+        var cur = activeTest.answers[activeTest.index];
+        cur = Array.isArray(cur) ? cur.slice() : [];
+        var at = cur.indexOf(k);
+        if (at >= 0) cur.splice(at, 1); else cur.push(k);
+        cur.sort(function (x, y) { return x - y; });
+        activeTest.answers[activeTest.index] = cur;
+        saveJSON(TEST_KEY, activeTest);
+        render();
+      });
+    });
+    document.querySelectorAll('[data-move]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var qq = s.quiz[activeTest.index];
+        var seq = orderSeq(qq, activeTest.answers[activeTest.index]);
+        var pos = Number(b.getAttribute('data-pos'));
+        var to = b.getAttribute('data-move') === 'up' ? pos - 1 : pos + 1;
+        if (to < 0 || to >= seq.length) return;
+        var tmp = seq[pos]; seq[pos] = seq[to]; seq[to] = tmp;
+        activeTest.answers[activeTest.index] = seq;
+        saveJSON(TEST_KEY, activeTest);
+        render();
+      });
+    });
+    var fillEl = document.getElementById('fillInput');
+    if (fillEl) {
+      fillEl.addEventListener('input', function () {
+        activeTest.answers[activeTest.index] = fillEl.value;
+        saveJSON(TEST_KEY, activeTest);
+      });
+    }
     var prev = document.getElementById('prevQ');
     var next = document.getElementById('nextQ');
     if (prev) prev.addEventListener('click', function () {
@@ -548,7 +697,7 @@
       seconds: Math.round((Date.now() - activeTest.startedAt) / 1000),
       timedOut: !!timedOut,
       startedAt: startedAt,
-      answers: s.quiz.map(function (q, i) { return { question_id: q.id, chosen: answers[i] }; })
+      answers: s.quiz.map(function (q, i) { return answerPayload(q, answers[i]); })
     };
     var attempt = {
       score: L.scoreQuiz(s.quiz, answers),
@@ -613,20 +762,20 @@
     lines.push('تاريخ الجلسة: ' + s.date);
     lines.push('النتيجة: ' + attempt.score + ' من ' + attempt.total + ' (' + pct + '%)');
     lines.push('زمن الحل: ' + L.fmtClock(attempt.seconds));
-    lines.push('حالة المؤقّت: ' + (attempt.timedOut ? 'انتهى الوقت قبل الإنهاء' : 'أنهى المتدرب قبل انتهاء الوقت'));
+    lines.push('حالة المؤقت: ' + (attempt.timedOut ? 'انتهى الوقت قبل الإنهاء' : 'أنهى المتدرب قبل انتهاء الوقت'));
     lines.push('وقت الإنهاء: ' + when.getFullYear() + '-' + pad2(when.getMonth() + 1) + '-' + pad2(when.getDate()) +
       ' ' + pad2(when.getHours()) + ':' + pad2(when.getMinutes()));
     lines.push('');
     lines.push('تفصيل الأسئلة:');
     s.quiz.forEach(function (q, i) {
       var chosen = attempt.answers[i];
-      var ok = chosen === q.answer;
+      var ok = L.isCorrect(q, chosen);
       lines.push((i + 1) + ') ' + (ok ? 'صحيحة' : 'خطأ') + ' — ' + q.q + ' (' + q.page + ')');
-      lines.push('   إجابة المتدرب: ' + (chosen === null || chosen === undefined ? 'لم يجب' : letters[chosen] + ' — ' + q.options[chosen]));
-      if (!ok) lines.push('   الإجابة الصحيحة: ' + letters[q.answer] + ' — ' + q.options[q.answer]);
+      lines.push('   إجابة المتدرب: ' + answerText(q, chosen));
+      if (!ok) lines.push('   الإجابة الصحيحة: ' + correctText(q));
     });
     lines.push('');
-    lines.push('هذا الملف أُنشئ داخل البوابة على جهاز المتدرب، بدون إنترنت.');
+    lines.push('هذا الملف أنشئ داخل البوابة على جهاز المتدرب، بدون إنترنت.');
     return lines.join('\r\n');
   }
 
@@ -642,9 +791,9 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1500);
-      toast('نُزّل ملف النتيجة — أرسله للمدرّبة');
+      toast('نزل ملف النتيجة — أرسله للمدربة');
     } catch (e) {
-      toast('لم يتم التنزيل تلقائيًا. جرّب متصفحًا آخر.');
+      toast('لم يتم التنزيل تلقائيا. جرب متصفحا آخر.');
     }
   }
 
@@ -652,16 +801,16 @@
     var pct = Math.round(attempt.score / attempt.total * 100);
     var ring = pct >= 80 ? '#0f9d6b' : pct >= 50 ? '#d97706' : '#e11d48';
     var verdict = pct === 100 ? 'درجة كاملة. أداء ممتاز.' : pct >= 80 ? 'نتيجة قوية. راجع الأسئلة التي أخطأت فيها فقط.' :
-      pct >= 50 ? 'نتيجة مقبولة. أعِد قراءة صفحات الأسئلة التي أخطأت فيها ثم أعد المحاولة.' :
+      pct >= 50 ? 'نتيجة مقبولة. أعد قراءة صفحات الأسئلة التي أخطأت فيها ثم أعد المحاولة.' :
       'تحتاج مراجعة للمادة قبل إعادة المحاولة.';
     var letters = ['أ', 'ب', 'ج', 'د'];
     var review = s.quiz.map(function (q, i) {
       var chosen = attempt.answers[i];
-      var ok = chosen === q.answer;
+      var ok = L.isCorrect(q, chosen);
       return '<div class="review-item">' +
         '<div class="rq"><span class="badge ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'صحيحة' : 'خطأ') + '</span><span>' + (i + 1) + '. ' + esc(q.q) + '</span></div>' +
-        '<div class="ans">إجابتك: ' + (chosen === null || chosen === undefined ? 'لم تُجب' : letters[chosen] + ' — ' + esc(q.options[chosen])) + '</div>' +
-        (!ok ? '<div class="ans">الإجابة الصحيحة: <b>' + letters[q.answer] + ' — ' + esc(q.options[q.answer]) + '</b></div>' : '') +
+        '<div class="ans">إجابتك: ' + esc(answerText(q, chosen)) + '</div>' +
+        (!ok ? '<div class="ans">الإجابة الصحيحة: <b>' + esc(correctText(q)) + '</b></div>' : '') +
         '<div class="why">' + esc(q.note) + ' <span style="opacity:.75">(' + esc(q.page) + ')</span></div>' +
       '</div>';
     }).join('');
@@ -672,12 +821,12 @@
           '<div class="score-ring" style="--pct:' + pct + ';--ring:' + ring + '">' +
             '<div class="score-in"><b>' + attempt.score + '/' + attempt.total + '</b><span>' + pct + '%</span></div>' +
           '</div>' +
-          '<h2>' + (pct >= 50 ? 'أُنجز اختبار اليوم ' + s.n : 'تحتاج مراجعة') + '</h2>' +
+          '<h2>' + (pct >= 50 ? 'أنجز اختبار اليوم ' + s.n : 'تحتاج مراجعة') + '</h2>' +
           '<p class="verdict">' + verdict + (attempt.timedOut ? ' (انتهى الوقت قبل الإنهاء)' : '') + '</p>' +
           '<p class="hint" style="justify-content:center;margin-bottom:6px">' +
-            (attempt.pending ? 'جارٍ حفظ النتيجة في قاعدة البيانات…'
-              : attempt.saved ? I.check + ' حُفظت النتيجة في قاعدة البيانات ووصلت إلى لوحة المدرّب.'
-              : attempt.failed ? I.warn + ' لم تُحفظ النتيجة: ' + esc(attempt.error || '') + ' — أرسل ملف النتيجة للمدرّبة.'
+            (attempt.pending ? 'جار حفظ النتيجة في قاعدة البيانات…'
+              : attempt.saved ? I.check + ' حفظت النتيجة في قاعدة البيانات ووصلت إلى لوحة المدرب.'
+              : attempt.failed ? I.warn + ' لم تحفظ النتيجة: ' + esc(attempt.error || '') + ' — أرسل ملف النتيجة للمدربة.'
               : '') +
           '</p>' +
           '<div class="rules" style="margin-bottom:18px">' +
@@ -686,7 +835,7 @@
             '<div class="rule"><b>' + L.fmtClock(attempt.seconds) + '</b><span>زمن الحل</span></div>' +
           '</div>' +
           '<div class="actions" style="justify-content:center">' +
-            '<button class="btn btn-primary" id="exportResult">' + I.download + ' صدّر نتيجتي كملف</button>' +
+            '<button class="btn btn-primary" id="exportResult">' + I.download + ' صدر نتيجتي كملف</button>' +
             '<button class="btn btn-secondary" id="retryTest">إعادة الاختبار</button>' +
             '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
           '</div>' +
@@ -706,12 +855,15 @@
     syncChrome();
   }
 
-  /* ---------- معاينة المدرّب ---------- */
+  /* ---------- معاينة المدرب ---------- */
   function seedDemo() {
     function answersFor(s, wrongAt) {
       return s.quiz.map(function (q, i) {
         if (wrongAt.indexOf(i) === -1) return q.answer;
-        return (q.answer + 1) % q.options.length;
+        if (q.type === 'fill') return 'إجابة خاطئة';
+        if (q.type === 'multi') return [];
+        if (q.type === 'order') return (q.answer || []).slice().reverse();
+        return (Number(q.answer) + 1) % (q.options.length || 1);
       });
     }
     state.sessions = state.sessions || {};
@@ -732,7 +884,7 @@
       };
     });
     saveJSON(STORE_KEY, state);
-    toast('عُرضت بيانات متدرب تجريبية: أول جلستين مكتملتين');
+    toast('عرضت بيانات متدرب تجريبية: أول جلستين مكتملتين');
     render();
   }
 
@@ -742,7 +894,7 @@
     lastResult = null;
     saveJSON(STORE_KEY, state);
     try { localStorage.removeItem(TEST_KEY); } catch (e) {}
-    toast('صُفّرت بيانات المتدرب');
+    toast('صفرت بيانات المتدرب');
     render();
   }
 
@@ -772,7 +924,7 @@
         activeTest.deadline = settings.timer ? Date.now() + C.meta.testMinutes * 60 * 1000 : null;
         saveJSON(TEST_KEY, activeTest);
       }
-      toast(settings.timer ? 'مؤقّت الاختبار مفعّل: 10 دقائق' : 'مؤقّت الاختبار متوقف: بدون وقت محدد');
+      toast(settings.timer ? 'مؤقت الاختبار مفعل: 10 دقائق' : 'مؤقت الاختبار متوقف: بدون وقت محدد');
       render();
     });
     document.getElementById('previewSeed').addEventListener('click', seedDemo);

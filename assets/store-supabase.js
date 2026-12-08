@@ -10,7 +10,6 @@
     program: 'البرنامج التأهيلي المكثف لمهارات الحاسب الآلي وإدارة الأعمال المكتبية',
     course: 'حزمة مهارات الحاسب المكتبي 2019',
     testMinutes: 10,
-    questionsPerTest: 10,
     unlockRule: 'date'
   };
 
@@ -18,7 +17,7 @@
     'id', 'group_id', 'day_no', 'session_date', 'weekday', 'start_time', 'end_time',
     'subject_id', 'instructor', 'title', 'summary', 'topics_json', 'page_from', 'page_to',
     'pdf_path', 'pdf_page', 'material_available', 'test_minutes', 'timer_enabled', 'open_override',
-    'questions(id,position,body,choices_json,answer_index,page_label,note)'
+    'questions(id,position,body,choices_json,qtype,answer_index,answer_json,accepted,page_label,note)'
   ].join(',');
 
   var TOKEN_KEY = 'quizora-instructor-token';
@@ -32,7 +31,7 @@
 
     function needConfig() {
       if (!base || !anon) {
-        throw new Error('لم تُضبط بيانات قاعدة البيانات: افتحي assets/config.js وضعي supabaseUrl و supabaseAnonKey.');
+        throw new Error('لم تضبط بيانات قاعدة البيانات: افتحي assets/config.js وضعي supabaseUrl و supabaseAnonKey.');
       }
     }
     function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
@@ -67,7 +66,7 @@
     function wrap401(err) {
       if (err && err.status === 401) {
         setSession('', '');
-        throw new Error('انتهت جلسة الدخول. سجّلي الدخول من جديد.');
+        throw new Error('انتهت جلسة الدخول. سجلي الدخول من جديد.');
       }
       throw err;
     }
@@ -129,7 +128,7 @@
           'return=minimal,resolution=ignore-duplicates').then(function () { return { ok: true }; });
       },
 
-      /* ---------------- المدرّب ---------------- */
+      /* ---------------- المدرب ---------------- */
       signIn: function (email, password) {
         needConfig();
         return S.jsonFetch(base + '/auth/v1/token?grant_type=password', {
@@ -141,7 +140,7 @@
           setSession(r.access_token, (r.user && r.user.email) || email);
           return { email: (r.user && r.user.email) || email };
         }, function (e) {
-          throw new Error(/invalid/i.test(e.message || '') ? 'البريد أو كلمة المرور غير صحيحة.' : (e.message || 'تعذّر الدخول.'));
+          throw new Error(/invalid/i.test(e.message || '') ? 'البريد أو كلمة المرور غير صحيحة.' : (e.message || 'تعذر الدخول.'));
         });
       },
       signOut: function () { setSession('', ''); return Promise.resolve({ ok: true }); },

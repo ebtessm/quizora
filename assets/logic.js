@@ -45,17 +45,59 @@
     return best;
   }
 
+  /* تطبيع نص الإجابة: نفس قواعد الدالة normalize_answer في قاعدة البيانات */
+  function normalizeAnswer(t) {
+    return String(t === null || t === undefined ? '' : t)
+      .toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/\s+/g, ' ')
+      .replace(/^ | $/g, '');
+  }
+
+  function toInts(v) {
+    if (!Array.isArray(v)) return [];
+    return v.map(Number).filter(function (n) { return isFinite(n) && Math.floor(n) === n; });
+  }
+
+  /* هل إجابة المتدرب صحيحة؟ نفس منطق قاعدة البيانات: درجة كاملة أو لا شيء */
+  function isCorrect(q, given) {
+    var type = q.type || 'single';
+    if (type === 'fill') {
+      var got = normalizeAnswer(given);
+      if (!got) return false;
+      var list = [q.answer].concat(q.accepted || []);
+      return list.some(function (a) { return normalizeAnswer(a) === got; });
+    }
+    if (type === 'multi') {
+      var a = toInts(given).slice().sort(function (x, y) { return x - y; });
+      var b = toInts(q.answer).slice().sort(function (x, y) { return x - y; });
+      if (!b.length || a.length !== b.length) return false;
+      return a.every(function (x, i) { return x === b[i]; });
+    }
+    if (type === 'order') {
+      var x1 = toInts(given), y1 = toInts(q.answer);
+      if (!y1.length || x1.length !== y1.length) return false;
+      return x1.every(function (x, i) { return x === y1[i]; });
+    }
+    if (given === null || given === undefined || given === '') return false;
+    return Number(given) === Number(q.answer);
+  }
+
   function scoreQuiz(quiz, answers) {
     var correct = 0;
-    quiz.forEach(function (q, i) { if (answers[i] === q.answer) correct++; });
+    quiz.forEach(function (q, i) { if (isCorrect(q, answers[i])) correct++; });
     return correct;
   }
 
-  /* التقدّم = نصف لكل جلسة عند إتمام المادة، ونصف عند أداء الاختبار */
+  /* التقدم = نصف لكل جلسة عند إتمام المادة، ونصف عند أداء الاختبار */
   function computeProgress(course, state) {
     var all = course.sessions || [];
-    /* الجلسات التي لها اختبار فقط تدخل في حساب التقدّم
-       (جلسة بلا كتاب لا مادة لها ولا أسئلة، فلا تُحسب) */
+    /* الجلسات التي لها اختبار فقط تدخل في حساب التقدم
+       (جلسة بلا كتاب لا مادة لها ولا أسئلة، فلا تحسب) */
     var sessions = all.filter(function (s) { return (s.quiz && s.quiz.length > 0) || s.hasTest; });
     var total = sessions.length;
     var units = 0, materialCount = 0, testCount = 0, sumScores = 0, sumTotals = 0, fullDone = 0;
@@ -92,6 +134,8 @@
     attemptsOf: attemptsOf,
     bestScore: bestScore,
     scoreQuiz: scoreQuiz,
+    isCorrect: isCorrect,
+    normalizeAnswer: normalizeAnswer,
     computeProgress: computeProgress,
     fmtClock: fmtClock
   };

@@ -1,7 +1,7 @@
 /* ============================================================================
    كويزورا — الإقلاع
-   يجلب بيانات المجموعة وتقدّم هذا الجهاز من قاعدة البيانات، ثم يحمّل واجهة
-   البوابة (logic.js ثم app.js) بنفس الشكل الذي بُنيت به النسخة المعتمدة.
+   يجلب بيانات المجموعة وتقدم هذا الجهاز من قاعدة البيانات، ثم يحمل واجهة
+   البوابة (logic.js ثم app.js) بنفس الشكل الذي بنيت به النسخة المعتمدة.
    ============================================================================ */
 (function () {
   'use strict';
@@ -23,7 +23,7 @@
     if (!app) return;
     app.innerHTML =
       '<div class="panel" style="max-width:640px;margin:40px auto;text-align:center">' +
-        '<h2 style="font-size:19px;margin-bottom:10px">تعذّر الاتصال بقاعدة البيانات</h2>' +
+        '<h2 style="font-size:19px;margin-bottom:10px">تعذر الاتصال بقاعدة البيانات</h2>' +
         '<p style="color:#475569;line-height:1.9">' + (msg || '') + '</p>' +
         (detail ? '<p class="hint" style="justify-content:center;margin-top:12px;font-size:12px;opacity:.8">' + detail + '</p>' : '') +
         '<p style="margin-top:18px"><button class="btn btn-quiet" onclick="location.reload()">إعادة المحاولة</button></p>' +
@@ -35,7 +35,7 @@
       var s = document.createElement('script');
       s.src = src;
       s.onload = resolve;
-      s.onerror = function () { reject(new Error('تعذّر تحميل ' + src)); };
+      s.onerror = function () { reject(new Error('تعذر تحميل ' + src)); };
       document.body.appendChild(s);
     });
   }
