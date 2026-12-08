@@ -602,6 +602,8 @@
   }
 
   /* ---------- موسيقى خلفية هادئة أثناء الاختبار، مولدة داخل المتصفح ---------- */
+  /* الموسيقى المولدة متوقفة حتى تصل موسيقى النسخة القديمة */
+  var MUSIC_ENABLED = false;
   var MUSIC_KEY = 'quizora-music-v1';
   var musicOn = loadJSON(MUSIC_KEY, true) !== false;
   var musicTimer = null, musicStep = 0, musicCtx = null;
@@ -649,6 +651,7 @@
 
   /* الموسيقى تعمل فقط داخل الاختبار الجاري */
   function syncMusic(r) {
+    if (!MUSIC_ENABLED) { musicStop(); return; }
     var inTest = !!(r && r.view === 'session' && r.tab === 'test' && activeTest && activeTest.id === r.id);
     if (inTest) musicStart(); else musicStop();
   }
@@ -706,7 +709,7 @@
           '<div class="test-tools">' +
             timerHtml +
             '<button class="sound-toggle' + (soundOn ? '' : ' off') + '" id="soundToggle" aria-label="' + (soundOn ? 'إيقاف الصوت' : 'تشغيل الصوت') + '">' + (soundOn ? I.sound : I.mute) + '</button>' +
-            '<button class="sound-toggle music-toggle' + (musicOn ? '' : ' off') + '" id="musicToggle" aria-label="' + (musicOn ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى') + '">♪</button>' +
+            (MUSIC_ENABLED ? '<button class="sound-toggle music-toggle' + (musicOn ? '' : ' off') + '" id="musicToggle" aria-label="' + (musicOn ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى') + '">♪</button>' : '') +
           '</div>' +
         '</div>' +
         '<div class="q-dots">' + dots + '</div>' +
