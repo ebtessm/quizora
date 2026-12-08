@@ -532,6 +532,6 @@ p{margin:0}
 .q-chip.no{background:#e11d48}
 .confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .confetti-piece{position:absolute;top:-16px;border-radius:2px;opacity:.92;animation-name:confetti-fall;animation-timing-function:linear;animation-iteration-count:1;animation-fill-mode:forwards}
-@keyframes confetti-fall{0%{transform:translateY(-24px) rotate(0)}100%{transform:translateY(560px) rotate(540deg);opacity:.85}}
+@keyframes confetti-fall{0%{transform:translateY(-24px) rotate(0);opacity:.92}70%{opacity:.92}100%{transform:translateY(560px) rotate(540deg);opacity:0}}
 @media (prefers-reduced-motion: reduce){.confetti{display:none}}
 @media (min-width:640px){.result-stats{grid-template-columns:repeat(4,1fr)}}
