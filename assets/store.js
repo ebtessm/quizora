@@ -40,8 +40,11 @@
     try {
       var doc = root.document;
       if (doc) {
-        var el = doc.querySelector('script[src$="assets/config.js"]');
-        if (el && el.src) return el.src.replace(/assets\/config\.js(\?.*)?$/, '');
+        var els = doc.querySelectorAll('script[src]');
+        for (var i = 0; i < els.length; i++) {
+          var src = els[i].src || '';
+          if (/assets\/config\.js(\?.*)?$/.test(src)) return src.replace(/assets\/config\.js(\?.*)?$/, '');
+        }
       }
     } catch (e) {}
     try { return new URL('./', root.location.href).href; } catch (e) { return ''; }

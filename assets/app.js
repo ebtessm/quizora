@@ -312,12 +312,16 @@
 
   /* ---------- المادة ---------- */
   /* ---------- ملفات PDF ---------- */
-  /* صفحات المجموعات في مجلد فرعي (g1/)، فالمسار يحل من جذر الموقع دائما */
+  /* جذر الموقع من وسم assets/config.js، فيحل مسار الملف من الجذر في أي صفحة */
   var PDF_ROOT = (function () {
     try {
-      var up = /\/g\d+\//.test(location.pathname) ? '../' : './';
-      return new URL(up, location.href).href;
-    } catch (e) { return ''; }
+      var els = document.querySelectorAll('script[src]');
+      for (var i = 0; i < els.length; i++) {
+        var src = els[i].src || '';
+        if (/assets\/config\.js(\?.*)?$/.test(src)) return src.replace(/assets\/config\.js(\?.*)?$/, '');
+      }
+    } catch (e) {}
+    try { return new URL('./', location.href).href; } catch (e) { return ''; }
   })();
 
   function pdfUrl(path, page) {
