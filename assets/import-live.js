@@ -144,15 +144,15 @@
       '<span>مكررة في الملف: <b>' + c.dup + '</b></span>' +
       '<span>أخطاء: <b>' + c.error + '</b></span>';
 
-    var head = '<thead><tr><th>#</th><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>المدة</th><th>الحالة</th></tr></thead>';
+    var head = '<thead><tr><th>#</th><th>الحالة</th><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>المدة</th></tr></thead>';
     var body = res.items.map(function (it, i) {
       return '<tr><td>' + (i + 1) + '</td>' +
+        '<td>' + statusCell(it) + '</td>' +
         '<td>' + esc(it.day) + '</td>' +
         '<td dir="ltr">' + esc(it.date || '') + '</td>' +
         '<td dir="ltr">' + esc(it.material) + '</td>' +
         '<td class="mid">' + esc(it.instructor) + '</td>' +
-        '<td>' + minutesText(it.duration && it.duration.minutes) + '</td>' +
-        '<td>' + statusCell(it) + '</td></tr>';
+        '<td>' + minutesText(it.duration && it.duration.minutes) + '</td></tr>';
     }).join('');
     $('#previewTable').innerHTML = head + '<tbody>' + body + '</tbody>';
 
