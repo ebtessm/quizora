@@ -500,29 +500,53 @@
 
   function correctText(q) { return answerText(q, q.answer); }
 
-  function optionsHtml(q, v) {
+  /* الأسئلة التي تحتاج تأكيدا قبل كشف الإجابة (اختيار متعدد، كتابة، ترتيب) */
+  function needsConfirm(q) {
+    var t = q.type || 'single';
+    return t === 'multi' || t === 'fill' || t === 'order';
+  }
+
+  /* مواضع الإجابة الصحيحة كأرقام */
+  function correctSet(q) {
+    if (q.type === 'multi' || q.type === 'order') {
+      return (Array.isArray(q.answer) ? q.answer : []).map(Number);
+    }
+    return [Number(q.answer)];
+  }
+
+  /* تعليم الخيار بعد كشف الإجابة: المختار صحيح، المختار خطأ، والصحيح إن أخطأ */
+  function optMark(q, k, v, rev) {
+    if (!rev) return '';
+    var right = correctSet(q).indexOf(Number(k)) >= 0;
+    var chosen = Array.isArray(v) ? v.map(Number).indexOf(Number(k)) >= 0 : (v !== null && v !== undefined && Number(v) === Number(k));
+    if (chosen) return right ? ' correct picked' : ' wrong picked';
+    return right ? ' correct' : '';
+  }
+
+  function optionsHtml(q, v, rev) {
     if (q.type === 'tf') {
       var labels = (q.options && q.options.length === 2) ? q.options : ['صح', 'خطأ'];
       return '<div class="options tf-options">' + labels.map(function (o, k) {
-        return '<button class="option' + (v === k ? ' selected' : '') + '" data-opt="' + k + '">' +
+        return '<button class="option' + (v === k ? ' selected' : '') + optMark(q, k, v, rev) + '" data-opt="' + k + '">' +
           '<span class="letter">' + (k === 0 ? '✓' : '✗') + '</span><span>' + esc(o) + '</span></button>';
       }).join('') + '</div>';
     }
     if (q.type === 'fill') {
       return '<div class="fill-box"><input type="text" id="fillInput" autocomplete="off" ' +
+        'class="' + (rev ? (L.isCorrect(q, v) ? 'right' : 'wrong') : '') + '" ' +
         'placeholder="اكتب إجابتك" value="' + esc(typeof v === 'string' ? v : '') + '"></div>';
     }
     if (q.type === 'multi') {
       var chosen = Array.isArray(v) ? v : [];
       return '<div class="options multi-options">' + (q.options || []).map(function (o, k) {
         var sel = chosen.indexOf(k) >= 0;
-        return '<button class="option' + (sel ? ' selected' : '') + '" data-multi="' + k + '">' +
+        return '<button class="option' + (sel ? ' selected' : '') + optMark(q, k, v, rev) + '" data-multi="' + k + '">' +
           '<span class="letter">' + (sel ? '✓' : '') + '</span><span>' + esc(o) + '</span></button>';
       }).join('') + '</div>';
     }
     if (q.type === 'order') {
       var seq = orderSeq(q, v);
-      return '<ol class="order-list">' + seq.map(function (idx, pos) {
+      return '<ol class="order-list' + (rev ? (L.isCorrect(q, v) ? ' right' : ' wrong') : '') + '">' + seq.map(function (idx, pos) {
         return '<li class="order-item"><span class="order-no">' + (pos + 1) + '</span>' +
           '<span class="order-text">' + esc(q.options[idx]) + '</span>' +
           '<button class="order-btn" data-move="up" data-pos="' + pos + '"' + (pos === 0 ? ' disabled' : '') + '>▲</button>' +
@@ -532,7 +556,7 @@
     }
     var letters = ['أ', 'ب', 'ج', 'د', 'ه', 'و'];
     return '<div class="options">' + (q.options || []).map(function (o, k) {
-      return '<button class="option' + (v === k ? ' selected' : '') + '" data-opt="' + k + '">' +
+      return '<button class="option' + (v === k ? ' selected' : '') + optMark(q, k, v, rev) + '" data-opt="' + k + '">' +
         '<span class="letter">' + (letters[k] || (k + 1)) + '</span><span>' + esc(o) + '</span></button>';
     }).join('') + '</div>';
   }
@@ -599,7 +623,7 @@
       else if (isAnswered(qq, activeTest.answers[i])) cls += ' answered';
       return '<span class="' + cls + '"></span>';
     }).join('');
-    var opts = optionsHtml(q, activeTest.answers[activeTest.index]);
+    var opts = optionsHtml(q, activeTest.answers[activeTest.index], isRevealed());
     var timerHtml = settings.timer
       ? '<div class="timer" id="timerBox">' +
           '<div class="timer-ring" id="timerRing"><span id="timerRingTxt">' + C.meta.testMinutes + '</span></div>' +
@@ -623,11 +647,12 @@
         (isRevealed() ? feedbackHtml(q, activeTest.answers[activeTest.index]) : '') +
         '<div class="test-nav">' +
           '<button class="btn btn-quiet" id="prevQ"' + (activeTest.index === 0 ? ' disabled' : '') + '>السؤال السابق</button>' +
-          '<button class="btn btn-primary" id="nextQ">' +
-            (isRevealed()
-              ? (activeTest.index === s.quiz.length - 1 ? 'أنه الاختبار وأظهر النتيجة' : 'السؤال التالي')
-              : 'تحقق من الإجابة') +
-          '</button>' +
+          (isRevealed()
+            ? '<button class="btn btn-primary" id="nextQ">' +
+                (activeTest.index === s.quiz.length - 1 ? 'أنه الاختبار وأظهر النتيجة' : 'السؤال التالي') + '</button>'
+            : (needsConfirm(q)
+                ? '<button class="btn btn-primary" id="nextQ">تأكيد الإجابة</button>'
+                : '<button class="btn btn-quiet" id="nextQ">تخطي السؤال</button>')) +
         '</div>' +
       '</div>';
   }
@@ -686,8 +711,12 @@
     document.querySelectorAll('[data-opt]').forEach(function (b) {
       b.addEventListener('click', function () {
         if (isRevealed()) return;
+        var q = s.quiz[activeTest.index];
         activeTest.answers[activeTest.index] = Number(b.getAttribute('data-opt'));
+        if (!activeTest.revealed) activeTest.revealed = [];
+        activeTest.revealed[activeTest.index] = true;
         saveJSON(TEST_KEY, activeTest);
+        playFeedback(L.isCorrect(q, activeTest.answers[activeTest.index]));
         render();
       });
     });
@@ -726,6 +755,17 @@
         activeTest.answers[activeTest.index] = fillEl.value;
         saveJSON(TEST_KEY, activeTest);
       });
+      fillEl.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || isRevealed()) return;
+        e.preventDefault();
+        var qq = s.quiz[activeTest.index];
+        activeTest.answers[activeTest.index] = fillEl.value;
+        if (!activeTest.revealed) activeTest.revealed = [];
+        activeTest.revealed[activeTest.index] = true;
+        saveJSON(TEST_KEY, activeTest);
+        playFeedback(L.isCorrect(qq, fillEl.value));
+        render();
+      });
     }
     var prev = document.getElementById('prevQ');
     var next = document.getElementById('nextQ');
@@ -733,8 +773,8 @@
       if (activeTest.index > 0) { activeTest.index--; saveJSON(TEST_KEY, activeTest); render(); }
     });
     if (next) next.addEventListener('click', function () {
-      if (!isRevealed()) {
-        var curQ = s.quiz[activeTest.index];
+      var curQ = s.quiz[activeTest.index];
+      if (!isRevealed() && needsConfirm(curQ)) {
         if (!activeTest.revealed) activeTest.revealed = [];
         activeTest.revealed[activeTest.index] = true;
         saveJSON(TEST_KEY, activeTest);

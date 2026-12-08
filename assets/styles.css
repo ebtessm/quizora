@@ -492,3 +492,9 @@ p{margin:0}
 }
 .sound-toggle:hover{border-color:var(--c1);color:var(--ink)}
 .sound-toggle.off{color:#94a3b8;background:#f1f5f9}
+
+/* تعليم الإجابة بعد كشفها: الكتابة والترتيب */
+.fill-box input.correct{border-color:#0f9d6b;background:#eefaf4}
+.fill-box input.wrong{border-color:#e11d48;background:#fff1f4}
+.order-list.correct .order-item{border-color:#0f9d6b;background:#eefaf4}
+.order-list.wrong .order-item{border-color:#e11d48;background:#fff1f4}
