@@ -474,3 +474,21 @@ p{margin:0}
   display:flex;align-items:flex-start;gap:6px;justify-content:center;margin-top:14px;
   color:#64748b;font-size:12px;line-height:1.8;
 }
+
+/* ---- تعليق السؤال بعد الإجابة ---- */
+.q-feedback{margin-top:14px;border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.9;border:1.5px solid}
+.q-feedback.ok{background:#f0fdf7;border-color:#bbf7d0}
+.q-feedback.bad{background:#fef2f2;border-color:#fecaca}
+.q-feedback-head{display:flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:14px;margin-bottom:6px}
+.q-feedback.ok .q-feedback-head{color:#065f46}
+.q-feedback.bad .q-feedback-head{color:#991b1b}
+.q-feedback-note{color:#334155;font-size:13px;line-height:1.95}
+
+/* ---- زر كتم الصوت في الاختبار ---- */
+.test-tools{display:flex;align-items:center;gap:10px}
+.sound-toggle{
+  width:34px;height:34px;border-radius:11px;border:1.5px solid #e6ecf5;background:#fff;color:var(--ink-soft);
+  display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
+}
+.sound-toggle:hover{border-color:var(--c1);color:var(--ink)}
+.sound-toggle.off{color:#94a3b8;background:#f1f5f9}

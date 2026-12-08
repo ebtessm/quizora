@@ -23,7 +23,9 @@
     download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 4v10M8 11l4 4 4-4M5 19h14"/></svg>',
     open: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>',
     quiz: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 9a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8v.5"/><circle cx="12" cy="18" r="1"/><circle cx="12" cy="12" r="9.2"/></svg>',
-    warn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5L22 20H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>'
+    warn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5L22 20H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
+    sound: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16.5 8.6a4.8 4.8 0 0 1 0 6.8"/></svg>',
+    mute: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5"/></svg>'
   };
 
   /* ---------- التخزين ---------- */
@@ -44,6 +46,8 @@
   if (typeof settings.timer !== 'boolean') settings.timer = true;
   var traineeName = loadJSON(NAME_KEY, '');
   var activeTest = loadJSON(TEST_KEY, null);
+  var SOUND_KEY = 'quizora-sound-v1';
+  var soundOn = loadJSON(SOUND_KEY, true) !== false;
 
   /* ---------- مساعدات ---------- */
   function todayISO() {
@@ -533,6 +537,60 @@
     }).join('') + '</div>';
   }
 
+  /* ---------- صوت الإجابة: نغمات مركبة داخل المتصفح، بلا ملفات ---------- */
+  var audioCtxRef = null;
+  function audioContext() {
+    if (audioCtxRef) return audioCtxRef;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      audioCtxRef = new Ctx();
+    } catch (e) { audioCtxRef = null; }
+    return audioCtxRef;
+  }
+
+  function tone(ctx, freq, delay, dur, type, gain) {
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    g.gain.value = gain || 0.07;
+    osc.connect(g);
+    g.connect(ctx.destination);
+    var t0 = ctx.currentTime + delay;
+    osc.start(t0);
+    osc.stop(t0 + dur);
+  }
+
+  function playFeedback(ok) {
+    if (!soundOn) return;
+    var ctx = audioContext();
+    if (!ctx) return;
+    try {
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+      if (ok) {
+        tone(ctx, 660, 0, 0.11, 'sine', 0.07);
+        tone(ctx, 990, 0.11, 0.14, 'sine', 0.07);
+      } else {
+        tone(ctx, 175, 0, 0.24, 'square', 0.045);
+      }
+    } catch (e) {}
+  }
+
+  /* شرح السؤال بعد الإجابة، ويظهر فقط إذا كان للسؤال ملاحظة */
+  function feedbackHtml(q, given) {
+    var ok = L.isCorrect(q, given);
+    var note = q.note ? String(q.note).trim() : '';
+    return '<div class="q-feedback ' + (ok ? 'ok' : 'bad') + '">' +
+      '<div class="q-feedback-head">' + (ok ? I.check + ' إجابة صحيحة' : I.warn + ' إجابة غير صحيحة') + '</div>' +
+      (note ? '<div class="q-feedback-note">' + esc(note) + '</div>' : '') +
+    '</div>';
+  }
+
+  function isRevealed() {
+    return !!(activeTest && activeTest.revealed && activeTest.revealed[activeTest.index]);
+  }
+
   function questionPanel(s) {
     var q = s.quiz[activeTest.index];
     var dots = s.quiz.map(function (qq, i) {
@@ -554,14 +612,22 @@
         '<div class="test-top">' +
           '<div class="q-progress">السؤال <b>' + (activeTest.index + 1) + '</b> من <b>' + s.quiz.length + '</b> · اليوم ' + s.n +
             (q.type && q.type !== 'single' ? ' · <span class="qtype-chip">' + (QTYPE_NAMES[q.type] || '') + '</span>' : '') + '</div>' +
-          timerHtml +
+          '<div class="test-tools">' +
+            timerHtml +
+            '<button class="sound-toggle' + (soundOn ? '' : ' off') + '" id="soundToggle" aria-label="' + (soundOn ? 'إيقاف الصوت' : 'تشغيل الصوت') + '">' + (soundOn ? I.sound : I.mute) + '</button>' +
+          '</div>' +
         '</div>' +
         '<div class="q-dots">' + dots + '</div>' +
         '<div class="question">' + esc(q.q) + '</div>' +
         '<div class="options" id="options">' + opts + '</div>' +
+        (isRevealed() ? feedbackHtml(q, activeTest.answers[activeTest.index]) : '') +
         '<div class="test-nav">' +
           '<button class="btn btn-quiet" id="prevQ"' + (activeTest.index === 0 ? ' disabled' : '') + '>السؤال السابق</button>' +
-          '<button class="btn btn-primary" id="nextQ">' + (activeTest.index === s.quiz.length - 1 ? 'أنه الاختبار وأظهر النتيجة' : 'السؤال التالي') + '</button>' +
+          '<button class="btn btn-primary" id="nextQ">' +
+            (isRevealed()
+              ? (activeTest.index === s.quiz.length - 1 ? 'أنه الاختبار وأظهر النتيجة' : 'السؤال التالي')
+              : 'تحقق من الإجابة') +
+          '</button>' +
         '</div>' +
       '</div>';
   }
@@ -571,6 +637,7 @@
       id: s.id,
       index: 0,
       answers: new Array(s.quiz.length).fill(null),
+      revealed: new Array(s.quiz.length).fill(false),
       startedAt: Date.now(),
       deadline: settings.timer ? Date.now() + C.meta.testMinutes * 60 * 1000 : null
     };
@@ -608,8 +675,17 @@
       return;
     }
 
+    var sndBtn = document.getElementById('soundToggle');
+    if (sndBtn) sndBtn.addEventListener('click', function () {
+      soundOn = !soundOn;
+      saveJSON(SOUND_KEY, soundOn);
+      if (soundOn) playFeedback(true);
+      render();
+    });
+
     document.querySelectorAll('[data-opt]').forEach(function (b) {
       b.addEventListener('click', function () {
+        if (isRevealed()) return;
         activeTest.answers[activeTest.index] = Number(b.getAttribute('data-opt'));
         saveJSON(TEST_KEY, activeTest);
         render();
@@ -617,6 +693,7 @@
     });
     document.querySelectorAll('[data-multi]').forEach(function (b) {
       b.addEventListener('click', function () {
+        if (isRevealed()) return;
         var k = Number(b.getAttribute('data-multi'));
         var cur = activeTest.answers[activeTest.index];
         cur = Array.isArray(cur) ? cur.slice() : [];
@@ -630,6 +707,7 @@
     });
     document.querySelectorAll('[data-move]').forEach(function (b) {
       b.addEventListener('click', function () {
+        if (isRevealed()) return;
         var qq = s.quiz[activeTest.index];
         var seq = orderSeq(qq, activeTest.answers[activeTest.index]);
         var pos = Number(b.getAttribute('data-pos'));
@@ -644,6 +722,7 @@
     var fillEl = document.getElementById('fillInput');
     if (fillEl) {
       fillEl.addEventListener('input', function () {
+        if (isRevealed()) return;
         activeTest.answers[activeTest.index] = fillEl.value;
         saveJSON(TEST_KEY, activeTest);
       });
@@ -654,6 +733,15 @@
       if (activeTest.index > 0) { activeTest.index--; saveJSON(TEST_KEY, activeTest); render(); }
     });
     if (next) next.addEventListener('click', function () {
+      if (!isRevealed()) {
+        var curQ = s.quiz[activeTest.index];
+        if (!activeTest.revealed) activeTest.revealed = [];
+        activeTest.revealed[activeTest.index] = true;
+        saveJSON(TEST_KEY, activeTest);
+        playFeedback(L.isCorrect(curQ, activeTest.answers[activeTest.index]));
+        render();
+        return;
+      }
       if (activeTest.index < s.quiz.length - 1) {
         activeTest.index++;
         saveJSON(TEST_KEY, activeTest);
