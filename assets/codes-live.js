@@ -1,0 +1,277 @@
+/* كويزورا — أكواد الحضور على الموقع الحقيقي (GitHub + Supabase)
+   إضافة فقط: لا يوجد في هذا الملف أي تعديل أو حذف لأي جلسة أو دخول.
+   المفتاح الوحيد القابل للتغيير هو تفعيل الكود أو إيقافه. */
+(function () {
+  'use strict';
+
+  var IMP = window.QUIZORA_IMPORT;
+  var S = window.QUIZORA_STORE;
+  var cfg = window.QUIZORA_CONFIG || {};
+  var base = String(cfg.supabaseUrl || '').replace(/\/+$/, '');
+  var anon = String(cfg.supabaseAnonKey || '');
+  var TOKEN_KEY = 'quizora-instructor-token';
+  var EMAIL_KEY = 'quizora-instructor-email';
+
+  var GROUP = 'G1';
+  var SUBJ = {};
+  var SESS = [];
+  var CODES = [];
+  var $ = function (s) { return document.querySelector(s); };
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function userEmail() { try { return sessionStorage.getItem(EMAIL_KEY) || ''; } catch (e) { return ''; } }
+  function setSession(t, e) {
+    try {
+      if (t) { sessionStorage.setItem(TOKEN_KEY, t); sessionStorage.setItem(EMAIL_KEY, e || ''); }
+      else { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(EMAIL_KEY); }
+    } catch (err) {}
+  }
+  function headers(extra) {
+    var h = {
+      apikey: anon,
+      Authorization: 'Bearer ' + (token() || anon),
+      Accept: 'application/json',
+      'x-device-id': S.deviceId()
+    };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function get(path) { return S.jsonFetch(base + '/rest/v1/' + path, { headers: headers() }); }
+  function rpc(name, body) {
+    return S.jsonFetch(base + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body)
+    });
+  }
+  function signIn(mail, pass) {
+    return S.jsonFetch(base + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: anon, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: mail, password: pass })
+    }).then(function (r) {
+      if (!r || !r.access_token) throw new Error('تعذر الدخول.');
+      setSession(r.access_token, (r.user && r.user.email) || mail);
+      return r.user || {};
+    }, function (e) {
+      throw new Error(/invalid/i.test(e.message || '') ? 'البريد أو كلمة المرور غير صحيحة.' : (e.message || 'تعذر الدخول.'));
+    });
+  }
+  function enc(v) { return encodeURIComponent(v); }
+
+  function loadSubjects() {
+    return get('subjects?select=id,short_name,name').then(function (rows) {
+      SUBJ = {};
+      (rows || []).forEach(function (r) { SUBJ[r.id] = r.short_name || r.name; });
+    });
+  }
+  function loadSessions() {
+    var cols = 'id,day_no,session_date,subject_id,instructor';
+    return get('sessions?select=' + cols + '&group_id=eq.' + enc(GROUP) + '&order=day_no.asc')
+      .then(function (rows) { SESS = rows || []; return SESS; });
+  }
+  function loadCodes() {
+    var cols = 'id,code,session_id,active,created_at';
+    return get('session_codes?select=' + cols + '&group_id=eq.' + enc(GROUP) + '&order=created_at.asc')
+      .then(function (rows) { CODES = rows || []; return CODES; });
+  }
+  function sessionOf(id) {
+    for (var i = 0; i < SESS.length; i++) if (String(SESS[i].id) === String(id)) return SESS[i];
+    return null;
+  }
+
+  /* ---------- المدرب: توليد الأكواد وتفعيلها ---------- */
+  function stateChip(active) {
+    return active
+      ? '<span class="st st-new">مفعّل</span>'
+      : '<span class="st st-error">موقوف</span>';
+  }
+
+  function renderCodes() {
+    var box = $('#codeList');
+    if (!box) return;
+    var sid = $('#codeSession') ? $('#codeSession').value : '';
+    var list = CODES.filter(function (c) { return String(c.session_id) === String(sid); });
+    if (!list.length) { box.innerHTML = '<span class="imp-empty">لا توجد أكواد.</span>'; return; }
+    var head = '<thead><tr><th>الكود</th><th>الحالة</th><th></th></tr></thead>';
+    var body = list.map(function (c) {
+      return '<tr><td dir="ltr"><span class="code">' + esc(c.code) + '</span></td>' +
+        '<td>' + stateChip(c.active) + '</td>' +
+        '<td><button class="btn btn-ghost" type="button" data-code="' + esc(c.id) + '" data-active="' + (c.active ? '1' : '0') + '">' +
+        (c.active ? 'إيقاف' : 'تفعيل') + '</button></td></tr>';
+    }).join('');
+    box.innerHTML = '<div class="imp-scroll"><table class="imp-table">' + head + '<tbody>' + body + '</tbody></table></div>';
+  }
+
+  function refreshCodes() { return loadCodes().then(renderCodes); }
+
+  function fillSessionPicker() {
+    var sel = $('#codeSession');
+    if (!sel) return;
+    var prev = sel.value;
+    sel.innerHTML = SESS.map(function (s) {
+      var label = 'اليوم ' + s.day_no + ' · ' + (SUBJ[s.subject_id] || '') + ' · ' + s.session_date;
+      return '<option value="' + esc(s.id) + '">' + esc(label) + '</option>';
+    }).join('');
+    if (prev) sel.value = prev;
+  }
+
+  function initImportCodes() {
+    var sel = $('#codeSession');
+    if (!sel) return;
+    fillSessionPicker();
+    refreshCodes();
+    sel.addEventListener('change', renderCodes);
+    $('#genBtn').addEventListener('click', function () {
+      var n = parseInt($('#attCount').value, 10);
+      var msg = $('#genMsg');
+      if (!n || n < 1) { msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'عدد غير صالح.'; return; }
+      msg.hidden = false; msg.className = 'imp-msg'; msg.textContent = '';
+      rpc('gen_session_codes', { p_session_id: Number(sel.value), p_count: n })
+        .then(function (made) {
+          msg.className = 'imp-msg ok';
+          msg.textContent = 'تم توليد ' + made + ' كود.';
+          return refreshCodes();
+        })
+        .catch(function (e) { msg.className = 'imp-msg err'; msg.textContent = (e.message || 'تعذر التوليد.'); });
+    });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-code]') : null;
+      if (!b) return;
+      var id = b.getAttribute('data-code');
+      var next = b.getAttribute('data-active') !== '1';
+      b.disabled = true;
+      rpc('set_session_code_active', { p_code_id: id, p_active: next })
+        .then(refreshCodes)
+        .catch(function () { b.disabled = false; });
+    });
+  }
+
+  /* ---------- صفحة الأكواد والحضور ---------- */
+  function hhmm(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function attendanceRows() {
+    return get('attendance_view?select=*&group_id=eq.' + enc(GROUP) + '&order=session_date.asc,code.asc')
+      .then(function (rows) { return rows || []; });
+  }
+
+  function renderAttendance(rows) {
+    var box = $('#attBody');
+    if (!box) return;
+    if (!rows.length) { box.innerHTML = '<tr><td colspan="8"><span class="imp-empty">لا توجد أكواد.</span></td></tr>'; return; }
+    box.innerHTML = rows.map(function (r) {
+      return '<tr>' +
+        '<td>' + esc(r.day_no) + '</td>' +
+        '<td dir="ltr"><span class="code">' + esc(r.code) + '</span></td>' +
+        '<td>' + stateChip(r.active) + '</td>' +
+        '<td class="mid">' + esc(r.name || '') + '</td>' +
+        '<td class="mid">' + esc(r.job_title || '') + '</td>' +
+        '<td class="mid">' + esc(r.department || '') + '</td>' +
+        '<td dir="ltr">' + esc(r.session_date || '') + '</td>' +
+        '<td dir="ltr">' + esc(hhmm(r.entered_at)) + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function exportAttendance(rows) {
+    var head = ['اليوم', 'الكود', 'الحالة', 'الاسم', 'المسمى الوظيفي', 'الإدارة', 'التاريخ', 'وقت الدخول', 'عدد الدخول', 'المادة', 'المدرب'];
+    var data = [head].concat(rows.map(function (r) {
+      return [
+        r.day_no, r.code, r.active ? 'مفعّل' : 'موقوف', r.name || '', r.job_title || '',
+        r.department || '', r.session_date || '', hhmm(r.entered_at), r.entries || 0,
+        SUBJ[r.subject_id] || '', r.instructor || ''
+      ];
+    }));
+    var blob = IMP.writeXlsx(data, { sheetName: 'الأكواد' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'attendance-' + GROUP + '.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
+  function initAttendance() {
+    if (!$('#attBody')) return;
+    var cache = [];
+    function load() {
+      return attendanceRows().then(function (rows) { cache = rows; renderAttendance(rows); });
+    }
+    var sel = $('#groupSel');
+    if (sel) sel.addEventListener('change', function () { GROUP = sel.value; load(); });
+    $('#exportBtn').addEventListener('click', function () { if (cache.length) exportAttendance(cache); });
+    load();
+  }
+
+  /* ---------- شاشة الكود للمتدرب ---------- */
+  var GATE_MSG = {
+    'bad code': 'الكود غير صحيح.',
+    'inactive code': 'الكود موقوف.',
+    'no device': 'تعذر التعرف على الجهاز.',
+    'name mismatch': 'الاسم غير مطابق للكود.'
+  };
+
+  function initGate() {
+    if (!$('#gateForm')) return;
+    $('#gateBtn').addEventListener('click', function () {
+      var msg = $('#gateMsg');
+      var code = ($('#gCode').value || '').trim();
+      var name = ($('#gName').value || '').trim();
+      var title = ($('#gTitle').value || '').trim();
+      var dept = ($('#gDept').value || '').trim();
+      if (!code || !name) { msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'الاسم والكود مطلوبان.'; return; }
+      msg.hidden = false; msg.className = 'imp-msg'; msg.textContent = '';
+      rpc('redeem_session_code', { p_code: code, p_name: name, p_title: title, p_dept: dept })
+        .then(function (sessionId) {
+          return Promise.all([loadSubjects(), loadSessions()]).then(function () {
+            var s = sessionOf(sessionId);
+            var card = $('#gateResult');
+            card.hidden = false;
+            card.innerHTML = '<div class="imp-card">' +
+              '<h2>اليوم ' + esc(s ? s.day_no : '') + '</h2>' +
+              '<p style="margin:0;font-size:14px">' + esc(SUBJ[s ? s.subject_id : ''] || '') + ' · ' + esc(s ? s.session_date : '') + ' · ' + esc(s ? s.instructor : '') + '</p>' +
+              '</div>';
+            $('#gateForm').hidden = true;
+            msg.hidden = true;
+          });
+        })
+        .catch(function (e) {
+          msg.className = 'imp-msg err';
+          msg.textContent = GATE_MSG[e.message] || 'تعذر الدخول.';
+        });
+    });
+  }
+
+  function boot() {
+    initGate();
+    if ($('#attBody')) { initAttendance(); return; }
+    if ($('#codeSession')) {
+      if (!token()) return;
+      loadSubjects().then(loadSessions).then(initImportCodes);
+    }
+  }
+  boot();
+
+  window.QZ_CODES = {
+    group: function () { return GROUP; },
+    codes: function () { return CODES.slice(); },
+    sessions: function () { return SESS.slice(); },
+    refresh: function () { return refreshCodes(); },
+    generate: function (sid, n) { return rpc('gen_session_codes', { p_session_id: Number(sid), p_count: n }).then(refreshCodes); },
+    setActive: function (id, on) { return rpc('set_session_code_active', { p_code_id: id, p_active: !!on }).then(refreshCodes); },
+    attendance: function () { return attendanceRows(); },
+    exportRows: function (rows) { exportAttendance(rows); },
+    signIn: signIn,
+    hasToken: function () { return !!token(); }
+  };
+})();
