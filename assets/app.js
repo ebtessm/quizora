@@ -590,59 +590,39 @@
     if (!soundOn) return;
     var ctx = audioContext();
     if (!ctx) return;
-    try {
-      if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
-      if (ok) {
-        tone(ctx, 660, 0, 0.11, 'sine', 0.07);
-        tone(ctx, 990, 0.11, 0.14, 'sine', 0.07);
-      } else {
-        tone(ctx, 175, 0, 0.24, 'square', 0.045);
-      }
-    } catch (e) {}
+    try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
+    if (ok) {
+      [523, 659, 784, 1047].forEach(function (f, i) {
+        tone(ctx, f, i * 0.09, 0.16, 'triangle', 0.26);
+        tone(ctx, f * 2, i * 0.09, 0.1, 'sine', 0.07);
+      });
+      tone(ctx, 1568, 0.42, 0.35, 'sine', 0.1);
+    } else {
+      tone(ctx, 180, 0, 0.25, 'sawtooth', 0.18);
+      tone(ctx, 140, 0.1, 0.3, 'sawtooth', 0.15);
+    }
   }
 
-  /* ---------- موسيقى خلفية هادئة أثناء الاختبار، مولدة داخل المتصفح ---------- */
-  /* الموسيقى المولدة متوقفة حتى تصل موسيقى النسخة القديمة */
-  var MUSIC_ENABLED = false;
-  var MUSIC_KEY = 'quizora-music-v1';
-  var musicOn = loadJSON(MUSIC_KEY, true) !== false;
+  /* ---------- موسيقى الخلفية: نفس نغمات النسخة القديمة ---------- */
+  var LOOP_NOTES = [523, 659, 784, 659, 587, 740, 880, 740];
   var musicTimer = null, musicStep = 0, musicCtx = null;
-  var MUSIC_NOTES = [392.00, 440.00, 523.25, 440.00, 349.23, 392.00, 466.16, 392.00];
 
   function musicNote() {
-    if (!musicCtx) return;
-    var f = MUSIC_NOTES[musicStep % MUSIC_NOTES.length];
-    var t = musicCtx.currentTime;
-    try {
-      var o = musicCtx.createOscillator(), g = musicCtx.createGain();
-      o.type = 'triangle';
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.02, t + 0.2);
-      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.92);
-      o.connect(g); g.connect(musicCtx.destination);
-      o.start(t); o.stop(t + 0.95);
-      if (musicStep % 4 === 0) {
-        var b = musicCtx.createOscillator(), bg = musicCtx.createGain();
-        b.type = 'sine';
-        b.frequency.value = f / 2;
-        bg.gain.setValueAtTime(0.0001, t);
-        bg.gain.linearRampToValueAtTime(0.014, t + 0.3);
-        bg.gain.exponentialRampToValueAtTime(0.0004, t + 1.8);
-        b.connect(bg); bg.connect(musicCtx.destination);
-        b.start(t); b.stop(t + 1.85);
-      }
-      musicStep++;
-    } catch (e) {}
+    if (!musicCtx || !soundOn) return;
+    var f = LOOP_NOTES[musicStep % LOOP_NOTES.length];
+    tone(musicCtx, f, 0, 0.2, 'triangle', 0.026);
+    if (musicStep % 2 === 0) tone(musicCtx, f / 2, 0, 0.32, 'sine', 0.018);
+    musicStep++;
   }
 
   function musicStart() {
-    if (!musicOn || musicTimer) return;
+    if (!soundOn || musicTimer) return;
     musicCtx = audioContext();
     if (!musicCtx) return;
     try { if (musicCtx.state === 'suspended' && musicCtx.resume) musicCtx.resume(); } catch (e) {}
+    musicStep = 0;
     musicNote();
-    musicTimer = setInterval(musicNote, 760);
+    musicTimer = setInterval(musicNote, 460);
   }
 
   function musicStop() {
@@ -651,7 +631,6 @@
 
   /* الموسيقى تعمل فقط داخل الاختبار الجاري */
   function syncMusic(r) {
-    if (!MUSIC_ENABLED) { musicStop(); return; }
     var inTest = !!(r && r.view === 'session' && r.tab === 'test' && activeTest && activeTest.id === r.id);
     if (inTest) musicStart(); else musicStop();
   }
@@ -660,6 +639,22 @@
     if (document.hidden) musicStop();
     else syncMusic(route());
   });
+
+  /* نغمة صغيرة عند اختيار بند أو تشغيل الصوت */
+  function playTick() {
+    if (!soundOn) return;
+    var ctx = audioContext();
+    if (!ctx) return;
+    tone(ctx, 1050, 0, 0.05, 'square', 0.08);
+  }
+
+  /* نغمة إتمام الاختبار */
+  function playFinish() {
+    if (!soundOn) return;
+    var ctx = audioContext();
+    if (!ctx) return;
+    [523, 659, 784, 1047].forEach(function (f, i) { tone(ctx, f, i * 0.14, 0.18, 'triangle', 0.24); });
+  }
 
   /* نص الإجابة الصحيحة، يظهر تحت التغذية الراجعة عند الخطأ */
   function correctAnswerText(q) {
@@ -709,7 +704,7 @@
           '<div class="test-tools">' +
             timerHtml +
             '<button class="sound-toggle' + (soundOn ? '' : ' off') + '" id="soundToggle" aria-label="' + (soundOn ? 'إيقاف الصوت' : 'تشغيل الصوت') + '">' + (soundOn ? I.sound : I.mute) + '</button>' +
-            (MUSIC_ENABLED ? '<button class="sound-toggle music-toggle' + (musicOn ? '' : ' off') + '" id="musicToggle" aria-label="' + (musicOn ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى') + '">♪</button>' : '') +
+
           '</div>' +
         '</div>' +
         '<div class="q-dots">' + dots + '</div>' +
@@ -775,15 +770,7 @@
     if (sndBtn) sndBtn.addEventListener('click', function () {
       soundOn = !soundOn;
       saveJSON(SOUND_KEY, soundOn);
-      if (soundOn) playFeedback(true);
-      render();
-    });
-
-    var musBtn = document.getElementById('musicToggle');
-    if (musBtn) musBtn.addEventListener('click', function () {
-      musicOn = !musicOn;
-      saveJSON(MUSIC_KEY, musicOn);
-      if (musicOn) musicStart(); else musicStop();
+      if (soundOn) { playTick(); musicStart(); } else { musicStop(); }
       render();
     });
 
@@ -810,6 +797,7 @@
         cur.sort(function (x, y) { return x - y; });
         activeTest.answers[activeTest.index] = cur;
         saveJSON(TEST_KEY, activeTest);
+        playTick();
         render();
       });
     });
@@ -918,6 +906,8 @@
     };
     lastResult = { sessionId: s.id, attempt: attempt };
     activeTest = null;
+    musicStop();
+    playFinish();
     try { localStorage.removeItem(TEST_KEY); } catch (e) {}
     if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
     render();
