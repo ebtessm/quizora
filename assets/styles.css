@@ -535,3 +535,11 @@ p{margin:0}
 @keyframes confetti-fall{0%{transform:translateY(-24px) rotate(0);opacity:.92}70%{opacity:.92}100%{transform:translateY(560px) rotate(540deg);opacity:0}}
 @media (prefers-reduced-motion: reduce){.confetti{display:none}}
 @media (min-width:640px){.result-stats{grid-template-columns:repeat(4,1fr)}}
+
+/* شريط المدرب داخل صفحات المتدربين */
+.instr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px 14px;background:#f1f5f9;border-bottom:1px solid var(--line);font-size:12.5px;color:#334155}
+.instr-bar[hidden]{display:none}
+.instr-bar input{padding:7px 9px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fff;max-width:165px}
+.instr-bar .btn{padding:7px 12px;font-size:12.5px;border-radius:9px}
+.instr-title{font-weight:700}
+.instr-state b{color:#0f766e}

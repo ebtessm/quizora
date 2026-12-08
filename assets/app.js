@@ -1152,6 +1152,104 @@
     else renderList();
     syncChrome();
     syncMusic(r);
+    paintInstructor();
+  }
+
+  /* ---------- دخول المدرب داخل صفحات المتدربين ---------- */
+  function currentInstructor() {
+    var api = window.QUIZORA_API;
+    if (!api || !api.currentUser) return null;
+    try { return api.currentUser(); } catch (e) { return null; }
+  }
+
+  function paintInstructor() {
+    var app = document.getElementById('app');
+    if (!app || !app.parentNode) return;
+    var host = document.getElementById('instrBar');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'instrBar';
+      app.parentNode.insertBefore(host, app);
+    }
+    var api = window.QUIZORA_API;
+    var user = currentInstructor();
+    var wantSignIn = false;
+    try { wantSignIn = new URLSearchParams(location.search).get('instructor') === '1'; } catch (e) {}
+    if (!user && !wantSignIn) { host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+
+    var r = route();
+    var s = r.view === 'session' ? sessionById(r.id) : null;
+    var html = '<div class="instr-bar">';
+    if (!user) {
+      html += '<span class="instr-title">دخول المدرب</span>' +
+        '<input type="email" id="instrEmail" placeholder="البريد" autocomplete="username">' +
+        '<input type="password" id="instrPass" placeholder="كلمة المرور" autocomplete="current-password">' +
+        '<button class="btn" id="instrLogin">دخول</button>' +
+        '<button class="btn btn-quiet" id="instrClose">إغلاق</button>';
+    } else {
+      html += '<span class="instr-title">' + esc(user.email || 'المدرب') + '</span>';
+      if (s && api && api.setControl) {
+        var on = s.allowRetake !== false;
+        html += '<span class="instr-state">إعادة الاختبار: <b>' + (on ? 'مسموح' : 'ممنوع') + '</b></span>' +
+          '<button class="btn" data-instr-retake="1">سماح</button>' +
+          '<button class="btn" data-instr-retake="0">منع</button>';
+      }
+      html += '<button class="btn btn-quiet" id="instrLogout">خروج</button>';
+    }
+    html += '</div>';
+    host.innerHTML = html;
+
+    var login = document.getElementById('instrLogin');
+    if (login) login.addEventListener('click', function () {
+      var e = document.getElementById('instrEmail'), p = document.getElementById('instrPass');
+      var email = (e && e.value || '').trim(), pass = (p && p.value || '');
+      if (!email || !pass) { toast('اكتب البريد وكلمة المرور'); return; }
+      if (!api || !api.signIn) { toast('لا يوجد اتصال بقاعدة البيانات'); return; }
+      login.disabled = true;
+      api.signIn(email, pass).then(function () {
+        toast('تم دخول المدرب');
+        paintInstructor(); render();
+      }).catch(function (err) {
+        login.disabled = false;
+        toast('تعذر الدخول: ' + (err && err.message ? err.message : ''));
+      });
+    });
+
+    var close = document.getElementById('instrClose');
+    if (close) close.addEventListener('click', function () {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.delete('instructor');
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch (err) {}
+      paintInstructor();
+    });
+
+    var out = document.getElementById('instrLogout');
+    if (out) out.addEventListener('click', function () {
+      api.signOut().then(function () {
+        try {
+          var u = new URL(location.href);
+          u.searchParams.delete('instructor');
+          history.replaceState(null, '', u.pathname + u.search + u.hash);
+        } catch (err) {}
+        toast('خرج المدرب');
+        paintInstructor(); render();
+      });
+    });
+
+    host.querySelectorAll('[data-instr-retake]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!s || !api || !api.setControl) return;
+        var val = b.getAttribute('data-instr-retake') === '1';
+        api.setControl(s.id, { allowRetake: val }).then(function (row) {
+          s.allowRetake = (row && row.allow_retake !== undefined) ? row.allow_retake : val;
+          toast(val ? 'إعادة الاختبار مسموحة' : 'إعادة الاختبار ممنوعة');
+          paintInstructor(); render();
+        }).catch(function (err) { toast('تعذر التحديث: ' + (err && err.message ? err.message : '')); });
+      });
+    });
   }
 
   /* ---------- معاينة المدرب ---------- */
