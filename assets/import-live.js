@@ -115,13 +115,13 @@
   function statusCell(it) {
     var map = {
       'new': ['st-new', 'جديدة'],
-      'exists': ['st-exists', 'موجودة بالفعل'],
-      'dup': ['st-dup', 'مكررة في الملف'],
+      'exists': ['st-exists', 'موجودة'],
+      'dup': ['st-dup', 'مكررة'],
       'error': ['st-error', 'خطأ']
     };
     var m = map[it.status] || map.error;
     var t = '<span class="st ' + m[0] + '">' + m[1] + '</span>';
-    if (it.reason) t += '<div style="font-size:11px;color:#64748b;margin-top:2px">' + esc(it.reason) + '</div>';
+    if (it.status === 'error' && it.reason) t += '<div style="font-size:11px;color:#64748b;margin-top:2px">' + esc(it.reason) + '</div>';
     return t;
   }
 
@@ -129,19 +129,19 @@
     var card = $('#previewCard');
     if (res.missing && res.missing.length) {
       card.hidden = true;
-      say('الملف ناقص أعمدة: ' + res.missing.join('، ') + '. استخدمي القالب المرفق.', 'err');
+      say('ناقص أعمدة: ' + res.missing.join('، '), 'err');
       return;
     }
     if (!res.items.length) {
       card.hidden = true;
-      say('الملف لا يحتوي على صفوف.', 'err');
+      say('لا توجد صفوف.', 'err');
       return;
     }
     var c = res.counts;
     $('#counts').innerHTML =
       '<span>جديدة: <b>' + c['new'] + '</b></span>' +
-      '<span>موجودة بالفعل: <b>' + c.exists + '</b></span>' +
-      '<span>مكررة في الملف: <b>' + c.dup + '</b></span>' +
+      '<span>موجودة: <b>' + c.exists + '</b></span>' +
+      '<span>مكررة: <b>' + c.dup + '</b></span>' +
       '<span>أخطاء: <b>' + c.error + '</b></span>';
 
     var head = '<thead><tr><th>#</th><th>الحالة</th><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>المدة</th></tr></thead>';
@@ -158,10 +158,10 @@
 
     var btn = $('#confirmBtn');
     btn.disabled = c['new'] === 0;
-    btn.textContent = c['new'] ? ('إضافة ' + c['new'] + ' جلسة') : 'لا يوجد جديد يُضاف';
+    btn.textContent = c['new'] ? ('إضافة ' + c['new'] + ' جلسة') : 'إضافة';
     card.hidden = false;
     current = res;
-    say('تمت قراءة الملف. راجعي المعاينة قبل الإضافة.', 'ok');
+    say('');
   }
 
   function handleFile(file) {
@@ -178,7 +178,7 @@
   function renderSessions() {
     var box = $('#sessionList');
     if (!existing.length) {
-      box.innerHTML = '<span class="imp-empty">لا توجد جلسات لهذه المجموعة بعد.</span>';
+      box.innerHTML = '<span class="imp-empty">لا توجد جلسات.</span>';
       return;
     }
     var rows = existing.slice().sort(function (a, b) { return a.dayNo - b.dayNo; });
@@ -186,7 +186,7 @@
     var body = rows.map(function (s) {
       var state = (s.hasTest || s.hasMaterial)
         ? '<span class="st st-new">مكتمل</span>'
-        : '<span class="st st-exists">بلا أسئلة ولا مادة</span>';
+        : '<span class="st st-exists">بلا محتوى</span>';
       return '<tr><td>' + s.dayNo + '</td>' +
         '<td dir="ltr">' + esc(s.date) + '</td>' +
         '<td dir="ltr">' + esc(s.material) + '</td>' +
@@ -260,7 +260,7 @@
       $('#previewCard').hidden = true;
       current = null;
       $('#fileInput').value = '';
-      say('تم الإلغاء. لم يُضف شيء.', '');
+      say('تم الإلغاء.', '');
     });
 
     var sel = $('#groupSel');

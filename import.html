@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كويزورا — جدول الجلسات</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9488'/%3E%3Cpath d='M20 18h18a6 6 0 0 1 6 6v22H26a6 6 0 0 1-6-6z' fill='%23ffffff'/%3E%3Cpath d='M26 26h12M26 33h12M26 40h8' stroke='%230d9488' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/styles.css?v=20261208-16">
+<link rel="stylesheet" href="assets/styles.css?v=20261208-17">
 <style>
   .imp-wrap { max-width: 980px; margin: 0 auto; padding: 18px 14px 40px; }
   .imp-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; margin-bottom: 16px; }
@@ -77,7 +77,6 @@
 
   <section class="imp-card" id="importCard" hidden>
     <h2>جدول الجلسات</h2>
-    <p>نزّلي القالب، عدّلي اللي تحبي، وارفعيه هنا. المعاينة تظهر قبل أي إضافة، والجديد فقط هو الذي يُضاف.</p>
     <div class="imp-actions" style="margin-bottom:10px">
       <label class="imp-field">المجموعة
         <select id="groupSel">
@@ -95,14 +94,13 @@
     </div>
     <label class="imp-drop">
       <input type="file" id="fileInput" accept=".xlsx,.csv">
-      <span id="dropText">اختاري ملف الجدول (إكسل أو CSV)</span>
+      <span id="dropText">اختاري ملف الجدول</span>
     </label>
     <div class="imp-msg" id="msg" hidden></div>
   </section>
 
   <section class="imp-card" id="previewCard" hidden>
     <h2>معاينة قبل الإضافة</h2>
-    <p>اللي مكتوب «موجودة بالفعل» مش هيتلمس. راجعي الجديد وبعدها اضغطي «إضافة الجلسات».</p>
     <div class="imp-counts" id="counts"></div>
     <div class="imp-scroll"><table class="imp-table" id="previewTable"></table></div>
     <div class="imp-actions" style="margin-top:14px">
@@ -113,13 +111,12 @@
 
   <section class="imp-card" id="sessionsCard" hidden>
     <h2>جلسات المجموعة</h2>
-    <p>الجلسات الموجودة في القاعدة لهذه المجموعة.</p>
     <div id="sessionList"><span class="imp-empty">جار التحميل…</span></div>
   </section>
 
   <section class="imp-card" id="codesCard" hidden>
     <h2>أكواد الجلسات</h2>
-    <p>لم تُفعّل بعد.</p>
+    <span class="st st-dup">غير مفعّلة</span>
   </section>
 </div>
 
@@ -130,9 +127,9 @@
   </div>
 </footer>
 
-<script src="assets/config.js?v=20261208-16"></script>
-<script src="assets/store.js?v=20261208-16"></script>
-<script src="assets/schedule-import.js?v=20261208-16"></script>
-<script src="assets/import-live.js?v=20261208-16"></script>
+<script src="assets/config.js?v=20261208-17"></script>
+<script src="assets/store.js?v=20261208-17"></script>
+<script src="assets/schedule-import.js?v=20261208-17"></script>
+<script src="assets/import-live.js?v=20261208-17"></script>
 </body>
 </html>
