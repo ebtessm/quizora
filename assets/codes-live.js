@@ -120,9 +120,13 @@
     if (prev) sel.value = prev;
   }
 
+  var CODES_BOUND = false;
+
   function initImportCodes() {
     var sel = $('#codeSession');
     if (!sel) return;
+    if (CODES_BOUND) { fillSessionPicker(); return refreshCodes(); }
+    CODES_BOUND = true;
     fillSessionPicker();
     refreshCodes();
     sel.addEventListener('change', renderCodes);
