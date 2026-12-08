@@ -216,7 +216,7 @@
       var metaRows = '' +
         '<div>' + I.calendar + ' <span>' + s.weekday + ' ' + arDate(s.date) + '</span></div>' +
         '<div>' + I.clock + ' <span>' + s.time + '</span></div>' +
-        '<div>' + I.book + ' <span>' + esc(C.subjects[s.subject].name) + (s.pagesLabel ? ' · ' + s.pagesLabel : ' · بدون كتاب') + '</span></div>' +
+        '<div>' + I.book + ' <span>' + esc(C.subjects[s.subject].name) + (s.pagesLabel ? ' · ' + s.pagesLabel : (s.pdf ? ' · مادة PDF' : ' · بدون كتاب')) + '</span></div>' +
         '<div>' + I.user + ' <span>' + esc(s.instructor) + '</span></div>';
 
       return '' +
@@ -282,7 +282,8 @@
         '<div class="meta-row">' +
           '<span>' + I.clock + ' ' + s.time + '</span>' +
           (s.missing ? '<span>' + I.warn + ' لا يوجد كتاب لهذه المادة في الحزمة</span>'
-            : '<span>' + I.book + ' صفحات الكتاب ' + s.pagesLabel + ' · ' + s.pageCount + ' صفحة</span>') +
+            : (s.pagesLabel ? '<span>' + I.book + ' صفحات الكتاب ' + s.pagesLabel + ' · ' + s.pageCount + ' صفحة</span>'
+              : '<span>' + I.book + ' مادة PDF مرفوعة</span>')) +
           '<span>' + I.user + ' ' + esc(s.instructor) + '</span>' +
           (p.best ? '<span>' + I.check + ' أفضل نتيجة ' + p.best.score + '/' + p.best.total + '</span>' : '') +
         '</div>' +
@@ -347,16 +348,20 @@
     }
     var file = pdfUrl(s.pdf);
     var atPage = pdfUrl(s.pdf, s.pdfPage);
+    var pagesTitle = s.pagesLabel ? 'مادة الجلسة: صفحات ' + s.pagesLabel : 'مادة الجلسة';
+    var pagesLine = s.pagesLabel
+      ? 'صفحات <b>' + s.pagesLabel + '</b> من ' + esc(C.subjects[s.subject].name) + ' · <b>' + s.pageCount + '</b> صفحة'
+      : '<b>' + esc(C.subjects[s.subject].name) + '</b> · مادة PDF';
     var openLink = '<a class="btn btn-quiet" href="' + atPage + '" target="_blank" rel="noopener">' + I.open + ' افتح PDF في نافذة جديدة</a>';
     var downloadLink = '<a class="btn btn-quiet" href="' + file + '" download>' + I.download + ' تحميل PDF</a>';
     var finishBtn = '<button class="btn btn-primary" id="finishMaterial">' + (p.material ? I.check + ' المادة مكتملة' : 'أنهيت المادة') + '</button>';
     var stage = PDF_NEW_TAB
       ? '<div class="pdf-open-card">' +
           '<div class="pdf-open-icon">' + I.book + '</div>' +
-          '<h3>مادة الجلسة: صفحات ' + s.pagesLabel + '</h3>' +
-          '<p>' + esc(C.subjects[s.subject].name) + ' — ' + s.pageCount + ' صفحة تبدأ من الصفحة ' + s.firstPage + '.</p>' +
+          '<h3>' + pagesTitle + '</h3>' +
+          '<p>' + esc(C.subjects[s.subject].name) + (s.pagesLabel ? ' — ' + s.pageCount + ' صفحة تبدأ من الصفحة ' + s.firstPage : '') + '.</p>' +
           '<a class="btn btn-primary btn-open-pdf" href="' + atPage + '" target="_blank" rel="noopener">' + I.open + ' افتح المادة</a>' +
-          '<div class="pdf-open-hint">' + I.book + ' يفتح الملف في نافذة جديدة عند الصفحة ' + s.firstPage + '، ثم ترجعين إلى البوابة من زر الرجوع.</div>' +
+          '<div class="pdf-open-hint">' + I.book + (s.pagesLabel ? ' يفتح الملف في نافذة جديدة عند الصفحة ' + s.firstPage + '، ثم ترجعين إلى البوابة من زر الرجوع.' : ' يفتح الملف في نافذة جديدة، ثم ترجعين إلى البوابة من زر الرجوع.') + '</div>' +
         '</div>'
       : '<div class="pdf-stage">' +
           '<iframe id="pdfFrame" src="' + file + (s.pdfPage ? '#page=' + s.pdfPage + '&view=FitH' : '#view=FitH') + '" title="صفحات الجلسة"></iframe>' +
@@ -364,7 +369,7 @@
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
         '<div class="reader-toolbar">' +
-          '<div class="pages-count">صفحات <b>' + s.pagesLabel + '</b> من ' + esc(C.subjects[s.subject].name) + ' · <b>' + s.pageCount + '</b> صفحة</div>' +
+          '<div class="pages-count">' + pagesLine + '</div>' +
           '<div class="actions">' +
             (PDF_NEW_TAB ? downloadLink : openLink + downloadLink) +
             finishBtn +
@@ -373,7 +378,7 @@
         stage +
         (s.topics.length ? '<div class="topics" style="margin:14px 0 4px">' + s.topics.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="reader-foot">' +
-          '<div class="hint">' + I.book + ' يفتح الملف عند أول صفحة في هذه الجلسة (' + s.pagesLabel + ') من كتاب ' + esc(C.subjects[s.subject].name) + '.</div>' +
+          '<div class="hint">' + I.book + (s.pagesLabel ? ' يفتح الملف عند أول صفحة في هذه الجلسة (' + s.pagesLabel + ') من كتاب ' + esc(C.subjects[s.subject].name) + '.' : ' مادة الجلسة: ' + esc(C.subjects[s.subject].name) + '.') + '</div>' +
           '<button class="btn btn-secondary" id="goTest">' + I.quiz + ' انتقل إلى اختبار اليوم</button>' +
         '</div>' +
       '</div>';
@@ -446,7 +451,7 @@
         '<div class="test-intro">' +
           '<div class="big">' + I.quiz + '</div>' +
           '<h2>اختبار اليوم ' + s.n + ' — ' + esc(s.title) + '</h2>' +
-          '<p>الأسئلة من صفحات هذه الجلسة (' + s.pagesLabel + ') — ' + esc(C.subjects[s.subject].name) + '.</p>' +
+          '<p>' + (s.pagesLabel ? 'الأسئلة من صفحات هذه الجلسة (' + s.pagesLabel + ')' : 'الأسئلة من هذه الجلسة') + ' — ' + esc(C.subjects[s.subject].name) + '.</p>' +
           '<div class="rules">' +
             '<div class="rule"><b>' + s.quiz.length + '</b><span>أسئلة متنوعة الأنواع</span></div>' +
             (settings.timer

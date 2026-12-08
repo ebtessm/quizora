@@ -95,7 +95,8 @@
       var quiz = (r.questions || []).slice().sort(function (a, b) { return a.position - b.position; }).map(mapQuestion);
       var topics = r.topics_json;
       if (typeof topics === 'string') { try { topics = JSON.parse(topics); } catch (e) { topics = []; } }
-      var hasMaterial = r.page_from !== null && r.page_from !== undefined;
+      var hasRange = r.page_from !== null && r.page_from !== undefined;
+      var hasMaterial = hasRange || !!r.pdf_path;
       return {
         id: r.id,
         n: r.day_no,
@@ -111,15 +112,15 @@
         title: r.title,
         summary: r.summary,
         topics: topics || [],
-        firstPage: r.page_from,
-        lastPage: r.page_to,
-        pageCount: hasMaterial ? (r.page_to - r.page_from + 1) : 0,
-        pagesLabel: hasMaterial ? (r.page_from + ' – ' + r.page_to) : null,
+        firstPage: hasRange ? r.page_from : null,
+        lastPage: hasRange ? r.page_to : null,
+        pageCount: hasRange ? (r.page_to - r.page_from + 1) : 0,
+        pagesLabel: hasRange ? (r.page_from + ' – ' + r.page_to) : null,
         pdf: siteUrl(r.pdf_path),
         pdfPage: r.pdf_page,
         materialAvailable: !!r.material_available && hasMaterial,
         missing: !hasMaterial,
-        hasTest: (r.has_test === undefined ? hasMaterial : !!r.has_test),
+        hasTest: (r.has_test === undefined ? hasRange : !!r.has_test),
         c1: sub.c1, c2: sub.c2,
         testMinutes: r.test_minutes || (meta && meta.testMinutes) || 10,
         timerEnabled: r.timer_enabled !== false,
