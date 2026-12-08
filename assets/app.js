@@ -1183,19 +1183,19 @@
     var html = '<div class="instr-bar">';
     if (!user) {
       html += '<span class="instr-title">دخول المدرب</span>' +
-        '<input type="email" id="instrEmail" placeholder="البريد" autocomplete="username">' +
+        '<input type="email" id="instrEmail" placeholder="البريد الإلكتروني" autocomplete="username">' +
         '<input type="password" id="instrPass" placeholder="كلمة المرور" autocomplete="current-password">' +
-        '<button class="btn" id="instrLogin">دخول</button>' +
-        '<button class="btn btn-quiet" id="instrClose">إغلاق</button>';
+        '<button class="btn instr-primary" id="instrLogin">دخول</button>' +
+        '<button class="btn instr-quiet" id="instrClose">إغلاق</button>';
     } else {
-      html += '<span class="instr-title">' + esc(user.email || 'المدرب') + '</span>';
+      html += '<span class="instr-title">المدرب: ' + esc(user.email || '') + '</span>';
       if (s && api && api.setControl) {
         var on = s.allowRetake !== false;
         html += '<span class="instr-state">إعادة الاختبار: <b>' + (on ? 'مسموح' : 'ممنوع') + '</b></span>' +
-          '<button class="btn" data-instr-retake="1">سماح</button>' +
-          '<button class="btn" data-instr-retake="0">منع</button>';
+          '<button class="btn ' + (on ? 'instr-quiet' : 'instr-primary') + '" data-instr-retake="1">سماح</button>' +
+          '<button class="btn ' + (on ? 'instr-primary' : 'instr-quiet') + '" data-instr-retake="0">منع</button>';
       }
-      html += '<button class="btn btn-quiet" id="instrLogout">خروج</button>';
+      html += '<button class="btn instr-quiet" id="instrLogout">خروج</button>';
     }
     html += '</div>';
     host.innerHTML = html;
