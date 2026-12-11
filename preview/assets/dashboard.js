@@ -343,7 +343,7 @@
       var d = (g.diff_avg === null || g.diff_avg === undefined) ? null : Number(g.diff_avg);
       return '<div class="dev-group">' +
         '<div class="dev-group-head"><b>' + esc(g.group_name || g.group_id) + '</b>' +
-        (missing.length ? '<span class="dev-warn">لسه ما اتعملش: ' + esc(missing.join(' و')) + '</span>' : '') +
+        (missing.length ? '<span class="dev-warn">لم يُعقد اختبار بعد</span>' : '') +
         '</div>' +
         '<div class="dev-nums">' +
           '<span>قبل <b>' + devNum(g.pre_avg, '%') + '</b></span>' +
@@ -370,12 +370,12 @@
       var d = (t.pre_pct !== null && t.post_pct !== null) ? (Number(t.post_pct) - Number(t.pre_pct)) : null;
       var cls = d === null ? '' : (d > 0 ? 'up' : (d < 0 ? 'down' : ''));
       html += '<tr>' +
-        '<td>' + esc(t.trainee_name || 'بدون اسم') + '</td>' +
-        '<td><span class="tag">' + esc(t.group_id) + '</span></td>' +
-        '<td>' + (t.pre_pct === null ? '—' : '<b>' + devNum(t.pre_pct, '%') + '</b> <span class="muted">(' + esc(t.pre_score) + '/' + esc(t.pre_total) + ')</span>') + '</td>' +
-        '<td>' + (t.post_pct === null ? '—' : '<b>' + devNum(t.post_pct, '%') + '</b> <span class="muted">(' + esc(t.post_score) + '/' + esc(t.post_total) + ')</span>') + '</td>' +
-        '<td class="' + cls + '">' + (d === null ? '—' : (d > 0 ? '+' : '') + devNum(d, '')) + '</td>' +
-        '<td>' + esc(t.pre_tries || 0) + ' / ' + esc(t.post_tries || 0) + '</td>' +
+        '<td data-l="المتدرب">' + esc(t.trainee_name || 'بدون اسم') + '</td>' +
+        '<td data-l="المجموعة"><span class="tag">' + esc(t.group_id) + '</span></td>' +
+        '<td data-l="قبل">' + (t.pre_pct === null ? '—' : '<b>' + devNum(t.pre_pct, '%') + '</b> <span class="muted">(' + esc(t.pre_score) + '/' + esc(t.pre_total) + ')</span>') + '</td>' +
+        '<td data-l="بعد">' + (t.post_pct === null ? '—' : '<b>' + devNum(t.post_pct, '%') + '</b> <span class="muted">(' + esc(t.post_score) + '/' + esc(t.post_total) + ')</span>') + '</td>' +
+        '<td data-l="الفرق" class="' + cls + '">' + (d === null ? '—' : (d > 0 ? '+' : '') + devNum(d, '')) + '</td>' +
+        '<td data-l="محاولات قبل / بعد">' + esc(t.pre_tries || 0) + ' / ' + esc(t.post_tries || 0) + '</td>' +
       '</tr>';
     });
     html += '</tbody></table>';
@@ -436,13 +436,13 @@
       var s = sessionMap[String(r.session_id)] || {};
       var sub = subjectMap[s.subject_id] || {};
       html += '<tr>' +
-        '<td>' + esc((r.trainee_name || '').trim() || 'بدون اسم') + '</td>' +
-        '<td><span class="tag">' + esc(r.group_id) + '</span> اليوم ' + esc(s.day_no || '?') + ' · ' + esc(sub.short_name || s.subject_id || '') + '</td>' +
-        '<td>' + esc(r.score) + ' / ' + esc(r.total) + '</td>' +
-        '<td><b>' + fmtPct(pct(r.score, r.total)) + '</b></td>' +
-        '<td>' + fmtClock(r.duration_seconds) + '</td>' +
-        '<td>' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
-        '<td><button class="linklike del" data-id="' + esc(r.id) + '">حذف</button></td>' +
+        '<td data-l="المتدرب">' + esc((r.trainee_name || '').trim() || 'بدون اسم') + '</td>' +
+        '<td data-l="الجلسة"><span class="tag">' + esc(r.group_id) + '</span> اليوم ' + esc(s.day_no || '?') + ' · ' + esc(sub.short_name || s.subject_id || '') + '</td>' +
+        '<td data-l="الدرجة">' + esc(r.score) + ' / ' + esc(r.total) + '</td>' +
+        '<td data-l="النسبة"><b>' + fmtPct(pct(r.score, r.total)) + '</b></td>' +
+        '<td data-l="الزمن">' + fmtClock(r.duration_seconds) + '</td>' +
+        '<td data-l="وقت التسليم">' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
+        '<td data-l=""><button class="linklike del" data-id="' + esc(r.id) + '">حذف</button></td>' +
         '</tr>';
     });
     html += '</tbody></table>';
@@ -470,10 +470,10 @@
     var html = '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>المادة</th><th>عدد المحاولات</th><th>متوسط النسبة</th><th>متوسط الزمن</th></tr></thead><tbody>';
     sums.forEach(function (s) {
       var sub = subjectMap[s.subjectId] || {};
-      html += '<tr><td><span class="tag">' + esc(s.group) + '</span></td>' +
-        '<td>اليوم ' + esc(s.dayNo || '?') + ' · ' + esc(s.title) + '</td>' +
-        '<td>' + esc(sub.short_name || s.subjectId) + '</td>' +
-        '<td>' + esc(s.count) + '</td><td><b>' + fmtPct(s.avgPct) + '</b></td><td>' + fmtClock(s.avgTime) + '</td></tr>';
+      html += '<tr><td data-l="المجموعة"><span class="tag">' + esc(s.group) + '</span></td>' +
+        '<td data-l="الجلسة">اليوم ' + esc(s.dayNo || '?') + ' · ' + esc(s.title) + '</td>' +
+        '<td data-l="المادة">' + esc(sub.short_name || s.subjectId) + '</td>' +
+        '<td data-l="عدد المحاولات">' + esc(s.count) + '</td><td data-l="متوسط النسبة"><b>' + fmtPct(s.avgPct) + '</b></td><td data-l="متوسط الزمن">' + fmtClock(s.avgTime) + '</td></tr>';
     });
     html += '</tbody></table>';
     box.innerHTML = html;
@@ -486,8 +486,8 @@
     if (!sums.length) { box.innerHTML = '<p class="dash-empty">لا توجد نتائج بعد.</p>'; return; }
     var html = '<table class="dash-table"><thead><tr><th>المتدرب</th><th>عدد المحاولات</th><th>جلسات مختلفة</th><th>متوسط النسبة</th><th>متوسط الزمن</th></tr></thead><tbody>';
     sums.forEach(function (t) {
-      html += '<tr><td>' + esc(t.name) + '</td><td>' + esc(t.count) + '</td><td>' + esc(t.distinctSessions) + '</td>' +
-        '<td><b>' + fmtPct(t.avgPct) + '</b></td><td>' + fmtClock(t.avgTime) + '</td></tr>';
+      html += '<tr><td data-l="المتدرب">' + esc(t.name) + '</td><td data-l="عدد المحاولات">' + esc(t.count) + '</td><td data-l="جلسات مختلفة">' + esc(t.distinctSessions) + '</td>' +
+        '<td data-l="متوسط النسبة"><b>' + fmtPct(t.avgPct) + '</b></td><td data-l="متوسط الزمن">' + fmtClock(t.avgTime) + '</td></tr>';
     });
     html += '</tbody></table>';
     box.innerHTML = html;
@@ -502,7 +502,7 @@
     list.forEach(function (s) {
       var state = s.open_override === true ? 'مفتوحة يدويا' : s.open_override === false ? 'مقفلة يدويا' : 'تلقائي بالتاريخ';
       html += '<tr>' +
-        '<td><span class="tag">' + esc(s.group_id) + '</span></td>' +
+        '<td data-l="المجموعة"><span class="tag">' + esc(s.group_id) + '</span></td>' +
         '<td>اليوم ' + esc(s.day_no) + ' · ' + esc(s.title) + '</td>' +
         '<td>' + esc(String(s.session_date || '').slice(0, 10)) + '</td>' +
         '<td>' + esc(state) + ' <button class="linklike" data-open="' + esc(s.id) + '" data-val="1">فتح</button> ' +
