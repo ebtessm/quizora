@@ -204,20 +204,28 @@
     });
   }
 
+  function materialStatus(text, kind) {
+    var m = $('#matMsg');
+    m.textContent = text;
+    m.className = 'imp-msg' + (kind ? ' ' + kind : '');
+  }
+
   function onMaterialFile(file) {
     if (!file || !pendingMaterial) return;
     var id = pendingMaterial;
-    pendingMaterial = null;
-    var isPdf = /\.pdf$/i.test(file.name || '') || file.type === 'application/pdf';
-    if (!isPdf) { say('الملف ليس PDF.', 'err'); return; }
-    if (file.size > MAT_MAX) { say('الحجم أكبر من 40 ميجابايت.', 'err'); return; }
-    say('جار رفع المادة…');
-    uploadMaterial(id, file).then(function () {
-      say('تم رفع المادة.', 'ok');
-      return refresh();
-    }).catch(function (e) {
-      say('تعذر الرفع: ' + (e.message || ''), 'err');
-    });
+    if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf')) {
+      materialStatus('الملف ليس PDF.', 'err'); return;
+    }
+    if (file.size > MAT_MAX) { materialStatus('الحجم أكبر من 40 ميجابايت.', 'err'); return; }
+    return file.slice(0, 5).text().then(function (start) {
+      if (start !== '%PDF-') { materialStatus('الملف ليس PDF صالحًا.', 'err'); return; }
+      pendingMaterial = null;
+      materialStatus('جار رفع المادة…');
+      return uploadMaterial(id, file).then(function () {
+        materialStatus('تم رفع المادة.', 'ok');
+        return refresh();
+      });
+    }).catch(function () { materialStatus('تعذّر رفع المادة.', 'err'); });
   }
 
   function renderSessions() {
@@ -458,7 +466,9 @@
       var inp = $('#matFile');
       if (!inp) return;
       inp.value = '';
-      inp.click();
+      $('#matPicker').hidden = false;
+      materialStatus('');
+      inp.focus();
     });
 
     var matInput = $('#matFile');

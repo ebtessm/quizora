@@ -152,7 +152,10 @@
     <div id="edAudit"></div>
   </section>
 
-  <input type="file" id="matFile" accept="application/pdf,.pdf" hidden>
+  <div id="matPicker" class="imp-card" hidden>
+    <label>اختيار ملف المادة (PDF فقط) <input type="file" id="matFile" aria-label="ملف المادة" accept="application/pdf,.pdf"></label>
+    <div id="matMsg" class="imp-msg" role="status"></div>
+  </div>
 
   <section class="imp-card" id="codesCard" hidden>
     <h2>الأكواد</h2>
@@ -178,7 +181,7 @@
 <script src="assets/store.js?v=20261208-33"></script>
 <script src="assets/groups-live.js?v=20261208-33"></script>
 <script src="assets/schedule-import.js?v=20261212-2"></script>
-<script src="assets/import-live.js?v=20261212-2"></script>
+<script src="assets/import-live.js?v=20261212-3"></script>
 <script src="assets/codes-live.js?v=20261208-33"></script>
 </body>
 </html>
