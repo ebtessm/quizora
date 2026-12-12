@@ -265,6 +265,19 @@
       }).catch(function () {});
     }
   }
+  /* الجلسة تنتهي بمجرد الخروج من الصفحة */
+  function endSession() {
+    try {
+      localStorage.removeItem(CODE_KEY);
+      localStorage.removeItem(NAME_KEY);
+      localStorage.removeItem('quizora-course-state-v1');
+      localStorage.removeItem('quizora-course-settings-v1');
+    } catch (e) {}
+    try { sessionStorage.removeItem(OPEN_KEY); } catch (e) {}
+  }
+  window.addEventListener('pagehide', endSession);
+  window.addEventListener('beforeunload', endSession);
+
   if (info && info.code && unlockedThisTab() && (!grp || !info.group_id || String(info.group_id).toUpperCase() === grp)) {
     /* داخل بالفعل في نفس التاب: الاسم يظل هو اسم الكود */
     if (info.full_name) setName(info.full_name);
