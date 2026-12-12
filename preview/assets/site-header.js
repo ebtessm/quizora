@@ -44,6 +44,25 @@
     header.appendChild(mid);
     header.appendChild(left);
 
+    bindOut(left);
+    var last = tok();
+    setInterval(function () {
+      if (tok() === last) return;
+      last = tok();
+      paintActions(left);
+    }, 1500);
+  }
+  function paintActions(left) {
+    if (tok()) {
+      left.innerHTML = '<span class="qz-who">الحساب: <b>' + esc(mail() || 'مسجل') + '</b></span>' +
+        '<button type="button" id="qzHdrOut">خروج</button>';
+    } else {
+      left.innerHTML = '<span class="qz-who">غير مسجل</span>' +
+        '<a href="index.html" style="font-size:14.5px;font-weight:700;padding:9px 20px;border-radius:10px;border:1px solid #13315c;color:#13315c;text-decoration:none">تسجيل الدخول</a>';
+    }
+    bindOut(left);
+  }
+  function bindOut(left) {
     var out = left.querySelector('#qzHdrOut');
     if (out) out.addEventListener('click', function () {
       try { sessionStorage.removeItem(TK); sessionStorage.removeItem(EM); } catch (e) {}
