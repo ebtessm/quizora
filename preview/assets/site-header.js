@@ -70,12 +70,13 @@
     header.appendChild(left);
 
     bindOut(left);
-    var last = tok();
+    var last = tok() + '|' + adminLocked();
     setInterval(function () {
-      if (tok() === last) return;
-      last = tok();
+      var sig = tok() + '|' + adminLocked();
+      if (sig === last) return;
+      last = sig;
       paintActions(left);
-    }, 1500);
+    }, 1200);
   }
   function adminLocked() {
     if (location.pathname.indexOf('admin') === -1) return false;
