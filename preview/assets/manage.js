@@ -90,7 +90,7 @@
           : '<span class="muted">' + esc(s.pdf_path || '—') + '</span>';
         return '<tr>' +
           '<td data-l="اليوم">' + esc(s.day_no) + ' · ' + esc(s.weekday || '') + '</td>' +
-          '<td data-l="التاريخ">' + esc(s.session_date) + '<div class="muted">' + esc(s.start_time) + ' – ' + esc(s.end_time) + '</div></td>' +
+          '<td data-l="التاريخ">' + esc(toDmy(s.session_date)) + '<div class="muted">' + esc(String(s.start_time || '').slice(0, 5)) + ' – ' + esc(String(s.end_time || '').slice(0, 5)) + '</div></td>' +
           '<td data-l="المادة">' + esc(s.subject_name) + '</td>' +
           '<td data-l="المدرب">' + esc(s.instructor) + '</td>' +
           '<td data-l="مدة اختبار قبل">' + esc(s.pre_test_minutes != null ? s.pre_test_minutes : s.test_minutes) + ' د</td>' +
