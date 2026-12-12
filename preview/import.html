@@ -112,7 +112,7 @@
     <h2>مجموعة جديدة</h2>
     <div class="imp-login">
       <label>اسم المجموعة<input type="text" id="ngName" autocomplete="off"></label>
-      <label>التاريخ *<input type="date" id="ngDate" required dir="ltr"></label>
+      <label>التاريخ *<input type="text" id="ngDate" required dir="ltr" inputmode="numeric" pattern="[0-3][0-9]/[0-1][0-9]/[0-9]{4}" placeholder="يوم/شهر/سنة" maxlength="10" title="التاريخ بصيغة يوم/شهر/سنة، مثال 29/11/2026"></label>
       <label>وقت البدء<input type="text" id="ngStart" value="10:00" dir="ltr" inputmode="numeric" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="HH:MM" maxlength="5" title="الوقت بنظام 24 ساعة، مثال 10:00"></label>
       <label>المدة (دقيقة)<input type="number" id="ngMin" min="5" max="600" value="45" dir="ltr"></label>
       <div class="imp-actions">
@@ -184,7 +184,7 @@
 <script src="assets/store.js?v=20261208-33"></script>
 <script src="assets/groups-live.js?v=20261214-1"></script>
 <script src="assets/schedule-import.js?v=30261212-2"></script>
-<script src="assets/import-live.js?v=20261214-2"></script>
+<script src="assets/import-live.js?v=20261214-3"></script>
 <script src="assets/manage-supabase.js?v=10"></script>
 <script src="assets/codes-live.js?v=20261213-3"></script>
 <script src="assets/session-bar.js?v=2"></script>

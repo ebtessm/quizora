@@ -344,10 +344,18 @@
       msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'اسم المجموعة مطلوب.';
       return;
     }
-    if (!date) {
-      msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'تاريخ بداية المجموعة مطلوب.';
+    var dm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(date);
+    if (!dm) {
+      msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'التاريخ بصيغة يوم/شهر/سنة، مثال 29/11/2026.';
       return;
     }
+    var dd = Number(dm[1]), mm = Number(dm[2]), yy = Number(dm[3]);
+    var dt = new Date(Date.UTC(yy, mm - 1, dd));
+    if (dt.getUTCFullYear() !== yy || dt.getUTCMonth() !== mm - 1 || dt.getUTCDate() !== dd) {
+      msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'التاريخ غير صحيح.';
+      return;
+    }
+    date = yy + '-' + ('0' + mm).slice(-2) + '-' + ('0' + dd).slice(-2);
     var btn = $('#ngSave');
     btn.disabled = true;
     msg.hidden = false; msg.className = 'imp-msg'; msg.textContent = '';
