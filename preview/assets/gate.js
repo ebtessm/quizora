@@ -177,6 +177,7 @@
             return;
           }
           var holder = clean(res.trainee_name) || typed;
+          keepOnReload = true;
           saveCode({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder, sb: 1 });
           setName(holder);
           markUnlocked();
@@ -266,7 +267,9 @@
     }
   }
   /* الجلسة تنتهي بمجرد الخروج من الصفحة */
+  var keepOnReload = false;
   function endSession() {
+    if (keepOnReload) return;
     try {
       localStorage.removeItem(CODE_KEY);
       localStorage.removeItem(NAME_KEY);
