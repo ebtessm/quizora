@@ -45,9 +45,176 @@
     return best;
   }
 
+  /* ------------------------------- أنواع الأسئلة ------------------------------- */
+  var QTYPE_NAMES = {
+    single: 'اختيار من متعدد',
+    tf: 'صح أم خطأ',
+    fill: 'أكمل الفراغ',
+    order: 'رتب الخطوات',
+    multi: 'اختيار متعدد الإجابات',
+    drag: 'السحب والإفلات'
+  };
+  var QTYPE_ORDER = ['single', 'tf', 'fill', 'multi', 'order', 'drag'];
+
+  function qType(q) {
+    var t = q && q.type ? String(q.type) : 'single';
+    return QTYPE_NAMES[t] ? t : 'single';
+  }
+
+  /* توحيد النص قبل مقارنة إجابة «أكمل الفراغ»: التشكيل والتطويل والهمزات
+     والتاء المربوطة والياء والألف المقصورة وحالة الحروف والمسافات الزائدة.
+     نفس القواعد مطبقة في قاعدة البيانات داخل الدالة dbo.qz_NormAnswer. */
+  function normText(v) {
+    var s = String(v === null || v === undefined ? '' : v);
+    s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+    s = s.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627');
+    s = s.replace(/\u0649/g, '\u064A');
+    s = s.replace(/\u0626/g, '\u064A');
+    s = s.replace(/\u0624/g, '\u0648');
+    s = s.replace(/\u0629/g, '\u0647');
+    s = s.replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); });
+    s = s.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    return s.toLowerCase();
+  }
+
+  /* أكثر من صيغة مقبولة للإجابة النصية تفصل بينها علامة | */
+  function fillAccepted(q) {
+    return String(q && q.answer === null || q && q.answer === undefined ? '' : (q && q.answer))
+      .split('|').map(normText).filter(function (x) { return x !== ''; });
+  }
+
+  function isBlank(v) {
+    if (v === null || v === undefined) return true;
+    if (typeof v === 'string' && v.replace(/\s+/g, '') === '') return true;
+    if (Array.isArray(v) && v.length === 0) return true;
+    return false;
+  }
+
+  function isAnswered(q, v) {
+    var t = qType(q);
+    if (t === 'fill') return !isBlank(v);
+    if (t === 'multi') return Array.isArray(v) && v.length > 0;
+    if (t === 'order') return Array.isArray(v) && v.length === (q.options || []).length;
+    if (t === 'drag') return Array.isArray(v) && v.length === (q.items || []).length;
+    return v !== null && v !== undefined;
+  }
+
+  function sameSet(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return false;
+    if (a.length !== b.length) return false;
+    var x = a.map(Number).sort(function (m, n) { return m - n; });
+    var y = b.map(Number).sort(function (m, n) { return m - n; });
+    for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+    return true;
+  }
+
+  function sameSeq(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return false;
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (Number(a[i]) !== Number(b[i])) return false;
+    return true;
+  }
+
+  /* هل إجابة المتدرب صحيحة؟ q.answer شكلها: رقم (single/tf)، نص (fill)،
+     مصفوفة أرقام (multi/order)، ومصفوفة مجموعات بمحاذاة q.items (drag). */
+  function isCorrect(q, v) {
+    var t = qType(q);
+    if (t === 'fill') {
+      var given = normText(v);
+      if (given === '') return false;
+      var ok = String(q.answer === null || q.answer === undefined ? '' : q.answer)
+        .split('|').map(normText);
+      for (var i = 0; i < ok.length; i++) if (ok[i] !== '' && ok[i] === given) return true;
+      return false;
+    }
+    if (t === 'multi') return sameSet(v, q.answer);
+    if (t === 'order') return sameSeq(v, q.answer);
+    if (t === 'drag') return dragResult(q, v).ok;
+    if (isBlank(v)) return false;
+    return Number(v) === Number(q.answer);
+  }
+
+  /* نتيجة السحب: عدد العناصر التي وصلت إلى مجموعتها */
+  function dragResult(q, v) {
+    var items = q.items || [];
+    var placed = Array.isArray(v) ? v : [];
+    var right = 0, total = items.length;
+    items.forEach(function (it, i) {
+      if (placed[i] !== null && placed[i] !== undefined && Number(placed[i]) === Number(it.g)) right++;
+    });
+    return { right: right, total: total, ok: total > 0 && right === total };
+  }
+
+  /* ترتيب الخطوات: ما اختاره المتدرب، أو الترتيب المعروض كما هو */
+  function orderSeq(q, v) {
+    var n = (q.options || []).length;
+    if (Array.isArray(v) && v.length === n) return v.slice();
+    var base = [];
+    for (var i = 0; i < n; i++) base.push(i);
+    return base;
+  }
+
+  function correctSet(q) {
+    var t = qType(q);
+    if (t === 'multi' || t === 'order') return (Array.isArray(q.answer) ? q.answer : []).map(Number);
+    return [Number(q.answer)];
+  }
+
+  function letters() { return ['أ', 'ب', 'ج', 'د', 'ه', 'و', 'ز', 'ح']; }
+
+  /* نص مقروء لإجابة (إجابة المتدرب أو الإجابة الصحيحة) بأي نوع */
+  function answerText(q, v) {
+    var t = qType(q);
+    var L = letters();
+    if (isBlank(v) && t !== 'drag') return 'لم يجب';
+    if (t === 'fill') return String(v);
+    if (t === 'multi') {
+      return (Array.isArray(v) ? v : []).map(function (k) { return q.options[k]; }).filter(Boolean).join(' · ');
+    }
+    if (t === 'order') {
+      return (Array.isArray(v) ? v : []).map(function (k, i) { return (i + 1) + ') ' + q.options[k]; }).join('   ');
+    }
+    if (t === 'drag') {
+      var placed = Array.isArray(v) ? v : [];
+      var out = (q.items || []).map(function (it, i) {
+        var g = placed[i];
+        var name = (g === null || g === undefined) ? 'بدون مجموعة' : (q.groups[g] || 'بدون مجموعة');
+        return it.t + ' ← ' + name;
+      });
+      return out.length ? out.join(' · ') : 'لم يجب';
+    }
+    if (v === null || v === undefined) return 'لم يجب';
+    return (L[v] || (Number(v) + 1)) + ' — ' + q.options[v];
+  }
+
+  function correctText(q) {
+    var t = qType(q);
+    if (t === 'drag') {
+      return (q.items || []).map(function (it) { return it.t + ' ← ' + (q.groups[it.g] || ''); }).join(' · ');
+    }
+    return answerText(q, q.answer);
+  }
+
+  /* الأنواع التي تحتاج تأكيدا قبل كشف الإجابة */
+  function needsConfirm(q) {
+    var t = qType(q);
+    return t === 'multi' || t === 'fill' || t === 'order' || t === 'drag';
+  }
+
+  /* شكل الإجابة المرسل إلى الخادم — نفس شكل النسخة القديمة:
+     single/tf: {chosen: رقم} · fill: {text: نص} · multi/order/drag: {chosen: [أرقام]} */
+  function answerPayload(q, v) {
+    var t = qType(q);
+    if (t === 'fill') return { question_id: q.id, text: typeof v === 'string' ? v : '' };
+    if (t === 'multi' || t === 'order' || t === 'drag') {
+      return { question_id: q.id, chosen: Array.isArray(v) ? v : [] };
+    }
+    return { question_id: q.id, chosen: (v === null || v === undefined) ? null : Number(v) };
+  }
+
   function scoreQuiz(quiz, answers) {
     var correct = 0;
-    quiz.forEach(function (q, i) { if (answers[i] === q.answer) correct++; });
+    (quiz || []).forEach(function (q, i) { if (isCorrect(q, answers[i])) correct++; });
     return correct;
   }
 
@@ -93,7 +260,21 @@
     bestScore: bestScore,
     scoreQuiz: scoreQuiz,
     computeProgress: computeProgress,
-    fmtClock: fmtClock
+    fmtClock: fmtClock,
+    QTYPE_NAMES: QTYPE_NAMES,
+    QTYPE_ORDER: QTYPE_ORDER,
+    qType: qType,
+    normText: normText,
+    fillAccepted: fillAccepted,
+    isAnswered: isAnswered,
+    isCorrect: isCorrect,
+    dragResult: dragResult,
+    orderSeq: orderSeq,
+    correctSet: correctSet,
+    answerText: answerText,
+    correctText: correctText,
+    needsConfirm: needsConfirm,
+    answerPayload: answerPayload
   };
 
   root.QUIZORA_LOGIC = api;
