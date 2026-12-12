@@ -44,9 +44,9 @@
       if (n.nodeType !== 1) return;
       var tag = n.tagName.toLowerCase();
       var cls = (n.className || '') + '';
-      if (/nav|tab|menu|brand|links/i.test(cls)) { n.style.display = 'none'; return; }
-      if (tag === 'h1' || (n.querySelector && n.querySelector('.brand'))) { n.style.display = 'none'; return; }
-      if (n.querySelectorAll && n.querySelectorAll('a').length > 1) { n.style.display = 'none'; return; }
+      if (/nav|tab|menu|brand|links/i.test(cls)) { n.style.display = 'none'; mid.appendChild(n); return; }
+      if (tag === 'h1' || (n.querySelector && n.querySelector('.brand'))) { n.style.display = 'none'; mid.appendChild(n); return; }
+      if (n.querySelectorAll && n.querySelectorAll('a').length > 1) { n.style.display = 'none'; mid.appendChild(n); return; }
       if (tag === 'a') { n.style.display = 'none'; mid.appendChild(n); return; }
       mid.appendChild(n);
     });
