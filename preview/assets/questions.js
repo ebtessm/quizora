@@ -104,6 +104,42 @@
       });
   }
 
+  /* الإجابة كما يقرأها المدرب: نص الخيار لا رقمه. */
+  function answerLabel(q, plain) {
+    var opts = Array.isArray(q.choices_json) ? q.choices_json : [];
+    var idx = q.answer_index;
+    if (q.qtype === 'single') {
+      return (idx === null || idx === undefined) ? '' : String(opts[idx] !== undefined ? opts[idx] : idx);
+    }
+    if (q.qtype === 'tf') {
+      if (idx === null || idx === undefined) return '';
+      if (opts[idx] !== undefined) return String(opts[idx]);
+      return Number(idx) === 0 ? 'صح' : 'خطأ';
+    }
+    if (q.qtype === 'fill') return typeof q.answer_json === 'string' ? q.answer_json : '';
+    if (q.qtype === 'multi') {
+      var arr = Array.isArray(q.answer_json) ? q.answer_json : [];
+      return arr.map(function (i) { return opts[i] !== undefined ? String(opts[i]) : String(i); }).join(' · ');
+    }
+    if (q.qtype === 'order') {
+      var ord = Array.isArray(q.answer_json) ? q.answer_json : [];
+      return ord.map(function (i, k) {
+        var t = opts[i] !== undefined ? String(opts[i]) : String(i);
+        return plain ? t : ((k + 1) + ') ' + t);
+      }).join(plain ? ' · ' : ' ');
+    }
+    if (q.qtype === 'drag') {
+      var d = q.answer_json || {};
+      var groups = Array.isArray(d.groups) ? d.groups : [];
+      var items = Array.isArray(d.items) ? d.items : [];
+      return items.map(function (it) {
+        var g = groups[it.group !== undefined ? it.group : it.g];
+        return String(it.text || it.label || '') + ' → ' + String(g && (g.name || g.title) ? (g.name || g.title) : '');
+      }).join(' · ');
+    }
+    return answerText(q);
+  }
+
   function answerText(q) {
     if (q.qtype === 'fill') return typeof q.answer_json === 'string' ? q.answer_json : '';
     if (q.qtype === 'single' || q.qtype === 'tf') return q.answer_index === null || q.answer_index === undefined ? '' : String(q.answer_index);
@@ -122,7 +158,7 @@
         '<td data-l="النوع">' + esc(TYPES[q.qtype] || q.qtype) + '</td>' +
         '<td data-l="نص السؤال">' + esc(q.body) + '</td>' +
         '<td data-l="الخيارات">' + esc(ch) + '</td>' +
-        '<td data-l="الإجابة">' + esc(answerText(q)) + '</td>' +
+        '<td data-l="الإجابة">' + esc(answerLabel(q)) + '</td>' +
         '<td data-l="الصفحة">' + esc(q.page_label || '') + '</td></tr>';
     });
     html += '</tbody></table>';
@@ -142,7 +178,7 @@
     questions.forEach(function (q) {
       lines.push([q.position, TYPES[q.qtype] || q.qtype, q.body,
         Array.isArray(q.choices_json) ? q.choices_json.join('|') : '',
-        answerText(q), q.page_label || '', q.note || ''].map(csvCell).join(','));
+        answerLabel(q, true), q.page_label || '', q.note || ''].map(csvCell).join(','));
     });
     var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var url = URL.createObjectURL(blob);
@@ -181,6 +217,21 @@
     return '';
   }
 
+  /* يقبل رقم الخيار أو نصه، حتى يعمل الشيت المنزّل بعد تعديله. */
+  function toIndex(tok, choices, type) {
+    var t = String(tok).trim();
+    if (t === '') return null;
+    if (!isNaN(Number(t))) return Number(t);
+    if (type === 'tf') {
+      if (t === 'صح' || t === 'صحيح') return 0;
+      if (t === 'خطأ' || t === 'خطا') return 1;
+    }
+    for (var i = 0; i < choices.length; i++) {
+      if (String(choices[i]).trim() === t) return i;
+    }
+    return null;
+  }
+
   function buildRow(r) {
     var pos = Number(r[0]) || 0;
     var type = typeKey(r[1]);
@@ -193,15 +244,15 @@
     if (!type) err = 'نوع غير معروف';
     else if (!body) err = 'نص السؤال مطلوب';
     else if (type === 'fill' && !ans) err = 'الإجابة مطلوبة';
-    else if ((type === 'single' || type === 'tf') && (ans === '' || isNaN(Number(ans)))) err = 'الإجابة رقم الخيار';
+    else if ((type === 'single' || type === 'tf') && toIndex(ans, choices, type) === null) err = 'الإجابة لا تطابق أي خيار';
     else if (type === 'multi' || type === 'order') {
       if (!ans) err = 'الإجابة مطلوبة';
-      else if (ans.split('|').some(function (x) { return x.trim() === '' || isNaN(Number(x)); })) err = 'الإجابة أرقام مفصولة بـ |';
+      else if (ans.split(/[|·]/).some(function (x) { return toIndex(x, choices, type) === null; })) err = 'الإجابة لا تطابق أي خيار';
     }
     var row = { position: pos, qtype: type, body: body, page_label: page, note: note, _err: err };
     if (type === 'fill') row.answer_json = ans;
-    else if (type === 'single' || type === 'tf') row.answer_index = Number(ans);
-    else if (type === 'multi' || type === 'order') row.answer_json = ans.split('|').map(function (x) { return Number(x); });
+    else if (type === 'single' || type === 'tf') row.answer_index = toIndex(ans, choices, type);
+    else if (type === 'multi' || type === 'order') row.answer_json = ans.split(/[|·]/).map(function (x) { return toIndex(x, choices, type); });
     else if (type === 'drag') {
       try { row.answer_json = JSON.parse(ans || 'null'); } catch (e) { row._err = 'إجابة السحب غير صالحة'; }
     }
