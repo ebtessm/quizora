@@ -111,7 +111,7 @@
   var sessionMap = {};
   var subjectMap = {};
   var rows = [];
-  var filter = { group: '', session: '', from: '', to: '' };
+  var filter = { group: '', session: '', from: '', to: '', basis: 'submitted' };
   var sort = { key: 'submitted_at', dir: 'desc' };
   var user = null;
 
@@ -135,16 +135,20 @@
     (cat.subjects || []).forEach(function (s) { subjectMap[s.id] = s; });
   }
 
-  /* تاريخ الصف: تاريخ الجلسة إن وُجد، وإلا تاريخ التسليم. */
-  function rowDate(r) {
+  /* تاريخ الجلسة، وتاريخ الصف حسب الأساس المختار: التسليم (الافتراضي) أو الجلسة. */
+  function sessionDateOf(r) {
     var s = sessionMap[String(r.session_id)] || {};
-    var d = String(s.session_date || '').slice(0, 10);
-    if (!d) d = String(r.submitted_at || '').slice(0, 10);
-    return d;
+    return String(s.session_date || '').slice(0, 10);
   }
+  function rowDate(r) {
+    var sd = sessionDateOf(r);
+    var sub = String(r.submitted_at || '').slice(0, 10);
+    return filter.basis === 'session' ? (sd || sub) : (sub || sd);
+  }
+  function basisLabel() { return filter.basis === 'session' ? 'حسب الجلسة' : 'حسب التسليم'; }
   function rangeLabel() {
     if (!filter.from && !filter.to) return '';
-    return ' · من ' + (filter.from || 'البداية') + ' إلى ' + (filter.to || 'الآن');
+    return ' · ' + basisLabel() + ' · من ' + (filter.from || 'البداية') + ' إلى ' + (filter.to || 'الآن');
   }
 
   function filtered() {
@@ -258,6 +262,11 @@
       var el = $(id);
       if (el) el.addEventListener('change', function () { setRange(filter.from, this.value); });
     });
+    var fb = $('fBasis');
+    if (fb) {
+      fb.value = filter.basis;
+      fb.addEventListener('change', function () { filter.basis = this.value; renderAll(); });
+    }
     ['fClear', 'ctrlClear'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('click', function () { setRange('', ''); });
@@ -283,6 +292,7 @@
         '<label>الجلسة<select id="fSession"><option value="">كل الجلسات</option></select></label>' +
         '<label>من تاريخ<input type="date" id="fFrom"></label>' +
         '<label>إلى تاريخ<input type="date" id="fTo"></label>' +
+        '<label>الأساس<select id="fBasis"><option value="submitted">حسب تاريخ التسليم</option><option value="session">حسب تاريخ الجلسة</option></select></label>' +
         '<button class="btn btn-quiet" id="fClear">إلغاء الفلتر</button>' +
         '<span class="dash-hint" id="dashCount"></span>' +
       '</div>' +
@@ -496,7 +506,7 @@
     if (!list.length) { box.innerHTML = '<p class="dash-empty">لا توجد محاولات مسجلة بعد.</p>'; return; }
     var html = '<table class="dash-table"><thead><tr>' +
       th('name', 'المتدرب') + th('day', 'الجلسة') + th('score', 'الدرجة') + th('pct', 'النسبة') +
-      th('duration_seconds', 'الزمن') + th('submitted_at', 'وقت التسليم') + '<th></th>' +
+      th('duration_seconds', 'الزمن') + th('submitted_at', 'وقت التسليم') + '<th>تاريخ الجلسة</th>' + '<th></th>' +
       '</tr></thead><tbody>';
     list.slice(0, 500).forEach(function (r) {
       var s = sessionMap[String(r.session_id)] || {};
@@ -508,6 +518,7 @@
         '<td data-l="النسبة"><b>' + fmtPct(pct(r.score, r.total)) + '</b></td>' +
         '<td data-l="الزمن">' + fmtClock(r.duration_seconds) + '</td>' +
         '<td data-l="وقت التسليم">' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
+        '<td data-l="تاريخ الجلسة">' + (sessionDateOf(r) || '—') + '</td>' +
         '<td data-l=""><button class="linklike del" data-id="' + esc(r.id) + '">حذف</button></td>' +
         '</tr>';
     });
