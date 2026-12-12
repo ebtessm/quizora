@@ -43,7 +43,9 @@
     });
   }
   el('loginBtn').onclick = function () {
-    api('login', { password: el('pwd').value, email: el('email') ? el('email').value.trim() : '' }).then(function (r) {
+    var email = el('email').value.trim(), password = el('pwd').value;
+    if (!email || !password) { el('loginErr').textContent = 'البريد أو اسم المستخدم وكلمة المرور مطلوبان.'; return; }
+    api('login', { password: password, email: email }).then(function (r) {
       if (r && r.email) { el('loginErr').textContent = ''; gate(); }
       else { el('loginErr').textContent = 'البريد أو كلمة المرور غير صحيحة.'; }
     });
@@ -314,7 +316,9 @@
   el('genBtn').onclick = function () {
     if (!state.current) return;
     el('codesErr').textContent = '';
-    api('codes_generate', { session: state.current.id, count: el('codeCount').value, by: 'instructor' })
+    var count = Number(el('codeCount').value);
+    if (!Number.isInteger(count) || count < 1 || count > 60) { el('codesErr').textContent = 'عدد الأكواد يجب أن يكون عددًا صحيحًا من 1 إلى 60.'; return; }
+    api('codes_generate', { session: state.current.id, count: count, by: 'instructor' })
       .then(function (r) {
         if (Array.isArray(r)) loadCodes(state.current.id);
         else el('codesErr').textContent = (r && r.error) || 'تعذر التوليد';
@@ -486,13 +490,23 @@
     });
   }
 
+  el('lvScope').onchange = function () {
+    var isGroup = this.value === 'group';
+    el('lvName').disabled = isGroup;
+    if (isGroup) el('lvName').value = '';
+    el('lvErr').textContent = '';
+  };
+
   if (el('lvAdd')) el('lvAdd').onclick = function () {
     var err = el('lvErr');
     err.textContent = '';
-    if (!el('lvFrom').value || !el('lvTo').value) { err.textContent = 'حدد من وإلى.'; return; }
+    var scope = el('lvScope').value, name = el('lvName').value.trim();
+    if (scope === 'individual' && !name) { err.textContent = 'اسم المتدرب مطلوب للإجازة الفردية.'; return; }
+    if (!el('lvFrom').value || !el('lvTo').value) { err.textContent = 'تاريخ البداية وتاريخ النهاية مطلوبان.'; return; }
+    if (el('lvFrom').value > el('lvTo').value) { err.textContent = 'تاريخ النهاية يجب ألا يسبق تاريخ البداية.'; return; }
     api('leave_save', {
       group: state.group,
-      name: el('lvName').value.trim(),
+      name: scope === 'group' ? '' : name,
       from_date: el('lvFrom').value,
       to_date: el('lvTo').value,
       kind: el('lvKind').value.trim(),

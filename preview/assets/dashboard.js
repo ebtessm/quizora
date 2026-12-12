@@ -194,6 +194,7 @@
     btn.addEventListener('click', function () {
       var email = ($('loginEmail') || {}).value || '';
       var pass = ($('loginPass') || {}).value || '';
+      if (!email.trim() || !pass) { renderLogin('البريد أو اسم المستخدم وكلمة المرور مطلوبان.'); return; }
       btn.disabled = true;
       btn.textContent = 'جار الدخول…';
       api.signIn(email, pass).then(function (u) {

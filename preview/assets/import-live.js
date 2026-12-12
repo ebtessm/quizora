@@ -133,7 +133,7 @@
     var card = $('#previewCard');
     if (res.missing && res.missing.length) {
       card.hidden = true;
-      say('ناقص أعمدة: ' + res.missing.join('، '), 'err');
+      say('الأعمدة المطلوبة غير الموجودة: ' + res.missing.join('، '), 'err');
       return;
     }
     if (!res.items.length) {
@@ -149,8 +149,8 @@
       '<span>أخطاء: <b>' + c.error + '</b></span>';
 
     var head = '<thead><tr><th>#</th><th>الحالة</th><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>المدة</th></tr></thead>';
-    var body = res.items.map(function (it, i) {
-      return '<tr><td>' + (i + 1) + '</td>' +
+    var body = res.items.map(function (it) {
+      return '<tr><td>' + it.line + '</td>' +
         '<td>' + statusCell(it) + '</td>' +
         '<td>' + esc(it.day) + '</td>' +
         '<td dir="ltr">' + esc(it.date || '') + '</td>' +
@@ -512,7 +512,7 @@
       var mail = ($('#loginEmail').value || '').trim();
       var pass = $('#loginPass').value || '';
       var m = $('#loginMsg');
-      if (!mail || !pass) { m.hidden = false; m.className = 'imp-msg err'; m.textContent = 'اكتبي البريد وكلمة المرور.'; return; }
+      if (!mail || !pass) { m.hidden = false; m.className = 'imp-msg err'; m.textContent = 'البريد أو اسم المستخدم وكلمة المرور مطلوبان.'; return; }
       m.hidden = false; m.className = 'imp-msg'; m.textContent = 'جارٍ الدخول…';
       signIn(mail, pass).then(function () {
         m.hidden = true;

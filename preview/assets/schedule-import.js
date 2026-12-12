@@ -193,6 +193,12 @@
     return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
   }
 
+  function strictISO(y, m, d) {
+    var date = new Date(Date.UTC(+y, +m - 1, +d));
+    if (date.getUTCFullYear() !== +y || date.getUTCMonth() + 1 !== +m || date.getUTCDate() !== +d) return null;
+    return y + '-' + pad2(+m) + '-' + pad2(+d);
+  }
+
   function toISO(v) {
     if (v === null || v === undefined) return null;
     var s = String(v).trim();
@@ -203,11 +209,11 @@
       return null;
     }
     var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
-    if (m) return m[1] + '-' + pad2(+m[2]) + '-' + pad2(+m[3]);
+    if (m) return strictISO(m[1], m[2], m[3]);
     m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(s);
-    if (m) return m[3] + '-' + pad2(+m[2]) + '-' + pad2(+m[1]);
+    if (m) return strictISO(m[3], m[2], m[1]);
     m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2})$/.exec(s);
-    if (m) return '20' + m[3] + '-' + pad2(+m[2]) + '-' + pad2(+m[1]);
+    if (m) return strictISO('20' + m[3], m[2], m[1]);
     var d = new Date(s);
     if (!isNaN(d.getTime())) return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
     return null;
@@ -225,6 +231,7 @@
     if (!s) return null;
     var range = /(\d{1,2}):(\d{2})\s*(?:-|–|—|to|الى|إلى)\s*(\d{1,2}):(\d{2})/.exec(s);
     if (range) {
+      if (+range[1] > 23 || +range[3] > 23 || +range[2] > 59 || +range[4] > 59) return null;
       var a = (+range[1]) * 60 + (+range[2]);
       var b = (+range[3]) * 60 + (+range[4]);
       var start = pad2(+range[1]) + ':' + pad2(+range[2]);
@@ -233,6 +240,7 @@
     }
     var hhmm = /^(\d{1,2}):(\d{2})$/.exec(s);
     if (hhmm) {
+      if (+hhmm[2] > 59) return null;
       var mins = (+hhmm[1]) * 60 + (+hhmm[2]);
       if (mins > 0 && mins <= 600) return { minutes: mins, start: null, end: null };
       return null;
@@ -306,7 +314,8 @@
       if (item.status !== 'error') {
         if (!item.instructor) { item.status = 'error'; item.reason = 'المدرب فارغ'; }
         else if (!item.duration || !item.duration.minutes) { item.status = 'error'; item.reason = 'المدة غير صالحة'; }
-        else if (item.day && key(item.day) !== key(weekdayOf(item.date))) {
+        else if (!item.day) { item.status = 'error'; item.reason = 'اليوم مطلوب'; }
+        else if (key(item.day) !== key(weekdayOf(item.date))) {
           item.status = 'error';
           item.reason = 'اليوم لا يطابق التاريخ (' + weekdayOf(item.date) + ')';
         }

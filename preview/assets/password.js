@@ -79,6 +79,7 @@
     card.querySelector('#qzPwBtn').addEventListener('click', function () {
       var a = card.querySelector('#qzPw1').value || '';
       var b = card.querySelector('#qzPw2').value || '';
+      if (!a.trim() || !b.trim()) { say('كلمة المرور الجديدة وتأكيدها مطلوبان.', '#b91c1c'); return; }
       if (a.length < 6) { say('كلمة المرور يجب ألا تقل عن ستة أحرف.', '#b91c1c'); return; }
       if (a !== b) { say('كلمتا المرور غير متطابقتين.', '#b91c1c'); return; }
       say('جارٍ الحفظ…', '#475569');

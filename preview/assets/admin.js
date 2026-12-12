@@ -69,6 +69,7 @@
   function login() {
     var em = $('#lgEmail'), pw = $('#lgPass'), msg = $('#lgMsg');
     if (!em || !pw) return;
+    if (!em.value.trim() || !pw.value) { say(msg, 'البريد أو اسم المستخدم وكلمة المرور مطلوبان.', false); return; }
     say(msg, 'جارٍ الدخول…', true);
     fetch(BASE + '/auth/v1/token?grant_type=password', {
       method: 'POST',
@@ -225,8 +226,8 @@
     var em = document.getElementById('nuEmail'), nm = document.getElementById('nuName'), rl = document.getElementById('nuRole');
     var msg = document.getElementById('nuMsg'), out = document.getElementById('nuOut');
     var mail_ = String(em.value || '').trim();
-    if (!mail_) { say(msg, 'اكتب البريد أولًا.', false); return; }
-    if (mail_.indexOf('@') === -1) mail_ = mail_ + '@quizora.app';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail_)) { say(msg, 'يجب إدخال بريد إلكتروني صالح.', false); return; }
+    if (['trainer', 'supervisor', 'data_entry', 'viewer', 'admin'].indexOf(rl.value) < 0) { say(msg, 'يجب اختيار دور الحساب.', false); return; }
     var pw = tempPw();
     say(msg, 'جارٍ الإنشاء…', true);
     rpc('qz_admin_create_user', { p_email: mail_, p_full_name: (nm.value || '').trim() || mail_, p_role: rl.value, p_password: pw })
@@ -240,7 +241,7 @@
         em.value = ''; nm.value = '';
         loadAccounts();
       })
-      .catch(function (e) { say(msg, 'تعذر الإنشاء: ' + String(e.message || e).slice(0, 90), false); });
+      .catch(function (e) { say(msg, /البريد مستخدم|23505/.test(String(e.message)) ? 'البريد مستخدم بالفعل.' : 'تعذّر إنشاء الحساب.', false); });
   }
 
   function setRole(email, role) {

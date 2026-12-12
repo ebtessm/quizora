@@ -133,12 +133,15 @@
     },
 
     codes_generate: function (p) {
-      var n = Math.max(1, Math.min(60, Number(p.count) || 1));
+      var n = Number(p.count);
+      if (!Number.isInteger(n) || n < 1 || n > 60) return Promise.resolve({ error: 'عدد الأكواد يجب أن يكون عددًا صحيحًا من 1 إلى 60.' });
       var sid = Number(p.session);
       return rest('sessions?select=group_id&id=eq.' + q(sid)).then(function (rows) {
         var gid = (rows && rows[0] && rows[0].group_id) || '';
-        var list = [];
-        for (var i = 0; i < n; i++) list.push({ code: genCode(), kind: 'session', session_id: sid, group_id: gid, active: true });
+        if (!gid) return { error: 'الجلسة غير موجودة.' };
+        var list = [], codes = new Set();
+        while (codes.size < n) codes.add(genCode());
+        codes.forEach(function (code) { list.push({ code: code, kind: 'session', session_id: sid, group_id: gid, active: true }); });
         return rest('session_codes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Prefer': 'return=representation' },

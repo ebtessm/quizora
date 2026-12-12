@@ -48,9 +48,10 @@
     <section class="ad-card">
       <h2>الحسابات والصلاحيات</h2>
       <div class="ad-row">
-        <input id="nuEmail" placeholder="البريد" dir="ltr">
+        <input id="nuEmail" type="email" placeholder="البريد" dir="ltr">
         <input id="nuName" placeholder="الاسم">
-        <select id="nuRole">
+        <select id="nuRole" aria-label="الدور">
+          <option value="">اختيار الدور</option>
           <option value="trainer">مدرب</option>
           <option value="supervisor">مشرف</option>
           <option value="data_entry">مدخل بيانات</option>
@@ -97,6 +98,6 @@
 </div>
 
 <script src="assets/config.js?v=20261208-33"></script>
-<script src="assets/admin.js?v=3"></script>
+<script src="assets/admin.js?v=4"></script>
 </body>
 </html>

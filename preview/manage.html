@@ -95,7 +95,8 @@
   <div class="card" id="leavesCard">
     <h2>إجازات المتدربين</h2>
     <div class="row">
-      <label class="muted">اسم المتدرب (اختياري لإجازة المجموعة) <input id="lvName" type="text"></label>
+      <label class="muted">نطاق الإجازة <select id="lvScope"><option value="individual">إجازة فردية</option><option value="group">إجازة للمجموعة (دون اسم متدرب)</option></select></label>
+      <label class="muted">اسم المتدرب <input id="lvName" type="text"></label>
       <label class="muted">من <input id="lvFrom" type="date"></label>
       <label class="muted">إلى <input id="lvTo" type="date"></label>
       <label class="muted">النوع <input id="lvKind" type="text" placeholder="إجازة / مرضية"></label>
@@ -168,7 +169,7 @@
   <div class="card" id="codesPanel">
     <h2>أكواد المتدربين <span id="codesTitle" class="muted"></span></h2>
     <div class="row">
-      <label>عدد الأكواد <input id="codeCount" type="number" min="1" max="200" value="5" style="width:80px"></label>
+      <label>عدد الأكواد <input id="codeCount" type="number" min="1" max="60" value="5" style="width:80px"></label>
       <button class="primary" id="genBtn">توليد</button>
       <button class="quiet" id="exportBtn" type="button">تصدير CSV للمجموعة</button>
       <button class="quiet" id="exportXlsxBtn" type="button">تصدير Excel للمجموعة</button>
@@ -185,9 +186,9 @@
 <footer>كويزورا · إدارة الجلسات · إعداد: ابتسام دسوقي (Ebtessam Desouky)</footer>
 
 <script src="assets/config.js?v=12.5"></script>
-<script src="assets/manage-supabase.js?v=5"></script>
+<script src="assets/manage-supabase.js?v=6"></script>
 <script src="assets/schedule-import.js?v=20261208-33"></script>
-<script src="assets/manage.js?v=17"></script>
+<script src="assets/manage.js?v=18"></script>
 <script src="assets/role-gate.js?v=1"></script>
 </body>
 </html>

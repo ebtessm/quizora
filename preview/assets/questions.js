@@ -222,7 +222,10 @@
   function toIndex(tok, choices, type) {
     var t = String(tok).trim();
     if (t === '') return null;
-    if (!isNaN(Number(t))) return Number(t);
+    if (/^[+-]?\d+(?:\.\d+)?$/.test(t)) {
+      var n = Number(t);
+      return Number.isInteger(n) && n >= 0 && n < (type === 'tf' ? 2 : choices.length) ? n : null;
+    }
     if (type === 'tf') {
       if (t === 'صح' || t === 'صحيح') return 0;
       if (t === 'خطأ' || t === 'خطا') return 1;
@@ -244,7 +247,9 @@
     var err = '';
     if (!type) err = 'نوع غير معروف';
     else if (!body) err = 'نص السؤال مطلوب';
-    else if (type === 'fill' && !ans) err = 'الإجابة مطلوبة';
+    else if (['single', 'multi', 'order'].indexOf(type) >= 0 && choices.length < 2) err = 'يلزم خياران على الأقل.';
+    else if (type === 'tf' && choices.length && choices.length !== 2) err = 'يلزم خياران لسؤال الصح أو الخطأ.';
+    else if (['fill', 'single', 'tf', 'multi', 'order', 'drag'].indexOf(type) >= 0 && !ans) err = 'الإجابة مطلوبة';
     else if ((type === 'single' || type === 'tf') && toIndex(ans, choices, type) === null) err = 'الإجابة لا تطابق أي خيار';
     else if (type === 'multi' || type === 'order') {
       if (!ans) err = 'الإجابة مطلوبة';
@@ -255,7 +260,10 @@
     else if (type === 'single' || type === 'tf') row.answer_index = toIndex(ans, choices, type);
     else if (type === 'multi' || type === 'order') row.answer_json = ans.split(/[|·]/).map(function (x) { return toIndex(x, choices, type); });
     else if (type === 'drag') {
-      try { row.answer_json = JSON.parse(ans || 'null'); } catch (e) { row._err = 'إجابة السحب غير صالحة'; }
+      if (!row._err) {
+        try { row.answer_json = JSON.parse(ans); if (!row.answer_json || typeof row.answer_json !== 'object') throw new Error(); }
+        catch (e) { row._err = 'إجابة السحب غير صالحة'; }
+      }
     }
     row.choices_json = choices;
     return row;
