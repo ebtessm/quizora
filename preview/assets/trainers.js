@@ -66,6 +66,9 @@
     el('secC').classList.toggle('hidden', which !== 'c');
     el('tabT').classList.toggle('on', which === 't');
     el('tabC').classList.toggle('on', which === 'c');
+    var h1 = document.querySelector('.qz-hdr-mid h1') || document.querySelector('header h1');
+    if (h1) h1.textContent = which === 't' ? 'كويزورا — المدربون' : 'كويزورا — المقررات';
+    document.title = which === 't' ? 'كويزورا — المدربون' : 'كويزورا — المقررات';
   }
   el('tabT').onclick = function () { showTab('t'); };
   el('tabC').onclick = function () { showTab('c'); };
