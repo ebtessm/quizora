@@ -259,10 +259,34 @@
     },
 
     /* ------------------------------ الملفات ------------------------------ */
-    pdf_files: function () { return Promise.resolve([]); }
+    pdf_files: function () {
+      return fetch(BASE + '/storage/v1/object/list/materials', {
+        method: 'POST',
+        headers: headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ prefix: '', limit: 200, offset: 0, sortBy: { column: 'name', order: 'asc' } })
+      }).then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (rows) {
+          return (rows || []).filter(function (x) { return /\.pdf$/i.test(x.name || ''); })
+            .map(function (x) { return { name: x.name, size: (x.metadata && x.metadata.size) || 0 }; });
+        });
+    }
   };
 
+  function upload(sessionId, file) {
+    var name = String(file.name || 'material.pdf').replace(/[^A-Za-z0-9._-]/g, '_');
+    var path = 'session-' + sessionId + '-' + name;
+    return fetch(BASE + '/storage/v1/object/materials/' + encodeURIComponent(path), {
+      method: 'POST',
+      headers: headers({ 'Content-Type': file.type || 'application/pdf', 'x-upsert': 'true' }),
+      body: file
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { return { error: t.slice(0, 160) }; });
+      return { ok: true, file: path, size: file.size, url: BASE + '/storage/v1/object/public/materials/' + path };
+    });
+  }
+
   root.QZ_MANAGE = {
+    upload: upload,
     mode: 'supabase',
     api: function (action, params) {
       var fn = ACTIONS[action];
