@@ -88,9 +88,12 @@
           ' · ' + used.length + ' مواد · ' + course.sessions.length + ' جلسة';
       }
 
-      return loadScript(ASSET_BASE + 'logic.js')
+      /* بصمة وقت على ملفات الواجهة: تمنع إن المتصفح يخلط نسخة قديمة مع نسخة
+         جديدة بعد أي تحديث، لأن الملفات بتتغير مع بعض. */
+      var stamp = '?v=' + Math.floor(Date.now() / 60000);
+      return loadScript(ASSET_BASE + 'logic.js' + stamp)
         .then(function () { return loadScript(ASSET_BASE + 'pdf-search.js?v=11'); })
-        .then(function () { return loadScript(ASSET_BASE + 'app.js'); });
+        .then(function () { return loadScript(ASSET_BASE + 'app.js' + stamp); });
     }).catch(function (e) {
       showError(esc(e && e.message ? e.message : String(e)));
       if (window.console) console.error(e);
