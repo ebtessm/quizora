@@ -45,6 +45,25 @@
     </section>
 
     <section class="ad-card">
+      <h2>الحسابات والصلاحيات</h2>
+      <div class="ad-row">
+        <input id="nuEmail" placeholder="البريد" dir="ltr">
+        <input id="nuName" placeholder="الاسم">
+        <select id="nuRole">
+          <option value="trainer">مدرب</option>
+          <option value="supervisor">مشرف</option>
+          <option value="data_entry">مدخل بيانات</option>
+          <option value="viewer">مشاهد</option>
+          <option value="admin">أدمن</option>
+        </select>
+        <button class="btn-sm" id="nuBtn" type="button">إنشاء حساب</button>
+        <span id="nuMsg" class="muted"></span>
+      </div>
+      <div id="nuOut" style="margin-bottom:10px" hidden></div>
+      <div class="ad-scroll"><table><thead><tr><th>البريد</th><th>الاسم</th><th>الدور</th><th>الحالة</th><th>آخر دخول</th><th>الإجراءات</th></tr></thead><tbody id="accRows"></tbody></table></div>
+    </section>
+
+    <section class="ad-card">
       <h2>سجل التدقيق</h2>
       <div class="ad-row">
         <label>من <input id="auFrom" type="date"></label>
