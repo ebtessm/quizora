@@ -1,0 +1,531 @@
+/* كويزورا — إدارة الجلسات (وضع سيرفر العمل: IIS + SQL Server) */
+(function () {
+  'use strict';
+  var API = 'server/api.asp';
+  var state = { group: 'G1', sessions: [], subjects: [], current: null, codes: [] };
+
+  function el(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function api(action, params) {
+    var body = new URLSearchParams();
+    body.set('a', action); body.set('device', (function () { try { var v = localStorage.getItem('quizora-device-v1'); if (!v) { v = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : '00000000-0000-4000-8000-000000000001'; localStorage.setItem('quizora-device-v1', v); } return v; } catch (e) { return '00000000-0000-4000-8000-000000000001'; } })());
+    Object.keys(params || {}).forEach(function (k) {
+      if (params[k] !== undefined && params[k] !== null && params[k] !== '') body.set(k, params[k]);
+    });
+    return fetch(API, { method: 'POST', body: body, credentials: 'same-origin' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        try { return JSON.parse(t); } catch (e) { return { error: t ? t.slice(0, 200) : 'empty response' }; }
+      })
+      .catch(function (e) { return { error: String(e) }; });
+  }
+
+  /* ---------------- login ---------------- */
+  function gate() {
+    api('whoami').then(function (r) {
+      if (r && r.email) {
+        el('loginCard').style.display = 'none';
+        el('who').textContent = 'مدرب';
+        loadSubjects();
+        loadSessions();
+        loadTrainers();
+        loadLeaves();
+        loadExams();
+      } else {
+        el('loginCard').style.display = '';
+        el('rows').innerHTML = '<tr><td colspan="8" class="muted">دخول المدرب أولا.</td></tr>';
+      }
+    });
+  }
+  el('loginBtn').onclick = function () {
+    api('login', { password: el('pwd').value }).then(function (r) {
+      if (r && r.email) { el('loginErr').textContent = ''; gate(); }
+      else { el('loginErr').textContent = 'البريد أو كلمة المرور غير صحيحة.'; }
+    });
+  };
+
+  /* ---------------- data ---------------- */
+  function loadSubjects() {
+    api('catalogue').then(function (r) {
+      state.subjects = (r && r.subjects) || [];
+      var sel = el('fSubject');
+      sel.innerHTML = state.subjects.map(function (s) {
+        return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>';
+      }).join('');
+    });
+  }
+
+  function loadSessions() {
+    el('rows').innerHTML = '<tr><td colspan="8" class="muted">جار التحميل…</td></tr>';
+    api('manage_sessions', { group: state.group }).then(function (r) {
+      if (!Array.isArray(r)) {
+        el('rows').innerHTML = '<tr><td colspan="8" class="err">' + esc((r && r.error) || 'تعذر التحميل') + '</td></tr>';
+        return;
+      }
+      state.sessions = r;
+      el('groupMeta').textContent = state.group + ' · ' + r.length + ' جلسة';
+      fillSessions();
+      el('rows').innerHTML = r.map(function (s) {
+        var mat = s.material_file
+          ? '<span class="tag">' + esc(s.material_name || s.material_file) + '</span>'
+          : '<span class="muted">' + esc(s.pdf_path || '—') + '</span>';
+        return '<tr>' +
+          '<td>' + esc(s.day_no) + ' · ' + esc(s.weekday || '') + '</td>' +
+          '<td>' + esc(s.session_date) + '<div class="muted">' + esc(s.start_time) + ' – ' + esc(s.end_time) + '</div></td>' +
+          '<td>' + esc(s.subject_name) + '</td>' +
+          '<td>' + esc(s.instructor) + '</td>' +
+          '<td>' + esc(s.pre_test_minutes != null ? s.pre_test_minutes : s.test_minutes) + ' د</td>' +
+          '<td>' + esc(s.post_test_minutes != null ? s.post_test_minutes : s.test_minutes) + ' د</td>' +
+          '<td>' + mat + '</td>' +
+          '<td><div class="row">' +
+            '<button class="quiet" data-edit="' + esc(s.id) + '">تعديل</button>' +
+            '<button class="quiet" data-mat="' + esc(s.id) + '">مادة</button>' +
+            '<button class="quiet" data-codes="' + esc(s.id) + '">أكواد</button>' +
+          '</div></td>' +
+        '</tr>';
+      }).join('');
+      bindRows();
+    });
+  }
+
+  function bindRows() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'), function (b) {
+      b.onclick = function () { openEdit(Number(b.getAttribute('data-edit'))); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mat]'), function (b) {
+      b.onclick = function () { assignMaterial(Number(b.getAttribute('data-mat'))); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-codes]'), function (b) {
+      b.onclick = function () { openCodes(Number(b.getAttribute('data-codes'))); };
+    });
+  }
+
+  function findSession(id) {
+    return state.sessions.filter(function (s) { return Number(s.id) === Number(id); })[0];
+  }
+
+  /* ---------------- edit + audit ---------------- */
+  function openEdit(id) {
+    var s = findSession(id);
+    if (!s) return;
+    state.current = s;
+    el('editTitle').textContent = '— ' + s.day_no + ' · ' + s.session_date;
+    el('fSubject').value = s.subject_id;
+    el('fInstructor').value = s.instructor || '';
+    el('fDate').value = s.session_date || '';
+    el('fPre').value = s.pre_test_minutes != null ? s.pre_test_minutes : (s.test_minutes || 10);
+    el('fPost').value = s.post_test_minutes != null ? s.post_test_minutes : (s.test_minutes || 10);
+    el('fTime').textContent = (s.start_time || '') + ' – ' + (s.end_time || '');
+    el('editErr').textContent = '';
+    el('editPanel').style.display = 'block';
+    loadAudit(id);
+    el('editPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function loadAudit(id) {
+    api('session_audit', { session: id }).then(function (r) {
+      var rows = Array.isArray(r) ? r : [];
+      if (!rows.length) {
+        el('auditRows').innerHTML = '<tr><td colspan="3" class="muted">لا تعديلات بعد.</td></tr>';
+        return;
+      }
+      el('auditRows').innerHTML = rows.map(function (a) {
+        var ch = [];
+        try { ch = JSON.parse(a.changes) || []; } catch (e) { ch = []; }
+        var LBL = { subject: 'المادة', instructor: 'المدرب', instructor_id: 'المدرب', date: 'التاريخ',
+                    minutes: 'مدة الاختبار', pre_minutes: 'مدة اختبار قبل', post_minutes: 'مدة اختبار بعد',
+                    material_name: 'اسم المادة', material_file: 'الملف' };
+        var txt = ch.map(function (c) { return esc(LBL[c.field] || c.field) + ': ' + esc(c.old_value) + ' ← ' + esc(c.new_value); }).join(' · ');
+        return '<tr><td>' + esc(a.changed_at) + '</td><td>' + esc(a.changed_by) + '</td><td>' + txt + '</td></tr>';
+      }).join('');
+    });
+  }
+
+  el('cancelBtn').onclick = function () { el('editPanel').style.display = 'none'; state.current = null; };
+
+  el('saveBtn').onclick = function () {
+    var s = state.current;
+    if (!s) return;
+    el('editErr').textContent = '';
+    api('session_update', {
+      session: s.id,
+      subject: el('fSubject').value,
+      instructor: el('fInstructor').value,
+      date: el('fDate').value,
+      pre_minutes: el('fPre').value,
+      post_minutes: el('fPost').value,
+      by: 'instructor'
+    }).then(function (r) {
+      if (r && r.ok) {
+        el('editPanel').style.display = 'none';
+        state.current = null;
+        loadSessions();
+      } else {
+        el('editErr').textContent = (r && r.error) || 'تعذر الحفظ';
+      }
+    });
+  };
+
+  /* ---------------- material ---------------- */
+  function assignMaterial(id) {
+    var s = findSession(id);
+    if (!s) return;
+    api('pdf_files').then(function (files) {
+      openMaterialModal(id, s, Array.isArray(files) ? files : []);
+    });
+  }
+
+  function openMaterialModal(id, s, list) {
+    var old = el('qzMatModal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var cur = String(s.pdf_path || '').replace(/^pdf\//i, '');
+    var opts = ['<option value="">— اختر ملف —</option>'];
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      opts.push('<option value="' + esc(f) + '"' + (f === cur ? ' selected' : '') + '>' + esc(f) + '</option>');
+    }
+    var wrap = document.createElement('div');
+    wrap.id = 'qzMatModal';
+    wrap.setAttribute('style', 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px');
+    wrap.innerHTML = '<div dir="rtl" style="background:#fff;border-radius:14px;padding:18px;max-width:440px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.28)">' +
+      '<div style="font-weight:700;font-size:16px;margin-bottom:4px">مادة الجلسة</div>' +
+      '<div class="muted" style="margin-bottom:12px">يوم ' + esc(s.day_no) + ' — ' + esc(s.session_date) + '</div>' +
+      '<select id="qzMatSel" style="width:100%;padding:10px;border:1px solid #c9c9c9;border-radius:10px;font-size:15px;font-family:inherit;background:#fff">' + opts.join('') + '</select>' +
+      '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">' +
+        '<button id="qzMatOk" style="flex:1;min-width:130px;padding:10px 14px;border:0;border-radius:10px;background:#1a73e8;color:#fff;font-size:15px;cursor:pointer;font-family:inherit">تعيين المادة</button>' +
+        '<button id="qzMatUp" style="flex:1;min-width:130px;padding:10px 14px;border:1px solid #1a73e8;border-radius:10px;background:#fff;color:#1a73e8;font-size:15px;cursor:pointer;font-family:inherit">رفع ملف جديد</button>' +
+        '<button id="qzMatCancel" style="padding:10px 16px;border:1px solid #c9c9c9;border-radius:10px;background:#fff;font-size:15px;cursor:pointer;font-family:inherit">إلغاء</button>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    function close() { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+    el('qzMatCancel').onclick = close;
+    el('qzMatUp').onclick = function () { close(); uploadPrompt(id); };
+    el('qzMatOk').onclick = function () {
+      var sel = el('qzMatSel');
+      var choice = sel ? sel.value : '';
+      if (!choice) { window.alert('اختر ملف من القائمة الأول.'); return; }
+      api('session_update', {
+        session: id,
+        material_name: choice,
+        material_file: 'pdf/' + choice,
+        by: 'instructor'
+      }).then(function (r) {
+        if (r && r.ok) { close(); loadSessions(); }
+        else window.alert((r && r.error) || 'تعذر الحفظ');
+      });
+    };
+    wrap.onclick = function (e) { if (e.target === wrap) close(); };
+  }
+
+  function uploadPrompt(id) {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/pdf';
+    input.onchange = function () {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      if (!/\.pdf$/i.test(f.name)) { window.alert('الملف ليس PDF.'); return; }
+      if (f.size > 41943040) { window.alert('الحجم أكبر من 40 ميجابايت.'); return; }
+      var safe = f.name.replace(/[^A-Za-z0-9._-]/g, '_');
+      fetch('server/upload.asp?session=' + encodeURIComponent(id), {
+        method: 'POST',
+        body: f,
+        credentials: 'same-origin',
+        headers: { 'X-File-Name': safe }
+      }).then(function (r) { return r.text(); }).then(function (t) {
+        var res;
+        try { res = JSON.parse(t); } catch (e) { res = { error: t.slice(0, 200) }; }
+        if (!res.ok) { window.alert('تعذر الرفع: ' + (res.error || '')); return; }
+        api('session_update', {
+          session: id,
+          material_name: f.name,
+          material_file: res.file,
+          material_size: res.size,
+          by: 'instructor'
+        }).then(function (r2) {
+          if (!(r2 && r2.ok)) window.alert((r2 && r2.error) || 'تعذر حفظ اسم المادة');
+          loadSessions();
+        });
+      });
+    };
+    input.click();
+  }
+
+  /* ---------------- codes ---------------- */
+  function openCodes(id) {
+    var s = findSession(id);
+    if (!s) return;
+    state.current = s;
+    el('codesTitle').textContent = '— ' + s.day_no + ' · ' + s.session_date;
+    el('codesPanel').style.display = 'block';
+    loadCodes(id);
+    el('codesPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function loadCodes(id) {
+    api('codes_list', { session: id }).then(function (r) {
+      state.codes = Array.isArray(r) ? r : [];
+      if (!state.codes.length) {
+        el('codeRows').innerHTML = '<tr><td colspan="7" class="muted">لا أكواد بعد.</td></tr>';
+        return;
+      }
+      el('codeRows').innerHTML = state.codes.map(function (c) {
+        return '<tr data-code="' + esc(c.id) + '">' +
+          '<td><b>' + esc(c.code) + '</b></td>' +
+          '<td><input data-f="full_name" value="' + esc(c.full_name) + '" size="14"></td>' +
+          '<td><input data-f="job_title" value="' + esc(c.job_title || '') + '" size="12"></td>' +
+          '<td><input data-f="department" value="' + esc(c.department || '') + '" size="12"></td>' +
+          '<td>' + (Number(c.is_active) ? '<span class="tag">مفعل</span>' : '<span class="tag off">موقوف</span>') + '</td>' +
+          '<td class="muted">' + esc(c.entered_at || '—') + '</td>' +
+          '<td><div class="row">' +
+            '<button class="quiet" data-save="' + esc(c.id) + '">حفظ</button>' +
+            '<button class="quiet" data-toggle="' + esc(c.id) + '" data-active="' + (Number(c.is_active) ? 0 : 1) + '">' +
+              (Number(c.is_active) ? 'إيقاف' : 'تفعيل') + '</button>' +
+          '</div></td>' +
+        '</tr>';
+      }).join('');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-save]'), function (b) {
+        b.onclick = function () {
+          var tr = b.closest('tr');
+          var id = b.getAttribute('data-save');
+          var get = function (f) { return tr.querySelector('[data-f="' + f + '"]').value; };
+          api('code_update', {
+            code_id: id, full_name: get('full_name'), job_title: get('job_title'), department: get('department')
+          }).then(function (r) { if (!(r && r.ok)) window.alert((r && r.error) || 'تعذر الحفظ'); loadCodes(state.current.id); });
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-toggle]'), function (b) {
+        b.onclick = function () {
+          api('code_update', { code_id: b.getAttribute('data-toggle'), active: b.getAttribute('data-active') })
+            .then(function () { loadCodes(state.current.id); });
+        };
+      });
+    });
+  }
+
+  el('genBtn').onclick = function () {
+    if (!state.current) return;
+    el('codesErr').textContent = '';
+    api('codes_generate', { session: state.current.id, count: el('codeCount').value, by: 'instructor' })
+      .then(function (r) {
+        if (Array.isArray(r)) loadCodes(state.current.id);
+        else el('codesErr').textContent = (r && r.error) || 'تعذر التوليد';
+      });
+  };
+
+  el('exportBtn').onclick = function () {
+    api('codes_export', { group: state.group }).then(function (r) {
+      if (!Array.isArray(r)) { el('codesErr').textContent = (r && r.error) || 'تعذر التصدير'; return; }
+      var head = ['code', 'name', 'job_title', 'department', 'state', 'entered_at', 'day', 'date', 'subject'];
+      var lines = [head.join(',')];
+      r.forEach(function (c) {
+        var row = [c.code, c.full_name, c.job_title || '', c.department || '', c.state, c.entered_at || '', c.day_no, c.session_date, c.subject_id];
+        lines.push(row.map(function (v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; }).join(','));
+      });
+      var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'quizora-codes-' + state.group + '.csv';
+      a.click();
+    });
+  };
+
+
+  /* ---------------- المدربون (قائمة الاقتراح في تعديل الجلسة) ---------------- */
+  function loadTrainers() {
+    api('trainers_list').then(function (r) {
+      var dl = el('trainerNames');
+      if (!dl || !Array.isArray(r)) return;
+      dl.innerHTML = r.filter(function (t) { return Number(t.is_active) !== 0; }).map(function (t) {
+        return '<option value="' + esc(t.full_name || '') + '"></option>';
+      }).join('');
+    });
+  }
+
+  /* ---------------- الحضور والغياب ---------------- */
+  var ATT = { present: 'حاضر', excused: 'غياب بعذر', absent: 'غياب بدون عذر' };
+
+  function fillSessions() {
+    var sel = el('attSession');
+    if (!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = state.sessions.map(function (s) {
+      return '<option value="' + esc(s.id) + '">جلسة ' + esc(s.day_no) + ' · ' + esc(s.session_date) + ' · ' + esc(s.title || '') + '</option>';
+    }).join('');
+    if (cur) sel.value = cur;
+  }
+
+  function paintAttendance(rows, sessionId) {
+    var box = el('attRows');
+    if (!box) return;
+    if (!rows.length) { box.innerHTML = '<tr><td colspan="3" class="muted">مفيش متدربين مسجلين على الجلسة دي.</td></tr>'; return; }
+    box.innerHTML = rows.map(function (r) {
+      var code = r.code || '';
+      var buttons = ['present', 'excused', 'absent'].map(function (k) {
+        return '<button class="att-btn' + (r.status === k ? ' on-' + k : '') + '" data-att="' + esc(sessionId) + '|' + esc(code) + '|' + k + '">' + ATT[k] + '</button>';
+      }).join('');
+      return '<tr><td>' + esc(r.trainee_name || r.full_name || '') + '</td><td>' + esc(code) + '</td><td><div class="att-row">' + buttons + '</div></td></tr>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-att]'), function (b) {
+      b.onclick = function () {
+        var parts = b.getAttribute('data-att').split('|');
+        api('attendance_save', {
+          session: parts[0], code: parts[1], status: parts[2], by: 'instructor'
+        }).then(function (r) {
+          if (r && r.error) { el('attMsg').textContent = r.error; return; }
+          el('attMsg').textContent = 'اتسجل';
+          loadAttendance(parts[0]);
+        });
+      };
+    });
+  }
+
+  function loadAttendance(sessionId) {
+    var box = el('attRows');
+    if (!box) return;
+    box.innerHTML = '<tr><td colspan="3" class="muted">جار التحميل…</td></tr>';
+    api('attendance_list', { group: state.group, session: sessionId }).then(function (r) {
+      if (r && r.error) {
+        box.innerHTML = '<tr><td colspan="3" class="err">تعذر التحميل: ' + esc(r.error) +
+          (r.error === 'unknown action' ? ' — شغّل سكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
+        return;
+      }
+      paintAttendance(Array.isArray(r) ? r : [], sessionId);
+    });
+  }
+
+  if (el('attLoad')) el('attLoad').onclick = function () {
+    var sel = el('attSession');
+    if (!sel || !sel.value) { el('attMsg').textContent = 'اختر جلسة.'; return; }
+    el('attMsg').textContent = '';
+    loadAttendance(sel.value);
+  };
+
+  /* ---------------- الإجازات ---------------- */
+  function loadLeaves() {
+    var box = el('lvRows');
+    if (!box) return;
+    api('leaves_list', { group: state.group }).then(function (r) {
+      if (r && r.error) {
+        box.innerHTML = '<tr><td colspan="6" class="err">تعذر التحميل: ' + esc(r.error) +
+          (r.error === 'unknown action' ? ' — شغّل سكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
+        return;
+      }
+      var rows = Array.isArray(r) ? r : [];
+      if (!rows.length) { box.innerHTML = '<tr><td colspan="6" class="muted">لا إجازات مسجلة.</td></tr>'; return; }
+      box.innerHTML = rows.map(function (v) {
+        return '<tr data-lv="' + esc(v.id) + '">' +
+          '<td>' + (v.trainee_name ? esc(v.trainee_name) : '<span class="muted">المجموعة كلها</span>') + '</td>' +
+          '<td>' + esc(v.from_date) + '</td>' +
+          '<td>' + esc(v.to_date) + '</td>' +
+          '<td>' + esc(v.kind || '—') + '</td>' +
+          '<td class="muted">' + esc(v.note || '') + '</td>' +
+          '<td><button class="quiet" data-lvdel="' + esc(v.id) + '">حذف</button></td>' +
+        '</tr>';
+      }).join('');
+      Array.prototype.forEach.call(box.querySelectorAll('[data-lvdel]'), function (b) {
+        b.onclick = function () {
+          if (!window.confirm('حذف الإجازة دي؟')) return;
+          api('leave_delete', { leave_id: b.getAttribute('data-lvdel') }).then(function () { loadLeaves(); });
+        };
+      });
+    });
+  }
+
+  if (el('lvAdd')) el('lvAdd').onclick = function () {
+    var err = el('lvErr');
+    err.textContent = '';
+    if (!el('lvFrom').value || !el('lvTo').value) { err.textContent = 'حدد من وإلى.'; return; }
+    api('leave_save', {
+      group: state.group,
+      name: el('lvName').value.trim(),
+      from_date: el('lvFrom').value,
+      to_date: el('lvTo').value,
+      kind: el('lvKind').value.trim(),
+      note: el('lvNote').value.trim(),
+      by: 'instructor'
+    }).then(function (r) {
+      if (r && r.error) { err.textContent = r.error; return; }
+      el('lvName').value = ''; el('lvKind').value = ''; el('lvNote').value = '';
+      loadLeaves();
+    });
+  };
+
+  /* ---------------- اختبار قبل التدريب واختبار بعده ---------------- */
+  function examLabel(phase) {
+    return phase === 'pre' ? 'قبل التدريب' : 'بعد التدريب';
+  }
+
+  function loadExams() {
+    var box = el('examRows');
+    if (!box) return;
+    box.innerHTML = '<tr><td colspan="5" class="muted">جار التحميل…</td></tr>';
+    api('exam_sessions', { exam_action: 'list', group: state.group }).then(function (r) {
+      if (r && r.error) {
+        box.innerHTML = '<tr><td colspan="5" class="err">تعذر التحميل: ' + esc(r.error) +
+          (r.error === 'unknown action' ? ' — شغّل سكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
+        return;
+      }
+      paintExams(Array.isArray(r) ? r : []);
+    });
+  }
+
+  function paintExams(rows) {
+    var box = el('examRows');
+    if (!box) return;
+    if (!rows.length) {
+      box.innerHTML = '<tr><td colspan="5" class="muted">لسه ما اتعملش اختبار قبل ولا بعد لهذه المجموعة.</td></tr>';
+      return;
+    }
+    box.innerHTML = rows.map(function (x) {
+      return '<tr>' +
+        '<td><b>' + esc(examLabel(x.phase)) + '</b></td>' +
+        '<td>' + esc(x.session_date || '—') + '</td>' +
+        '<td>' + esc(x.minutes || '—') + ' دقيقة</td>' +
+        '<td>' + esc(x.attempts || 0) + '</td>' +
+        '<td><button class="quiet" data-exam-del="' + esc(x.id) + '">حذف</button></td>' +
+      '</tr>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-exam-del]'), function (b) {
+      b.onclick = function () {
+        if (!window.confirm('حذف الاختبار ده؟ النتائج المسجلة عليه هتفضل في السجل بس مش هتظهر في الإحصائية.')) return;
+        api('exam_sessions', { exam_action: 'delete', exam_id: b.getAttribute('data-exam-del') }).then(function (r) {
+          el('examMsg').textContent = (r && r.ok) ? 'اتحذف.' : ('تعذر الحذف: ' + ((r && r.error) || ''));
+          loadExams();
+        });
+      };
+    });
+  }
+
+  if (el('examCreate')) el('examCreate').onclick = function () {
+    var phase = el('examPhase').value;
+    el('examMsg').textContent = 'جار الإنشاء…';
+    api('exam_sessions', {
+      exam_action: 'create', group: state.group, phase: phase,
+      exam_date: el('examDate').value || '', exam_minutes: el('examMinutes').value || ''
+    }).then(function (r) {
+      if (r && r.error) {
+        el('examMsg').textContent = 'تعذر الإنشاء: ' + r.error;
+        return;
+      }
+      el('examMsg').textContent = r && r.exists ? 'موجود بالفعل.' : 'اتعمل.';
+      loadExams();
+    });
+  };
+
+  /* ---------------- start ---------------- */
+  el('group').onchange = function () {
+    state.group = el('group').value;
+    el('editPanel').style.display = 'none';
+    el('codesPanel').style.display = 'none';
+    loadSessions();
+    loadLeaves();
+    loadExams();
+    el('attRows').innerHTML = '<tr><td colspan="3" class="muted">اختر جلسة.</td></tr>';
+  };
+  gate();
+})();
