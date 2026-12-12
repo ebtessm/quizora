@@ -40,7 +40,7 @@
     opts.headers = headers(opts.headers);
     return fetch(BASE + '/rest/v1/' + path, opts).then(function (r) {
       if (!r.ok) return r.text().then(function (t) { throw new Error('تعذر تنفيذ الطلب: ' + t.slice(0, 120)); });
-      return r.status === 204 ? null : r.json();
+      return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
     });
   }
 
