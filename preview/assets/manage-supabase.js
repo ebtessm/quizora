@@ -33,6 +33,9 @@
     });
   }
   function q(v) { return encodeURIComponent(String(v)); }
+  function rpc(name, body) {
+    return rest('rpc/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  }
   function genCode() {
     var a = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', s = '';
     for (var i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)];
@@ -138,19 +141,13 @@
 
     codes_generate: function (p) {
       var n = Number(p.count);
+      var name = String(p.name || '').trim();
       if (!Number.isInteger(n) || n < 1 || n > 60) return Promise.resolve({ error: 'عدد الأكواد يجب أن يكون عددًا صحيحًا من 1 إلى 60.' });
       var sid = Number(p.session);
-      return rest('sessions?select=group_id&id=eq.' + q(sid)).then(function (rows) {
-        var gid = (rows && rows[0] && rows[0].group_id) || '';
-        if (!gid) return { error: 'الجلسة غير موجودة.' };
-        var list = [], codes = new Set();
-        while (codes.size < n) codes.add(genCode());
-        codes.forEach(function (code) { list.push({ code: code, kind: 'session', session_id: sid, group_id: gid, active: true }); });
-        return rest('session_codes', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
-          body: JSON.stringify(list)
-        });
+      if (!sid) return Promise.resolve({ error: 'الجلسة غير موجودة.' });
+      return rpc('qz_generate_codes', { p_session_id: sid, p_count: n, p_name: name || null }).then(function (rows) {
+        if (Array.isArray(rows)) return rows;
+        return { error: (rows && rows.message) || 'تعذّر توليد الأكواد.' };
       });
     },
 

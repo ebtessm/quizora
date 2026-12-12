@@ -333,7 +333,8 @@
     el('codesErr').textContent = '';
     var count = Number(el('codeCount').value);
     if (!Number.isInteger(count) || count < 1 || count > 60) { el('codesErr').textContent = 'عدد الأكواد يجب أن يكون عددًا صحيحًا من 1 إلى 60.'; return; }
-    api('codes_generate', { session: state.current.id, count: count, by: 'instructor' })
+    var wantName = el('genName') ? String(el('genName').value || '').trim() : '';
+    api('codes_generate', { session: state.current.id, count: count, name: wantName, by: 'instructor' })
       .then(function (r) {
         if (Array.isArray(r)) loadCodes(state.current.id);
         else el('codesErr').textContent = (r && r.error) || 'تعذر التوليد';

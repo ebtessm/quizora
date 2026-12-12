@@ -93,9 +93,10 @@
     var sid = $('#codeSession') ? $('#codeSession').value : '';
     var list = CODES.filter(function (c) { return String(c.session_id) === String(sid); });
     if (!list.length) { box.innerHTML = '<span class="imp-empty">لا توجد أكواد.</span>'; return; }
-    var head = '<thead><tr><th>الكود</th><th>الحالة</th><th></th></tr></thead>';
+    var head = '<thead><tr><th>الكود</th><th>المتدرب</th><th>الحالة</th><th></th></tr></thead>';
     var body = list.map(function (c) {
       return '<tr data-code-row="' + esc(c.id) + '"><td dir="ltr"><span class="code">' + esc(c.code) + '</span></td>' +
+        '<td>' + esc(c.trainee_name || '—') + '</td>' +
         '<td>' + (/^[A-Z0-9]{6}$/.test(c.code) ? stateChip(c.active) : '<span class="st st-error">غير صالح للبوابة (صيغة قديمة)</span>') + '</td>' +
         '<td><button class="btn btn-ghost" type="button" data-code="' + esc(c.id) + '" data-active="' + (c.active ? '1' : '0') + '">' +
         (c.active ? 'إيقاف' : 'تنشيط') + '</button></td></tr>';
@@ -122,8 +123,8 @@
       throw error;
     });
   }
-  function generateCodes(sid,n) {
-    return window.QZ_MANAGE.api('codes_generate',{session:sid,count:n}).then(function(rows) {
+  function generateCodes(sid,n,name) {
+    return window.QZ_MANAGE.api('codes_generate',{session:sid,count:n,name:name||''}).then(function(rows) {
       if (!Array.isArray(rows) || rows.length !== n) throw new Error('تعذّر تأكيد توليد الأكواد.');
       return rows;
     });
@@ -158,12 +159,13 @@
     sel.addEventListener('change', function () { $('#genMsg').hidden = true; refreshCodes().catch(function(){}); });
     $('#genBtn').addEventListener('click', function () {
       var n = Number($('#attCount').value), sid = sel.value, group = GROUP;
+      var wantName = $('#genName') ? String($('#genName').value || '').trim() : '';
       var msg = $('#genMsg'), btn = $('#genBtn'), grp = $('#groupSel'), generated = false;
       msg.hidden = false; msg.className = 'imp-msg err';
       if (!sid || !Number.isInteger(n) || n < 1 || n > 60) { msg.textContent = 'يجب اختيار جلسة وإدخال عدد صحيح من 1 إلى 60.'; return; }
       msg.className = 'imp-msg'; msg.textContent = 'جارٍ توليد الأكواد…';
       btn.disabled = true; sel.disabled = true; if (grp) grp.disabled = true;
-      generateCodes(sid,n).then(function(made) {
+      generateCodes(sid,n,wantName).then(function(made) {
         generated = true;
         return refreshCodes().then(function(shown) {
           var visible = new Set(shown.map(function(c) { return String(c.id); }));

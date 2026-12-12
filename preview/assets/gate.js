@@ -101,6 +101,15 @@
       body: JSON.stringify({ p_code: code })
     }).then(function (r) { return r.json(); });
   }
+  function sbRedeem(code, name) {
+    var c = sbCfg();
+    if (!c.url || !c.key) return Promise.reject(new Error('إعداد قاعدة البيانات غير مكتمل.'));
+    return fetch(c.url + '/rest/v1/rpc/qz_redeem_code', {
+      method: 'POST',
+      headers: { 'apikey': c.key, 'Authorization': 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: code, p_name: name || '' })
+    }).then(function (r) { return r.json(); });
+  }
   function sbLog(code, fromGroup, codeGroup, result) {
     var c = sbCfg();
     if (!c.url || !c.key) return;
@@ -142,10 +151,21 @@
       var CFG0 = window.QUIZORA_CONFIG || {};
       if (String(CFG0.mode || '') === 'supabase') {
         var here = pathGroup();
-        sbCheck(code).then(function (res) {
+        var typed = clean(nm.value);
+        sbRedeem(code, typed).then(function (res) {
+          var reason = res && res.reason;
           if (!res || !res.ok) {
-            sbLog(code, here, null, 'invalid');
-            err.textContent = 'الكود غير صحيح.';
+            if (reason === 'name required') {
+              nm.hidden = false;
+              nm.focus();
+              err.textContent = 'هذا الكود غير مسجّل باسم بعد. أدخل الاسم الكامل ليُثبَّت على الكود.';
+            } else if (reason === 'name mismatch') {
+              err.textContent = 'هذا الكود مستخدم باسم ' + clean(res.trainee_name) + '.';
+            } else if (reason === 'inactive') {
+              err.textContent = 'الكود موقوف. راجع المدرب.';
+            } else {
+              err.textContent = 'الكود غير صحيح.';
+            }
             btn.disabled = false;
             return;
           }
@@ -156,18 +176,11 @@
             btn.disabled = false;
             return;
           }
-          var typed = clean(nm.value);
-          if (typed.length < 2) {
-            nm.hidden = false;
-            nm.focus();
-            err.textContent = 'أدخل الاسم الكامل.';
-            btn.disabled = false;
-            return;
-          }
-          saveCode({ code: code, group_id: got, session_id: res.session_id, full_name: typed, sb: 1 });
-          setName(typed);
+          var holder = clean(res.trainee_name) || typed;
+          saveCode({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder, sb: 1 });
+          setName(holder);
           markUnlocked();
-          publish({ code: code, group_id: got, session_id: res.session_id, full_name: typed });
+          publish({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder });
           location.hash = '';
           location.reload();
         }).catch(function () {
