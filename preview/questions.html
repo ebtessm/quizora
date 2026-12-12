@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كويزورا — شيت الأسئلة</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2313315c'/%3E%3Cpath d='M20 18h18a6 6 0 0 1 6 6v22H26a6 6 0 0 1-6-6z' fill='%23ffffff'/%3E%3Cpath d='M26 26h12M26 33h12M26 40h8' stroke='%2313315c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css?v=12.5">
+<link rel="stylesheet" href="assets/dashboard.css?v=1">
+</head>
+<body>
+<header class="dash-top">
+  <div class="dash-brand">
+    <a href="index.html">كويزورا</a>
+    <span>شيت الأسئلة</span>
+  </div>
+  <nav class="dash-nav">
+    <a href="dashboard.html">لوحة المدرب</a>
+    <a href="manage.html">إدارة الجلسات</a>
+    <a href="trainers.html">إدخال البيانات</a>
+  </nav>
+</header>
+
+<main class="dash-main" id="main">
+  <section class="dash-card" id="loginCard" hidden>
+    <h2>دخول المدرب</h2>
+    <div class="dash-filters">
+      <label>البريد الإلكتروني<input type="email" id="lgEmail" autocomplete="username"></label>
+      <label>كلمة المرور<input type="password" id="lgPass" autocomplete="current-password"></label>
+      <button class="btn btn-primary" id="lgBtn">دخول</button>
+    </div>
+    <div class="dash-hint" id="lgErr"></div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="dash-card">
+      <h2>اختيار الجلسة</h2>
+      <div class="dash-filters">
+        <label>المجموعة<select id="fGroup"></select></label>
+        <label>الجلسة<select id="fSession"></select></label>
+        <button class="btn btn-quiet" id="btnLoad">عرض</button>
+        <button class="btn btn-secondary" id="btnCsv">تنزيل الشيت</button>
+        <button class="btn btn-quiet" id="btnFile">رفع الشيت</button>
+        <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+        <span class="dash-hint" id="countHint"></span>
+      </div>
+    </div>
+
+    <div class="dash-card dash-wide">
+      <h2>معاينة الأسئلة</h2>
+      <div id="tblQuestions" class="table-wrap"></div>
+    </div>
+
+    <div class="dash-card dash-wide" id="uploadCard" hidden>
+      <h2>معاينة الشيت المرفوع</h2>
+      <div class="dash-hint" id="uploadHint"></div>
+      <div id="tblUpload" class="table-wrap"></div>
+      <div class="dash-actions" style="margin-top:10px">
+        <button class="btn btn-primary" id="btnSave">حفظ في قاعدة البيانات</button>
+        <button class="btn btn-quiet" id="btnCancel">إلغاء</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="dash-toast" id="dashToast"></div>
+<footer class="dash-foot">إعداد: ابتسام دسوقي (Ebtessam Desouky)</footer>
+
+<script src="assets/config.js?v=12.5"></script>
+<script src="assets/questions.js?v=1"></script>
+</body>
+</html>
