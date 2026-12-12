@@ -26,7 +26,7 @@
     var mid = document.createElement('div');
     mid.className = 'qz-hdr-mid';
     nodes.forEach(function (n) {
-      if (n.nodeType === 1 && n.classList && n.classList.contains('spacer')) return;
+      if (n.nodeType === 1 && n.classList && (n.classList.contains('spacer') || n.classList.contains('brand'))) return;
       mid.appendChild(n);
     });
 
