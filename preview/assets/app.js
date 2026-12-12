@@ -745,6 +745,23 @@
     }
   }
   /* ---------- الاختبار ---------- */
+  function typeCounts(quiz) {
+    var counts = {}, order = [];
+    quiz.forEach(function (q) {
+      var t = L.qType(q);
+      if (!counts[t]) { counts[t] = 0; order.push(t); }
+      counts[t]++;
+    });
+    order.sort(function (a, b) { return L.QTYPE_ORDER.indexOf(a) - L.QTYPE_ORDER.indexOf(b); });
+    return order.map(function (t) { return { type: t, name: L.QTYPE_NAMES[t], count: counts[t] }; });
+  }
+
+  function typeChips(quiz) {
+    return '<div class="qtype-list">' + typeCounts(quiz).map(function (t) {
+      return '<span class="qtype-tag">' + esc(t.name) + ' <b>' + t.count + '</b></span>';
+    }).join('') + '</div>';
+  }
+
   function testPanel(s, p) {
     if (!s.quiz.length) {
       return '' +
@@ -774,17 +791,17 @@
           '<h2>اختبار اليوم ' + s.n + ' — ' + esc(s.title) + '</h2>' +
           '<p>' + (s.hasBook ? 'الأسئلة من صفحات هذه الجلسة (' + s.pagesLabel + ') — ' : 'أسئلة هذه الجلسة — ') + esc(C.subjects[s.subject].name) + '.</p>' +
           '<div class="rules">' +
-            '<div class="rule"><b>' + s.quiz.length + '</b><span>أسئلة اختيار من متعدد</span></div>' +
+            '<div class="rule"><b>' + s.quiz.length + '</b><span>أسئلة متنوعة الأنواع</span></div>' +
             (settings.timer
               ? '<div class="rule"><b>' + s.testMinutes + ' دقائق</b><span>مؤقت يبدأ مع أول سؤال</span></div>'
               : '<div class="rule"><b>بدون وقت</b><span>أوقف المدرب مؤقت الاختبار</span></div>') +
             '<div class="rule"><b>' + s.quiz.length + '</b><span>درجة، تظهر نتيجتك فورا</span></div>' +
           '</div>' +
+          typeChips(s.quiz) +
           (last ? '<p class="hint" style="justify-content:center;margin-bottom:14px">' + I.check + ' أفضل نتيجة سابقة: ' + last.score + ' من ' + last.total + ' (' + arDate(String(last.at).slice(0, 10)) + ')</p>' : '') +
           '<label class="name-field">الاسم:' +
             '<input type="text" id="traineeName" placeholder="اكتب اسمك" value="' + esc(name) + '"' + (fixed ? ' readonly' : '') + '>' +
           '</label>' +
-          '' +
           '<div class="actions" style="justify-content:center">' +
             '<button class="btn btn-primary" id="startTest">' + I.quiz + ' ابدأ الاختبار</button>' +
             (s.hasFile ? '<button class="btn btn-quiet" id="backMaterial">' + I.book + ' رجوع إلى المادة</button>' : '') +
@@ -793,18 +810,141 @@
       '</div>';
   }
 
+  /* ---------------------------- عرض أنواع الأسئلة ---------------------------- */
+  function optMark(q, k, v, rev) {
+    if (!rev) return '';
+    var right = L.correctSet(q).indexOf(Number(k)) >= 0;
+    var chosen = Array.isArray(v)
+      ? v.map(Number).indexOf(Number(k)) >= 0
+      : (v !== null && v !== undefined && Number(v) === Number(k));
+    if (chosen) return right ? ' correct picked' : ' wrong picked';
+    return right ? ' correct' : '';
+  }
+
+  function optionsHtml(q, v, rev) {
+    var t = L.qType(q);
+    var letters = ['أ', 'ب', 'ج', 'د', 'ه', 'و', 'ز', 'ح'];
+
+    if (t === 'tf') {
+      var labels = (q.options && q.options.length === 2) ? q.options : ['صح', 'خطأ'];
+      return '<div class="options tf-options">' + labels.map(function (o, k) {
+        return '<button type="button" class="option' + (v === k ? ' selected' : '') + optMark(q, k, v, rev) + '" data-opt="' + k + '"' + (rev ? ' disabled' : '') + '>' +
+          '<span class="letter">' + (k === 0 ? '✓' : '✗') + '</span><span>' + esc(o) + '</span></button>';
+      }).join('') + '</div>';
+    }
+
+    if (t === 'fill') {
+      return '<div class="fill-box">' +
+        '<input type="text" id="fillInput" autocomplete="off" spellcheck="false"' +
+        ' class="' + (rev ? (L.isCorrect(q, v) ? 'right' : 'wrong') : '') + '"' +
+        (rev ? ' readonly' : '') +
+        ' placeholder="اكتب إجابتك" value="' + esc(typeof v === 'string' ? v : '') + '">' +
+      '</div>';
+    }
+
+    if (t === 'multi') {
+      var chosen = Array.isArray(v) ? v : [];
+      return '<div class="options multi-options">' + (q.options || []).map(function (o, k) {
+        var sel = chosen.indexOf(k) >= 0;
+        return '<button type="button" class="option' + (sel ? ' selected' : '') + optMark(q, k, v, rev) + '" data-multi="' + k + '"' + (rev ? ' disabled' : '') + '>' +
+          '<span class="letter">' + (sel ? '✓' : '') + '</span><span>' + esc(o) + '</span></button>';
+      }).join('') + '</div>';
+    }
+
+    if (t === 'order') {
+      var seq = L.orderSeq(q, v);
+      return '<ol class="order-list' + (rev ? (L.isCorrect(q, v) ? ' right' : ' wrong') : '') + '">' + seq.map(function (idx, pos) {
+        return '<li class="order-item">' +
+          '<span class="order-no">' + (pos + 1) + '</span>' +
+          '<span class="order-text">' + esc(q.options[idx]) + '</span>' +
+          '<span class="order-btns">' +
+            '<button type="button" class="order-btn" data-move="up" data-pos="' + pos + '"' + (rev || pos === 0 ? ' disabled' : '') + ' aria-label="أعلى">▲</button>' +
+            '<button type="button" class="order-btn" data-move="down" data-pos="' + pos + '"' + (rev || pos === seq.length - 1 ? ' disabled' : '') + ' aria-label="أسفل">▼</button>' +
+          '</span>' +
+        '</li>';
+      }).join('') + '</ol>';
+    }
+
+    if (t === 'drag') {
+      return dragBoard(q, v, rev);
+    }
+
+    return '<div class="options">' + (q.options || []).map(function (o, k) {
+      return '<button type="button" class="option' + (v === k ? ' selected' : '') + optMark(q, k, v, rev) + '" data-opt="' + k + '"' + (rev ? ' disabled' : '') + '>' +
+        '<span class="letter">' + (letters[k] || (k + 1)) + '</span><span>' + esc(o) + '</span></button>';
+    }).join('') + '</div>';
+  }
+
+  /* لوحة السحب والإفلات: عناصر في الأعلى، ومجموعات تحتها. تعمل بالماوس
+     وباللمس: سحب باللمس، أو اختيار العنصر ثم الضغط على المجموعة. */
+  function dragBoard(q, v, rev) {
+    var items = q.items || [];
+    var placed = Array.isArray(v) ? v : [];
+    var pool = [];
+    for (var i = 0; i < items.length; i++) {
+      if (placed[i] === null || placed[i] === undefined) pool.push(i);
+    }
+    function isPlacedIn(idx, gi) {
+      var v = placed[idx];
+      return v !== null && v !== undefined && Number(v) === Number(gi);
+    }
+    function chip(idx) {
+      var it = items[idx];
+      var cls = 'drag-item';
+      if (rev) {
+        cls += isPlacedIn(idx, it.g) ? ' ok' : ' no';
+      }
+      return '<button type="button" class="' + cls + '" data-item="' + idx + '"' + (rev ? ' disabled' : '') + '>' +
+        esc(it.t) + '</button>';
+    }
+    var poolHtml = pool.length
+      ? pool.map(chip).join('')
+      : '<span class="dz-empty">لا عناصر متبقية</span>';
+    var zones = (q.groups || []).map(function (g, gi) {
+      var inside = [];
+      for (var k = 0; k < items.length; k++) if (isPlacedIn(k, gi)) inside.push(k);
+      return '<div class="dz" data-zone="' + gi + '">' +
+        '<div class="dz-head">' + esc(g) + '</div>' +
+        '<div class="dz-body">' + (inside.length ? inside.map(chip).join('') : '<span class="dz-empty">—</span>') + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="drag-wrap" id="dragBoard">' +
+      '<div class="drag-pool">' + poolHtml + '</div>' +
+      '<div class="drag-zones">' + zones + '</div>' +
+      (!rev ? '<div class="drag-hint">اسحب العنصر إلى مجموعته، أو اختر العنصر ثم اضغط المجموعة.</div>' : '') +
+    '</div>';
+  }
+
+  function feedbackHtml(q, v) {
+    var ok = L.isCorrect(q, v);
+    var note = q.note ? String(q.note).trim() : '';
+    var right = ok ? '' : L.correctText(q);
+    var partial = '';
+    if (q.type === 'drag') {
+      var r = L.dragResult(q, v);
+      partial = '<div class="q-feedback-answer">العناصر في مجموعتها: ' + r.right + ' من ' + r.total + '</div>';
+    }
+    return '<div class="q-feedback ' + (ok ? 'ok' : 'bad') + '">' +
+      '<div class="q-feedback-head">' + (ok ? I.check + ' إجابة صحيحة' : I.warn + ' إجابة غير صحيحة') + '</div>' +
+      partial +
+      (right ? '<div class="q-feedback-answer">الإجابة الصحيحة: ' + esc(right) + '</div>' : '') +
+      (note ? '<div class="q-feedback-note">' + esc(note) + '</div>' : '') +
+    '</div>';
+  }
+
+  function isRevealed() {
+    return !!(activeTest && activeTest.revealed && activeTest.revealed[activeTest.index]);
+  }
+
   function questionPanel(s) {
     var q = s.quiz[activeTest.index];
-    var letters = ['أ', 'ب', 'ج', 'د'];
-    var dots = s.quiz.map(function (_, i) {
+    var v = activeTest.answers[activeTest.index];
+    var rev = isRevealed();
+    var dots = s.quiz.map(function (qq, i) {
       var cls = 'q-dot';
       if (i === activeTest.index) cls += ' current';
-      else if (activeTest.answers[i] !== null && activeTest.answers[i] !== undefined) cls += ' answered';
+      else if (L.isAnswered(qq, activeTest.answers[i])) cls += ' answered';
       return '<span class="' + cls + '"></span>';
-    }).join('');
-    var opts = q.options.map(function (o, i) {
-      var sel = activeTest.answers[activeTest.index] === i ? ' selected' : '';
-      return '<button class="option' + sel + '" data-opt="' + i + '"><span class="letter">' + letters[i] + '</span><span>' + esc(o) + '</span></button>';
     }).join('');
     var timerHtml = settings.timer
       ? '<div class="timer" id="timerBox">' +
@@ -816,15 +956,22 @@
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
         '<div class="test-top">' +
-          '<div class="q-progress">السؤال <b>' + (activeTest.index + 1) + '</b> من <b>' + s.quiz.length + '</b> · اليوم ' + s.n + '</div>' +
+          '<div class="q-progress">السؤال <b>' + (activeTest.index + 1) + '</b> من <b>' + s.quiz.length + '</b> · اليوم ' + s.n +
+            ' · <span class="qtype-chip">' + esc(L.QTYPE_NAMES[L.qType(q)]) + '</span></div>' +
           timerHtml +
         '</div>' +
         '<div class="q-dots">' + dots + '</div>' +
         '<div class="question">' + esc(q.q) + '</div>' +
-        '<div class="options" id="options">' + opts + '</div>' +
+        '<div class="options" id="options">' + optionsHtml(q, v, rev) + '</div>' +
+        (rev ? feedbackHtml(q, v) : '') +
         '<div class="test-nav">' +
           '<button class="btn btn-quiet" id="prevQ"' + (activeTest.index === 0 ? ' disabled' : '') + '>السؤال السابق</button>' +
-          '<button class="btn btn-primary" id="nextQ">' + (activeTest.index === s.quiz.length - 1 ? 'إنهاء الاختبار وإظهار النتيجة' : 'السؤال التالي') + '</button>' +
+          (rev
+            ? '<button class="btn btn-primary" id="nextQ">' +
+                (activeTest.index === s.quiz.length - 1 ? 'إنهاء الاختبار وإظهار النتيجة' : 'السؤال التالي') + '</button>'
+            : (L.needsConfirm(q)
+                ? '<button class="btn btn-primary" id="nextQ">تأكيد الإجابة</button>'
+                : '<button class="btn btn-quiet" id="nextQ">تخطي السؤال</button>')) +
         '</div>' +
       '</div>';
   }
@@ -834,6 +981,7 @@
       id: s.id,
       index: 0,
       answers: new Array(s.quiz.length).fill(null),
+      revealed: new Array(s.quiz.length).fill(false),
       startedAt: Date.now(),
       deadline: settings.timer ? Date.now() + s.testMinutes * 60 * 1000 : null
     };
@@ -871,19 +1019,85 @@
       return;
     }
 
+    function reveal() {
+      if (!activeTest.revealed) activeTest.revealed = [];
+      activeTest.revealed[activeTest.index] = true;
+      saveJSON(TEST_KEY, activeTest);
+      render();
+    }
+    function setAnswer(v) {
+      activeTest.answers[activeTest.index] = v;
+      saveJSON(TEST_KEY, activeTest);
+    }
+
+    /* single و tf: الكشف فور الاختيار */
     document.querySelectorAll('[data-opt]').forEach(function (b) {
       b.addEventListener('click', function () {
-        activeTest.answers[activeTest.index] = Number(b.getAttribute('data-opt'));
-        saveJSON(TEST_KEY, activeTest);
+        if (isRevealed()) return;
+        setAnswer(Number(b.getAttribute('data-opt')));
+        reveal();
+      });
+    });
+
+    /* multi: اختيار أكثر من إجابة ثم تأكيد */
+    document.querySelectorAll('[data-multi]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (isRevealed()) return;
+        var k = Number(b.getAttribute('data-multi'));
+        var cur = activeTest.answers[activeTest.index];
+        cur = Array.isArray(cur) ? cur.slice() : [];
+        var at = cur.indexOf(k);
+        if (at >= 0) cur.splice(at, 1); else cur.push(k);
+        cur.sort(function (x, y) { return x - y; });
+        setAnswer(cur);
         render();
       });
     });
+
+    /* order: تحريك الخطوة أعلى وأسفل */
+    document.querySelectorAll('[data-move]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (isRevealed()) return;
+        var qq = s.quiz[activeTest.index];
+        var seq = L.orderSeq(qq, activeTest.answers[activeTest.index]);
+        var pos = Number(b.getAttribute('data-pos'));
+        var to = b.getAttribute('data-move') === 'up' ? pos - 1 : pos + 1;
+        if (to < 0 || to >= seq.length) return;
+        var tmp = seq[pos]; seq[pos] = seq[to]; seq[to] = tmp;
+        setAnswer(seq);
+        render();
+      });
+    });
+
+    /* fill: كتابة الإجابة ثم Enter أو تأكيد */
+    var fillEl = document.getElementById('fillInput');
+    if (fillEl) {
+      fillEl.addEventListener('input', function () {
+        if (isRevealed()) return;
+        setAnswer(fillEl.value);
+      });
+      fillEl.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || isRevealed()) return;
+        e.preventDefault();
+        setAnswer(fillEl.value);
+        reveal();
+      });
+    }
+
+    /* drag: سحب بالماوس أو بالإصبع، أو اختيار العنصر ثم المجموعة */
+    bindDrag(s, setAnswer);
+
     var prev = document.getElementById('prevQ');
     var next = document.getElementById('nextQ');
     if (prev) prev.addEventListener('click', function () {
       if (activeTest.index > 0) { activeTest.index--; saveJSON(TEST_KEY, activeTest); render(); }
     });
     if (next) next.addEventListener('click', function () {
+      var curQ = s.quiz[activeTest.index];
+      if (!isRevealed() && L.needsConfirm(curQ)) {
+        reveal();
+        return;
+      }
       if (activeTest.index < s.quiz.length - 1) {
         activeTest.index++;
         saveJSON(TEST_KEY, activeTest);
@@ -891,6 +1105,109 @@
       } else submitTest(s);
     });
     startTimer(s);
+  }
+
+  function bindDrag(s, setAnswer) {
+    var board = document.getElementById('dragBoard');
+    if (!board) return;
+    var q = s.quiz[activeTest.index];
+    var total = (q.items || []).length;
+    var selected = null;
+    var ghost = null, dragIdx = -1, moved = false, startX = 0, startY = 0;
+
+    function answerArray() {
+      var cur = activeTest.answers[activeTest.index];
+      var arr = Array.isArray(cur) ? cur.slice() : [];
+      for (var i = 0; i < total; i++) if (arr[i] === undefined) arr[i] = null;
+      return arr;
+    }
+    function place(itemIdx, zoneIdx) {
+      var arr = answerArray();
+      arr[itemIdx] = zoneIdx;
+      setAnswer(arr);
+      render();
+    }
+    function unplace(itemIdx) {
+      var arr = answerArray();
+      arr[itemIdx] = null;
+      setAnswer(arr);
+      render();
+    }
+    function clearGhost() {
+      if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+      ghost = null;
+    }
+
+    board.querySelectorAll('[data-item]').forEach(function (btn) {
+      var idx = Number(btn.getAttribute('data-item'));
+      var isPlaced = btn.parentNode && btn.parentNode.classList.contains('dz-body');
+
+      btn.addEventListener('pointerdown', function (e) {
+        if (isRevealed()) return;
+        dragIdx = idx; moved = false; startX = e.clientX; startY = e.clientY;
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      });
+
+      btn.addEventListener('pointermove', function (e) {
+        if (dragIdx !== idx || isRevealed()) return;
+        var dx = e.clientX - startX, dy = e.clientY - startY;
+        if (!moved && (Math.abs(dx) + Math.abs(dy)) > 8) {
+          moved = true;
+          ghost = btn.cloneNode(true);
+          ghost.className = 'drag-item drag-ghost';
+          ghost.style.left = e.clientX + 'px';
+          ghost.style.top = e.clientY + 'px';
+          document.body.appendChild(ghost);
+          btn.classList.add('is-dragging');
+        }
+        if (moved && ghost) {
+          ghost.style.left = e.clientX + 'px';
+          ghost.style.top = e.clientY + 'px';
+        }
+      });
+
+      btn.addEventListener('pointerup', function (e) {
+        if (dragIdx !== idx) return;
+        dragIdx = -1;
+        clearGhost();
+        btn.classList.remove('is-dragging');
+        if (moved) {
+          moved = false;
+          var under = document.elementFromPoint(e.clientX, e.clientY);
+          var zone = under && under.closest ? under.closest('[data-zone]') : null;
+          if (zone) place(idx, Number(zone.getAttribute('data-zone')));
+          return;
+        }
+        if (isPlaced) { unplace(idx); return; }
+        /* اختيار عنصر من قائمة العناصر */
+        if (selected === idx) {
+          selected = null;
+          btn.classList.remove('is-selected');
+          return;
+        }
+        Array.prototype.forEach.call(board.querySelectorAll('.drag-item.is-selected'), function (x) {
+          x.classList.remove('is-selected');
+        });
+        selected = idx;
+        btn.classList.add('is-selected');
+      });
+
+      btn.addEventListener('pointercancel', function () {
+        dragIdx = -1; moved = false;
+        clearGhost();
+        btn.classList.remove('is-dragging');
+      });
+    });
+
+    board.querySelectorAll('[data-zone]').forEach(function (zone) {
+      zone.addEventListener('click', function (e) {
+        if (isRevealed() || selected === null) return;
+        var target = e.target && e.target.closest ? e.target.closest('[data-item]') : null;
+        if (target) return;
+        place(selected, Number(zone.getAttribute('data-zone')));
+      });
+    });
   }
 
   var timerHandle = null;
@@ -927,7 +1244,7 @@
       seconds: Math.round((Date.now() - activeTest.startedAt) / 1000),
       timedOut: !!timedOut,
       startedAt: startedAt,
-      answers: s.quiz.map(function (q, i) { return { question_id: q.id, chosen: answers[i] }; })
+      answers: s.quiz.map(function (q, i) { return L.answerPayload(q, answers[i]); })
     };
     var attempt = {
       score: L.scoreQuiz(s.quiz, answers),
@@ -978,7 +1295,6 @@
 
   function resultFileText(s, attempt) {
     var pct = Math.round(attempt.score / attempt.total * 100);
-    var letters = ['أ', 'ب', 'ج', 'د'];
     var when = new Date(attempt.at);
     var lines = [];
     lines.push('كويزورا — نتيجة اختبار');
@@ -997,10 +1313,10 @@
     lines.push('تفصيل الأسئلة:');
     s.quiz.forEach(function (q, i) {
       var chosen = attempt.answers[i];
-      var ok = chosen === q.answer;
-      lines.push((i + 1) + ') ' + (ok ? 'صحيحة' : 'خطأ') + ' — ' + q.q + ' (' + q.page + ')');
-      lines.push('   إجابة المتدرب: ' + (chosen === null || chosen === undefined ? 'لم يجب' : letters[chosen] + ' — ' + q.options[chosen]));
-      if (!ok) lines.push('   الإجابة الصحيحة: ' + letters[q.answer] + ' — ' + q.options[q.answer]);
+      var ok = L.isCorrect(q, chosen);
+      lines.push((i + 1) + ') ' + (ok ? 'صحيحة' : 'خطأ') + ' — [' + L.QTYPE_NAMES[L.qType(q)] + '] ' + q.q + ' (' + q.page + ')');
+      lines.push('   إجابة المتدرب: ' + L.answerText(q, chosen));
+      if (!ok) lines.push('   الإجابة الصحيحة: ' + L.correctText(q));
     });
     return lines.join('\r\n');
   }
@@ -1023,20 +1339,32 @@
     }
   }
 
+  /* في السحب والإفلات: بيان كل عنصر ومجموعته الصحيحة */
+  function dragBreakdown(q, v) {
+    var placed = Array.isArray(v) ? v : [];
+    return '<div class="drag-breakdown">' + (q.items || []).map(function (it, i) {
+      var ok = Number(placed[i]) === Number(it.g);
+      return '<span class="db-item ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓' : '✗') + ' ' + esc(it.t) +
+        ' ← ' + esc(q.groups[it.g] || '') + '</span>';
+    }).join('') + '</div>';
+  }
+
   function resultPanel(s, attempt) {
     var pct = Math.round(attempt.score / attempt.total * 100);
     var ring = pct >= 80 ? '#13315c' : pct >= 50 ? '#d97706' : '#e11d48';
     var verdict = pct === 100 ? 'درجة كاملة. أداء ممتاز.' : pct >= 80 ? 'نتيجة قوية. راجع الأسئلة التي أخطأت فيها.' :
       pct >= 50 ? 'نتيجة مقبولة. أعد قراءة صفحات الأسئلة التي أخطأت فيها ثم أعد المحاولة.' :
       'تحتاج مراجعة للمادة قبل إعادة المحاولة.';
-    var letters = ['أ', 'ب', 'ج', 'د'];
     var review = s.quiz.map(function (q, i) {
       var chosen = attempt.answers[i];
-      var ok = chosen === q.answer;
+      var ok = L.isCorrect(q, chosen);
       return '<div class="review-item">' +
-        '<div class="rq"><span class="badge ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'صحيحة' : 'خطأ') + '</span><span>' + (i + 1) + '. ' + esc(q.q) + '</span></div>' +
-        '<div class="ans">إجابتك: ' + (chosen === null || chosen === undefined ? 'لم تجب' : letters[chosen] + ' — ' + esc(q.options[chosen])) + '</div>' +
-        (!ok ? '<div class="ans">الإجابة الصحيحة: <b>' + letters[q.answer] + ' — ' + esc(q.options[q.answer]) + '</b></div>' : '') +
+        '<div class="rq"><span class="badge ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'صحيحة' : 'خطأ') + '</span>' +
+          '<span>' + (i + 1) + '. ' + esc(q.q) + '</span>' +
+          '<span class="qtype-chip small">' + esc(L.QTYPE_NAMES[L.qType(q)]) + '</span></div>' +
+        '<div class="ans">إجابتك: ' + esc(L.answerText(q, chosen)) + '</div>' +
+        (!ok ? '<div class="ans">الإجابة الصحيحة: <b>' + esc(L.correctText(q)) + '</b></div>' : '') +
+        (q.type === 'drag' && !ok ? dragBreakdown(q, chosen) : '') +
         '<div class="why">' + esc(q.note) + ' <span style="opacity:.75">(' + esc(q.page) + ')</span></div>' +
       '</div>';
     }).join('');
