@@ -248,6 +248,20 @@
         });
       });
     },
+    attendance_seed: function (p) {
+      return rest('session_codes?select=code,trainee_name&session_id=eq.' + q(p.session) + '&active=is.true').then(function (codes) {
+        var rows = (codes || []).filter(function (c) { return c.code; }).map(function (c) {
+          return { session_id: Number(p.session), code: c.code, status: 'absent', recorded_by: p.by || email() || 'instructor' };
+        });
+        if (!rows.length) return { ok: true, added: 0 };
+        return rest('session_attendance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify(rows)
+        }).then(function () { return { ok: true, added: rows.length }; });
+      });
+    },
+
     attendance_save: function (p) {
       return rest('session_attendance', {
         method: 'POST',
