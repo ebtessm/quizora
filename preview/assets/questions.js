@@ -1,0 +1,300 @@
+/* ============================================================================
+   كويزورا — شيت الأسئلة: تنزيل، رفع، معاينة، حفظ
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  var CFG = window.QUIZORA_CONFIG || {};
+  var BASE = String(CFG.supabaseUrl || '').replace(/\/+$/, '');
+  var ANON = String(CFG.supabaseAnonKey || '');
+  var TOKEN_KEY = 'quizora-instructor-token';
+  var EMAIL_KEY = 'quizora-instructor-email';
+
+  var TYPES = { single: 'اختيار من متعدد', tf: 'صح أو خطأ', fill: 'أكمل الفراغ', multi: 'متعدد الإجابات', order: 'ترتيب', drag: 'سحب وإفلات' };
+  var HEAD = ['position', 'type', 'body', 'choices', 'answer', 'page_label', 'note'];
+  var HEAD_AR = ['الترتيب', 'النوع', 'نص السؤال', 'الخيارات', 'الإجابة', 'الصفحة', 'ملاحظة'];
+
+  var groups = [], sessions = [], questions = [], parsed = [], curSession = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function toast(msg) {
+    var t = $('dashToast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function () { t.classList.remove('show'); }, 2800);
+  }
+  function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+
+  function headers(extra) {
+    var h = { 'apikey': ANON, 'Authorization': 'Bearer ' + (token() || ANON) };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function api(path, opts) {
+    opts = opts || {};
+    opts.headers = headers(opts.headers);
+    return fetch(BASE + '/rest/v1/' + path, opts).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error('تعذر تنفيذ الطلب: ' + t.slice(0, 120)); });
+      return r.status === 204 ? null : r.json();
+    });
+  }
+
+  /* ------------------------------- الدخول ---------------------------------- */
+  function showLogin(msg) {
+    $('app').hidden = true;
+    $('loginCard').hidden = false;
+    $('lgErr').textContent = msg || '';
+  }
+
+  function signIn(email, pass) {
+    return fetch(BASE + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'apikey': ANON, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: pass })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.j.access_token) {
+          throw new Error('بيانات الدخول غير صحيحة.');
+        }
+        sessionStorage.setItem(TOKEN_KEY, res.j.access_token);
+        sessionStorage.setItem(EMAIL_KEY, email);
+      });
+  }
+
+  /* ------------------------------ البيانات --------------------------------- */
+  function loadCatalogue() {
+    return Promise.all([
+      api('groups?select=id,name&order=id'),
+      api('sessions?select=id,group_id,day_no,phase,title,session_date&order=group_id.asc,day_no.asc')
+    ]).then(function (res) {
+      groups = res[0] || [];
+      sessions = res[1] || [];
+      var g = $('fGroup');
+      g.innerHTML = groups.map(function (x) {
+        return '<option value="' + esc(x.id) + '">' + esc(x.name) + ' (' + esc(x.id) + ')</option>';
+      }).join('');
+      fillSessions();
+    });
+  }
+
+  function fillSessions() {
+    var gid = $('fGroup').value;
+    var sel = $('fSession');
+    var list = sessions.filter(function (s) { return s.group_id === gid; });
+    sel.innerHTML = list.map(function (s) {
+      var label = 'اليوم ' + esc(s.day_no) + ' · ' + esc(s.title || '');
+      if (s.phase === 'pre') label = 'اختبار قبل التدريب · ' + esc(s.title || '');
+      if (s.phase === 'post') label = 'اختبار بعد التدريب · ' + esc(s.title || '');
+      return '<option value="' + esc(s.id) + '">' + label + '</option>';
+    }).join('');
+    if (list.length) loadQuestions(list[0].id);
+  }
+
+  function loadQuestions(sessionId) {
+    curSession = sessionId;
+    return api('questions?select=id,position,body,choices_json,answer_index,answer_json,qtype,page_label,note&session_id=eq.' + encodeURIComponent(sessionId) + '&order=position')
+      .then(function (rows) {
+        questions = rows || [];
+        renderTable();
+      });
+  }
+
+  function answerText(q) {
+    if (q.qtype === 'fill') return typeof q.answer_json === 'string' ? q.answer_json : '';
+    if (q.qtype === 'single' || q.qtype === 'tf') return q.answer_index === null || q.answer_index === undefined ? '' : String(q.answer_index);
+    if (q.qtype === 'multi' || q.qtype === 'order') return Array.isArray(q.answer_json) ? q.answer_json.join('|') : '';
+    return q.answer_json === null || q.answer_json === undefined ? '' : JSON.stringify(q.answer_json);
+  }
+
+  function renderTable() {
+    var box = $('tblQuestions');
+    $('countHint').textContent = questions.length + ' سؤال';
+    if (!questions.length) { box.innerHTML = '<p class="dash-empty">لا توجد أسئلة في هذه الجلسة.</p>'; return; }
+    var html = '<table class="dash-table"><thead><tr><th>#</th><th>النوع</th><th>نص السؤال</th><th>الخيارات</th><th>الإجابة</th><th>الصفحة</th></tr></thead><tbody>';
+    questions.forEach(function (q) {
+      var ch = Array.isArray(q.choices_json) ? q.choices_json.join(' · ') : '';
+      html += '<tr><td data-l="#">' + esc(q.position) + '</td>' +
+        '<td data-l="النوع">' + esc(TYPES[q.qtype] || q.qtype) + '</td>' +
+        '<td data-l="نص السؤال">' + esc(q.body) + '</td>' +
+        '<td data-l="الخيارات">' + esc(ch) + '</td>' +
+        '<td data-l="الإجابة">' + esc(answerText(q)) + '</td>' +
+        '<td data-l="الصفحة">' + esc(q.page_label || '') + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    box.innerHTML = html;
+  }
+
+  /* --------------------------------- CSV ----------------------------------- */
+  function csvCell(v) {
+    var s = String(v === undefined || v === null ? '' : v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function exportCsv() {
+    if (!questions.length) { toast('لا توجد أسئلة لتصديرها'); return; }
+    var lines = [HEAD_AR.join(',')];
+    questions.forEach(function (q) {
+      lines.push([q.position, TYPES[q.qtype] || q.qtype, q.body,
+        Array.isArray(q.choices_json) ? q.choices_json.join('|') : '',
+        answerText(q), q.page_label || '', q.note || ''].map(csvCell).join(','));
+    });
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'quizora-questions-' + curSession + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1200);
+    toast('تم تنزيل الشيت');
+  }
+
+  function parseCsv(text) {
+    var rows = [], row = [], cur = '', q = false;
+    text = String(text).replace(/^\ufeff/, '');
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { cur += '"'; i++; } else { q = false; }
+        } else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if (c === '\r') { }
+      else cur += c;
+    }
+    if (cur.length || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return String(x).trim() !== ''; }); });
+  }
+
+  function typeKey(label) {
+    var s = String(label || '').trim();
+    if (TYPES[s]) return s;
+    for (var k in TYPES) if (TYPES[k] === s) return k;
+    return '';
+  }
+
+  function buildRow(r) {
+    var pos = Number(r[0]) || 0;
+    var type = typeKey(r[1]);
+    var body = String(r[2] || '').trim();
+    var choices = String(r[3] || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) { return x !== ''; });
+    var ans = String(r[4] || '').trim();
+    var page = String(r[5] || '').trim();
+    var note = String(r[6] || '').trim();
+    var err = '';
+    if (!type) err = 'نوع غير معروف';
+    else if (!body) err = 'نص السؤال مطلوب';
+    else if (type === 'fill' && !ans) err = 'الإجابة مطلوبة';
+    else if ((type === 'single' || type === 'tf') && (ans === '' || isNaN(Number(ans)))) err = 'الإجابة رقم الخيار';
+    else if (type === 'multi' || type === 'order') {
+      if (!ans) err = 'الإجابة مطلوبة';
+      else if (ans.split('|').some(function (x) { return x.trim() === '' || isNaN(Number(x)); })) err = 'الإجابة أرقام مفصولة بـ |';
+    }
+    var row = { position: pos, qtype: type, body: body, page_label: page, note: note, _err: err };
+    if (type === 'fill') row.answer_json = ans;
+    else if (type === 'single' || type === 'tf') row.answer_index = Number(ans);
+    else if (type === 'multi' || type === 'order') row.answer_json = ans.split('|').map(function (x) { return Number(x); });
+    else if (type === 'drag') {
+      try { row.answer_json = JSON.parse(ans || 'null'); } catch (e) { row._err = 'إجابة السحب غير صالحة'; }
+    }
+    row.choices_json = choices;
+    return row;
+  }
+
+  function previewUpload(text) {
+    var rows = parseCsv(text);
+    if (rows.length < 2) { toast('الشيت فارغ'); return; }
+    var body = rows.slice(1).map(buildRow);
+    parsed = body;
+    var bad = body.filter(function (r) { return r._err; }).length;
+    $('uploadCard').hidden = false;
+    $('uploadHint').textContent = body.length + ' صف · ' + (body.length - bad) + ' صالح · ' + bad + ' به خطأ';
+    var html = '<table class="dash-table"><thead><tr><th>#</th><th>النوع</th><th>نص السؤال</th><th>الإجابة</th><th>الحالة</th></tr></thead><tbody>';
+    body.forEach(function (r) {
+      html += '<tr><td data-l="#">' + esc(r.position) + '</td>' +
+        '<td data-l="النوع">' + esc(TYPES[r.qtype] || r.qtype) + '</td>' +
+        '<td data-l="نص السؤال">' + esc(r.body) + '</td>' +
+        '<td data-l="الإجابة">' + esc(Array.isArray(r.answer_json) ? r.answer_json.join('|') : (r.answer_index !== undefined ? r.answer_index : r.answer_json)) + '</td>' +
+        '<td data-l="الحالة">' + (r._err ? '<b>' + esc(r._err) + '</b>' : 'صالح') + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    $('tblUpload').innerHTML = html;
+  }
+
+  function saveUpload() {
+    var good = parsed.filter(function (r) { return !r._err; });
+    if (!good.length) { toast('لا يوجد صف صالح للحفظ'); return; }
+    var start = questions.reduce(function (m, q) { return Math.max(m, Number(q.position) || 0); }, 0);
+    var payload = good.map(function (r, i) {
+      return {
+        session_id: Number(curSession),
+        position: start + i + 1,
+        body: r.body,
+        choices_json: r.choices_json,
+        answer_index: r.answer_index === undefined ? null : r.answer_index,
+        answer_json: r.answer_json === undefined ? null : r.answer_json,
+        accepted: true,
+        qtype: r.qtype,
+        page_label: r.page_label || null,
+        note: r.note || null
+      };
+    });
+    $('btnSave').disabled = true;
+    api('questions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify(payload)
+    }).then(function () {
+      toast('تم حفظ ' + payload.length + ' سؤالًا');
+      $('uploadCard').hidden = true;
+      parsed = [];
+      return loadQuestions(curSession);
+    }).catch(function (e) {
+      toast(e.message || 'تعذر الحفظ');
+    }).then(function () { $('btnSave').disabled = false; });
+  }
+
+  /* -------------------------------- التشغيل -------------------------------- */
+  function boot() {
+    if (!BASE || !ANON) { showLogin('إعداد قاعدة البيانات غير مكتمل.'); return; }
+    if (!token()) { showLogin(''); return; }
+    $('loginCard').hidden = true;
+    $('app').hidden = false;
+    loadCatalogue().catch(function (e) {
+      if (String(e.message).indexOf('401') >= 0 || String(e.message).indexOf('JWT') >= 0) { showLogin('انتهت الجلسة. سجّل الدخول من جديد.'); }
+      else toast(e.message || 'تعذر تحميل البيانات');
+    });
+  }
+
+  $('lgBtn').addEventListener('click', function () {
+    var e = $('lgEmail').value.trim(), p = $('lgPass').value;
+    if (!e || !p) { $('lgErr').textContent = 'أدخل البريد وكلمة المرور.'; return; }
+    signIn(e, p).then(function () { $('lgErr').textContent = ''; boot(); })
+      .catch(function (err) { $('lgErr').textContent = err.message || 'تعذر الدخول.'; });
+  });
+  $('fGroup').addEventListener('change', fillSessions);
+  $('fSession').addEventListener('change', function () { loadQuestions(this.value); });
+  $('btnLoad').addEventListener('click', function () { loadQuestions($('fSession').value); });
+  $('btnCsv').addEventListener('click', exportCsv);
+  $('btnFile').addEventListener('click', function () { $('fileInput').click(); });
+  $('fileInput').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { previewUpload(String(rd.result || '')); };
+    rd.readAsText(f, 'utf-8');
+    this.value = '';
+  });
+  $('btnSave').addEventListener('click', saveUpload);
+  $('btnCancel').addEventListener('click', function () { $('uploadCard').hidden = true; parsed = []; });
+
+  boot();
+})();
