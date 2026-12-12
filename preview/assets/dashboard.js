@@ -306,6 +306,9 @@
           '<div id="tblDev" class="table-wrap"></div>' +
           '<div class="dash-actions" style="margin-top:10px"><button class="btn btn-quiet" id="devCsvBtn">تنزيل CSV للإحصائية</button></div>' +
         '</section>' +
+        '<section class="dash-card dash-wide"><h2>محاولات دخول بكود غير صحيح</h2>' +
+          '<div class="dash-hint" id="codeCount"></div>' +
+          '<div id="tblCodes" class="table-wrap"></div></section>' +
         '<section class="dash-card"><h2>التحكم في الجلسات</h2>' +
           '<div class="dash-filters dash-filters-inline">' +
             '<label>من تاريخ<input type="date" id="ctrlFrom"></label>' +
@@ -345,6 +348,7 @@
       fillSessionFilter();
       renderAll();
       loadDevStats();
+      loadCodeAttempts();
     }).catch(function (e) {
       toast('تعذر تحميل النتائج: ' + (e && e.message ? e.message : ''));
       if (e && e.status === 401) { user = null; renderLogin('انتهت جلسة الدخول، سجّل الدخول من جديد.'); }
@@ -372,7 +376,52 @@
     renderResults(list);
     renderSessionAverages(list);
     renderTraineeAverages(list);
+    renderCodes();
     renderControl();
+  }
+
+  /* ---------------- محاولات إدخال الكود ---------------- */
+  var codeRows = [];
+
+  function loadCodeAttempts() {
+    if (!api || !api.codeAttempts) return;
+    api.codeAttempts({ group: filter.group || '' }).then(function (list) {
+      codeRows = list || [];
+      renderCodes();
+    }).catch(function (e) {
+      var box = $('tblCodes');
+      if (box) box.innerHTML = '<p class="dash-empty">' + esc((e && e.message) || 'تعذر تحميل المحاولات') + '</p>';
+    });
+  }
+
+  function renderCodes() {
+    var box = $('tblCodes');
+    if (!box) return;
+    var list = codeRows.filter(function (r) {
+      if (filter.group && r.from_group !== filter.group) return false;
+      if (filter.from || filter.to) {
+        var d = String(r.created_at || '').slice(0, 10);
+        if (!d) return false;
+        if (filter.from && d < filter.from) return false;
+        if (filter.to && d > filter.to) return false;
+      }
+      return true;
+    });
+    var cnt = $('codeCount');
+    if (cnt) cnt.textContent = list.length + ' محاولة' + rangeLabel();
+    if (!list.length) { box.innerHTML = '<p class="dash-empty">لا توجد محاولات.</p>'; return; }
+    var html = '<table class="dash-table"><thead><tr><th>الوقت</th><th>الاسم</th><th>الكود المدخل</th><th>من مجموعة</th><th>مجموعة الكود</th><th>النتيجة</th></tr></thead><tbody>';
+    list.slice(0, 50).forEach(function (r) {
+      var res = r.result === 'wrong_group' ? 'كود مجموعة أخرى' : 'كود غير صحيح';
+      html += '<tr><td data-l="الوقت">' + fmtDate(r.created_at) + '</td>' +
+        '<td data-l="الاسم">' + esc(r.trainee_name || '—') + '</td>' +
+        '<td data-l="الكود المدخل">' + esc(r.entered_code || '—') + '</td>' +
+        '<td data-l="من مجموعة">' + esc(r.from_group || '—') + '</td>' +
+        '<td data-l="مجموعة الكود">' + esc(r.code_group || '—') + '</td>' +
+        '<td data-l="النتيجة">' + res + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    box.innerHTML = html;
   }
 
   /* ---------------- إحصائية التطوير: قبل التدريب وبعده ---------------- */
