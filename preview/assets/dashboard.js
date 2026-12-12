@@ -216,6 +216,17 @@
       filter.session = this.value;
       renderAll();
     });
+    ['ctrlFrom', 'ctrlTo'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('change', function () { renderControl(); });
+    });
+    var clr = $('ctrlClear');
+    if (clr) clr.addEventListener('click', function () {
+      var a = $('ctrlFrom'), b = $('ctrlTo');
+      if (a) a.value = '';
+      if (b) b.value = '';
+      renderControl();
+    });
     load();
   }
 
@@ -247,7 +258,14 @@
           '<div id="tblDev" class="table-wrap"></div>' +
           '<div class="dash-actions" style="margin-top:10px"><button class="btn btn-quiet" id="devCsvBtn">تنزيل CSV للإحصائية</button></div>' +
         '</section>' +
-        '<section class="dash-card"><h2>التحكم في الجلسات</h2><div id="tblControl" class="table-wrap"></div></section>' +
+        '<section class="dash-card"><h2>التحكم في الجلسات</h2>' +
+          '<div class="dash-filters dash-filters-inline">' +
+            '<label>من تاريخ<input type="date" id="ctrlFrom"></label>' +
+            '<label>إلى تاريخ<input type="date" id="ctrlTo"></label>' +
+            '<button class="btn btn-quiet" id="ctrlClear">إلغاء الفلتر</button>' +
+            '<span class="dash-hint" id="ctrlCount"></span>' +
+          '</div>' +
+          '<div id="tblControl" class="table-wrap"></div></section>' +
       '</div>' +
       '<div class="dash-toast" id="dashToast"></div>';
   }
@@ -493,11 +511,28 @@
     box.innerHTML = html;
   }
 
+  /* نطاق التاريخ في التحكم بالجلسات: من / إلى، ويطبق على قائمة الجلسات فقط. */
+  function ctrlRange() {
+    var a = $('ctrlFrom'), b = $('ctrlTo');
+    return { from: (a && a.value) || '', to: (b && b.value) || '' };
+  }
+
   function renderControl() {
     var box = $('tblControl');
     if (!box) return;
-    var list = (cat.sessions || []).filter(function (s) { return !filter.group || s.group_id === filter.group; });
-    if (!list.length) { box.innerHTML = '<p class="dash-empty">اختر مجموعة لعرض جلساتها.</p>'; return; }
+    var range = ctrlRange();
+    var all = (cat.sessions || []).filter(function (s) { return !filter.group || s.group_id === filter.group; });
+    var list = all.filter(function (s) {
+      var d = String(s.session_date || '').slice(0, 10);
+      if (!d) return true;
+      if (range.from && d < range.from) return false;
+      if (range.to && d > range.to) return false;
+      return true;
+    });
+    var cnt = $('ctrlCount');
+    if (cnt) cnt.textContent = list.length + ' من ' + all.length + ' جلسة';
+    if (!all.length) { box.innerHTML = '<p class="dash-empty">اختر مجموعة لعرض جلساتها.</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="dash-empty">لا توجد جلسات في هذا النطاق.</p>'; return; }
     var html = '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>التاريخ</th><th>حالة الفتح</th><th>المؤقت</th></tr></thead><tbody>';
     list.forEach(function (s) {
       var state = s.open_override === true ? 'مفتوحة يدويا' : s.open_override === false ? 'مقفلة يدويا' : 'تلقائي بالتاريخ';
