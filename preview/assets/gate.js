@@ -275,6 +275,7 @@
       localStorage.removeItem(NAME_KEY);
       localStorage.removeItem('quizora-course-state-v1');
       localStorage.removeItem('quizora-course-settings-v1');
+      localStorage.removeItem('quizora-course-test-v1');
     } catch (e) {}
     try { sessionStorage.removeItem(OPEN_KEY); } catch (e) {}
   }
