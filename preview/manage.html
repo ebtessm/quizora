@@ -1,8 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="assets/mock-data.js?v=12.3"></script>
-<script src="assets/mock-api.js?v=12.3"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كويزورا — إدارة الجلسات</title>
@@ -70,7 +68,8 @@
   <div class="card" id="loginCard" style="display:none">
     <h2>دخول المدرب</h2>
     <div class="row">
-      <input type="password" id="pwd" placeholder="كلمة المرور">
+      <input type="email" id="email" placeholder="البريد الإلكتروني" autocomplete="username">
+      <input type="password" id="pwd" placeholder="كلمة المرور" autocomplete="current-password">
       <button class="primary" id="loginBtn">دخول</button>
       <span class="err" id="loginErr"></span>
     </div>
@@ -161,7 +160,8 @@
 
 <footer>كويزورا · إدارة الجلسات · إعداد: ابتسام دسوقي (Ebtessam Desouky)</footer>
 
-<script src="assets/config.js?v=11"></script>
-<script src="assets/manage.js?v=11"></script>
+<script src="assets/config.js?v=12.5"></script>
+<script src="assets/manage-supabase.js?v=1"></script>
+<script src="assets/manage.js?v=12"></script>
 </body>
 </html>
