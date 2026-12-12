@@ -366,7 +366,10 @@
   function paintAttendance(rows, sessionId) {
     var box = el('attRows');
     if (!box) return;
-    if (!rows.length) { box.innerHTML = '<tr><td colspan="3" class="muted">لا يوجد متدربون مسجلون على هذه الجلسة.</td></tr>'; return; }
+    if (!rows.length) {
+      box.innerHTML = '<tr><td colspan="3" class="muted">لا يوجد متدربون مسجلون على هذه الجلسة. اضغط «تحميل المتدربين» لتحضير القائمة من أكواد الجلسة.</td></tr>';
+      return;
+    }
     box.innerHTML = rows.map(function (r) {
       var code = r.code || '';
       var buttons = ['present', 'excused', 'absent'].map(function (k) {
@@ -385,6 +388,16 @@
           loadAttendance(parts[0]);
         });
       };
+    });
+  }
+
+  function seedAttendance(sessionId) {
+    if (!sessionId) { el('attMsg').textContent = 'اختر جلسة أولًا.'; return; }
+    el('attMsg').textContent = 'جار تحميل المتدربين…';
+    api('attendance_seed', { session: sessionId, by: 'instructor' }).then(function (r) {
+      if (r && r.error) { el('attMsg').textContent = r.error; return; }
+      el('attMsg').textContent = (r && r.added) ? ('تم تحميل ' + r.added + ' متدرب') : 'لا توجد أكواد مسجلة لهذه الجلسة';
+      loadAttendance(sessionId);
     });
   }
 
