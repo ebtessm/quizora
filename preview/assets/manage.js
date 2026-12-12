@@ -100,6 +100,7 @@
             '<button class="quiet" data-edit="' + esc(s.id) + '">تعديل</button>' +
             '<button class="quiet" data-mat="' + esc(s.id) + '">مادة</button>' +
             '<button class="quiet" data-codes="' + esc(s.id) + '">أكواد</button>' +
+            '<button class="quiet" data-del="' + esc(s.id) + '">حذف</button>' +
           '</div></td>' +
         '</tr>';
       }).join('');
@@ -113,6 +114,21 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-mat]'), function (b) {
       b.onclick = function () { assignMaterial(Number(b.getAttribute('data-mat'))); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function (b) {
+      b.onclick = function () {
+        var id = Number(b.getAttribute('data-del'));
+        api('session_attempts', { session: id }).then(function (n) {
+          var count = Number(n) || 0;
+          var msg = 'حذف الجلسة رقم ' + id + '؟\nعدد المحاولات المرتبطة بها: ' + count;
+          if (count > 0) { window.alert('لا يمكن حذف الجلسة: عليها ' + count + ' محاولة مسجلة.'); return; }
+          if (!window.confirm(msg)) return;
+          api('session_delete', { session: id }).then(function (r) {
+            if (r && r.error) { window.alert(r.error); return; }
+            load();
+          });
+        });
+      };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-codes]'), function (b) {
       b.onclick = function () { openCodes(Number(b.getAttribute('data-codes'))); };

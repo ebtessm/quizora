@@ -95,6 +95,20 @@
       });
     },
 
+    session_attempts: function (p) {
+      return rest('rpc/session_attempts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_id: Number(p.session) })
+      });
+    },
+
+    session_delete: function (p) {
+      return rest('rpc/delete_session', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_id: Number(p.session) })
+      }).then(function (r) { return { ok: true, result: r }; });
+    },
+
     session_create: function (p) {
       return rest('rpc/create_session', {
         method: 'POST',
