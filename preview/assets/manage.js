@@ -143,6 +143,8 @@
     var s = findSession(id);
     if (!s) return;
     state.current = s;
+    var hd = el('editPanel').querySelector('h2');
+    if (hd && hd.firstChild) hd.firstChild.nodeValue = 'تعديل الجلسة ';
     el('editTitle').textContent = '— ' + s.day_no + ' · ' + s.session_date;
     el('fSubject').value = s.subject_id;
     el('fInstructor').value = s.instructor || '';
@@ -158,7 +160,9 @@
 
   function openCreate() {
     state.current = { create: true };
-    el('editTitle').textContent = '— جلسة جديدة في ' + state.group;
+    var h = el('editPanel').querySelector('h2');
+    if (h && h.firstChild) h.firstChild.nodeValue = 'إضافة جلسة ';
+    el('editTitle').textContent = '— في ' + state.group;
     el('fSubject').value = (state.subjects[0] && state.subjects[0].id) || '';
     el('fInstructor').value = '';
     el('fDate').value = '';
