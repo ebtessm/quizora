@@ -164,7 +164,7 @@
             btn.disabled = false;
             return;
           }
-          saveCode({ code: code, group_id: got, session_id: res.session_id, full_name: typed });
+          saveCode({ code: code, group_id: got, session_id: res.session_id, full_name: typed, sb: 1 });
           setName(typed);
           markUnlocked();
           publish({ code: code, group_id: got, session_id: res.session_id, full_name: typed });
@@ -216,6 +216,13 @@
 
   /* وضع السحابة: بوابة الكود مفعّلة عبر دالة قاعدة البيانات. */
   var CFG = window.QUIZORA_CONFIG || {};
+  if (String(CFG.mode || '') === 'supabase') {
+    /* حذف أي كود محفوظ من النسخة التجريبية القديمة (بلا وسم تحقق) */
+    var stale = readCode();
+    if (stale && !stale.sb) {
+      try { localStorage.removeItem(CODE_KEY); localStorage.removeItem(OPEN_KEY); } catch (e) {}
+    }
+  }
 
   var info = readCode();
   var grp = pathGroup();
