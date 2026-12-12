@@ -178,6 +178,14 @@
           .then(function (rows) { return (rows || [])[0] || null; });
       },
 
+      /* محاولات إدخال الكود غير الصحيح: قراءة للمدرب المسجّل فقط. */
+      codeAttempts: function (p) {
+        p = p || {};
+        var q = 'code_attempts?select=created_at,trainee_name,entered_code,from_group,code_group,result&order=created_at.desc&limit=200';
+        if (p.group) q += '&from_group=eq.' + enc(p.group);
+        return get(q);
+      },
+
       deleteAttempt: function (id) {
         return send('DELETE', 'attempts?id=eq.' + enc(id), undefined, 'return=minimal')
           .then(function () { return { ok: true }; });
