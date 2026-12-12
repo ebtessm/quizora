@@ -26,7 +26,9 @@
     warn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5L22 20H2z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
     grid: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
     table: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18M9 9.5v10"/></svg>',
-    palm: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 21V11"/><path d="M12 11c0-3 2-5 5-5 1.6 0 3 .8 4 2-2 .3-3 1.2-3.5 2.5"/><path d="M12 11c0-3-2-5-5-5-1.6 0-3 .8-4 2 2 .3 3 1.2 3.5 2.5"/></svg>'
+    palm: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 21V11"/><path d="M12 11c0-3 2-5 5-5 1.6 0 3 .8 4 2-2 .3-3 1.2-3.5 2.5"/><path d="M12 11c0-3-2-5-5-5-1.6 0-3 .8-4 2 2 .3 3 1.2 3.5 2.5"/></svg>',
+    sound: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16.5 8.6a4.8 4.8 0 0 1 0 6.8"/></svg>',
+    mute: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5"/></svg>'
   };
 
   function loadJSON(key, fallback) {
@@ -97,6 +99,26 @@
       setTimeout(function () { t.remove(); }, 300);
     }, 2400);
   }
+  /* علامات الاتجاه والمحارف الصفرية التي تصل مع النسخ من صفحات الويب */
+  function stripBidi(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+  }
+
+  /* نص ظاهر: بلا وسوم ولا علامات اتجاه */
+  function plainText(s) {
+    return stripBidi(s).replace(/<[a-zA-Z\/][^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  /* للقيم داخل الخصائص (value · aria-label · title): هروب فقط بلا أي وسم،
+     وإلا انكسرت الخانة وظهر نص مثل bdi dir داخل الإدخال. */
+  function escAttr(s) {
+    return stripBidi(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* للنصوص المعروضة: هروب ثم عزل المقاطع اللاتينية باتجاهها */
   function esc(s) {
     var out = String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -744,6 +766,121 @@
       });
     }
   }
+  /* ---------- صوت الاختبار: نغمات مركبة داخل المتصفح، بلا ملفات صوتية ----------
+     نغمة صحيحة/خاطئة عند كشف الإجابة، تكة عند الاختيار، نغمة إتمام، وموسيقى
+     خلفية خفيفة أثناء الاختبار الجاري فقط. الاختيار محفوظ في quizora-sound-v1. */
+  var SOUND_KEY = 'quizora-sound-v1';
+  var soundOn = loadJSON(SOUND_KEY, true) !== false;
+
+  /* لا ننشئ سياق الصوت قبل تفاعل من المستخدم: بعض المتصفحات تمنعه وتطبع
+     تحذيرا في الكونسول. أول لمسة أو ضغطة مفتاح تفتح الباب. */
+  var gestureSeen = false;
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) {
+    document.addEventListener(t, function () { gestureSeen = true; }, { once: true, passive: true });
+  });
+
+  var audioCtxRef = null;
+  function audioContext() {
+    if (audioCtxRef) return audioCtxRef;
+    if (!gestureSeen) return null;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      audioCtxRef = new Ctx();
+    } catch (e) { audioCtxRef = null; }
+    return audioCtxRef;
+  }
+
+  function tone(ctx, freq, delay, dur, type, gain) {
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    var t0 = ctx.currentTime + (delay || 0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gain || 0.22, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+  }
+
+  /* صحيحة: أربع نغمات صاعدة · خاطئة: نغمتان هابطتان */
+  function playFeedback(ok) {
+    if (!soundOn) return;
+    var ctx = audioContext();
+    if (!ctx) return;
+    try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
+    if (ok) {
+      [523, 659, 784, 1047].forEach(function (f, i) {
+        tone(ctx, f, i * 0.09, 0.16, 'triangle', 0.26);
+        tone(ctx, f * 2, i * 0.09, 0.1, 'sine', 0.07);
+      });
+      tone(ctx, 1568, 0.42, 0.35, 'sine', 0.1);
+    } else {
+      tone(ctx, 180, 0, 0.25, 'sawtooth', 0.18);
+      tone(ctx, 140, 0.1, 0.3, 'sawtooth', 0.15);
+    }
+  }
+
+  /* تكة قصيرة عند اختيار بند أو تشغيل الصوت */
+  function playTick() {
+    if (!soundOn) return;
+    var ctx = audioContext();
+    if (!ctx) return;
+    try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
+    tone(ctx, 1050, 0, 0.05, 'square', 0.08);
+  }
+
+  /* نغمة إتمام الاختبار */
+  function playFinish() {
+    if (!soundOn) return;
+    var ctx = audioContext();
+    if (!ctx) return;
+    try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
+    [523, 659, 784, 1047].forEach(function (f, i) { tone(ctx, f, i * 0.14, 0.18, 'triangle', 0.24); });
+  }
+
+  /* ---------- موسيقى الخلفية: نفس نغمات النسخة القديمة ---------- */
+  var LOOP_NOTES = [523, 659, 784, 659, 587, 740, 880, 740];
+  var musicTimer = null, musicStep = 0, musicRunning = false;
+
+  function musicNote() {
+    var ctx = audioContext();
+    if (!ctx || !soundOn) return;
+    var f = LOOP_NOTES[musicStep % LOOP_NOTES.length];
+    tone(ctx, f, 0, 0.2, 'triangle', 0.013);
+    if (musicStep % 2 === 0) tone(ctx, f / 2, 0, 0.32, 'sine', 0.009);
+    musicStep++;
+  }
+
+  function musicStart() {
+    if (musicRunning || !soundOn) return;
+    var ctx = audioContext();
+    if (!ctx) return;
+    try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
+    musicStep = 0;
+    musicRunning = true;
+    musicTimer = setInterval(musicNote, 460);
+  }
+
+  function musicStop() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    musicRunning = false;
+  }
+
+  /* الموسيقى تعمل فقط داخل الاختبار الجاري */
+  function syncMusic(r) {
+    var inTest = !!(r && r.view === 'session' && r.tab === 'test' && activeTest && activeTest.id === r.id);
+    if (inTest && soundOn) musicStart(); else musicStop();
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) musicStop();
+    else syncMusic(route());
+  });
+
   /* ---------- الاختبار ---------- */
   function typeCounts(quiz) {
     var counts = {}, order = [];
@@ -800,7 +937,7 @@
           typeChips(s.quiz) +
           (last ? '<p class="hint" style="justify-content:center;margin-bottom:14px">' + I.check + ' أفضل نتيجة سابقة: ' + last.score + ' من ' + last.total + ' (' + arDate(String(last.at).slice(0, 10)) + ')</p>' : '') +
           '<label class="name-field">الاسم:' +
-            '<input type="text" id="traineeName" placeholder="اكتب اسمك" value="' + esc(name) + '"' + (fixed ? ' readonly' : '') + '>' +
+            '<input type="text" id="traineeName" dir="auto" placeholder="اكتب اسمك" value="' + escAttr(name) + '"' + (fixed ? ' readonly' : '') + '>' +
           '</label>' +
           '<div class="actions" style="justify-content:center">' +
             '<button class="btn btn-primary" id="startTest">' + I.quiz + ' ابدأ الاختبار</button>' +
@@ -838,7 +975,7 @@
         '<input type="text" id="fillInput" autocomplete="off" spellcheck="false"' +
         ' class="' + (rev ? (L.isCorrect(q, v) ? 'right' : 'wrong') : '') + '"' +
         (rev ? ' readonly' : '') +
-        ' placeholder="اكتب إجابتك" value="' + esc(typeof v === 'string' ? v : '') + '">' +
+        ' dir="auto" placeholder="اكتب إجابتك" value="' + escAttr(typeof v === 'string' ? v : '') + '">' +
       '</div>';
     }
 
@@ -918,7 +1055,7 @@
   function feedbackHtml(q, v) {
     var ok = L.isCorrect(q, v);
     var note = q.note ? String(q.note).trim() : '';
-    var right = ok ? '' : L.correctText(q);
+    var right = ok ? '' : plainText(L.correctText(q));
     var partial = '';
     if (q.type === 'drag') {
       var r = L.dragResult(q, v);
@@ -958,7 +1095,9 @@
         '<div class="test-top">' +
           '<div class="q-progress">السؤال <b>' + (activeTest.index + 1) + '</b> من <b>' + s.quiz.length + '</b> · اليوم ' + s.n +
             ' · <span class="qtype-chip">' + esc(L.QTYPE_NAMES[L.qType(q)]) + '</span></div>' +
-          timerHtml +
+          '<div class="test-tools">' + timerHtml +
+            '<button type="button" class="sound-toggle' + (soundOn ? '' : ' off') + '" id="soundToggle" aria-label="' + (soundOn ? 'إيقاف الصوت' : 'تشغيل الصوت') + '" title="' + (soundOn ? 'إيقاف الصوت' : 'تشغيل الصوت') + '">' + (soundOn ? I.sound : I.mute) + '</button>' +
+          '</div>' +
         '</div>' +
         '<div class="q-dots">' + dots + '</div>' +
         '<div class="question">' + esc(q.q) + '</div>' +
@@ -1023,12 +1162,24 @@
       if (!activeTest.revealed) activeTest.revealed = [];
       activeTest.revealed[activeTest.index] = true;
       saveJSON(TEST_KEY, activeTest);
+      /* كل الأنواع الستة تمر من هنا عند كشف الإجابة */
+      playFeedback(L.isCorrect(s.quiz[activeTest.index], activeTest.answers[activeTest.index]));
       render();
     }
     function setAnswer(v) {
       activeTest.answers[activeTest.index] = v;
       saveJSON(TEST_KEY, activeTest);
     }
+
+    /* زر الصوت: نفس الزر ونفس الحفظ quizora-sound-v1 */
+    var sndBtn = document.getElementById('soundToggle');
+    if (sndBtn) sndBtn.addEventListener('click', function () {
+      soundOn = !soundOn;
+      saveJSON(SOUND_KEY, soundOn);
+      if (soundOn) playTick();
+      syncMusic(route());
+      render();
+    });
 
     /* single و tf: الكشف فور الاختيار */
     document.querySelectorAll('[data-opt]').forEach(function (b) {
@@ -1050,6 +1201,7 @@
         if (at >= 0) cur.splice(at, 1); else cur.push(k);
         cur.sort(function (x, y) { return x - y; });
         setAnswer(cur);
+        playTick();
         render();
       });
     });
@@ -1065,6 +1217,7 @@
         if (to < 0 || to >= seq.length) return;
         var tmp = seq[pos]; seq[pos] = seq[to]; seq[to] = tmp;
         setAnswer(seq);
+        playTick();
         render();
       });
     });
@@ -1125,12 +1278,14 @@
       var arr = answerArray();
       arr[itemIdx] = zoneIdx;
       setAnswer(arr);
+      playTick();
       render();
     }
     function unplace(itemIdx) {
       var arr = answerArray();
       arr[itemIdx] = null;
       setAnswer(arr);
+      playTick();
       render();
     }
     function clearGhost() {
@@ -1260,6 +1415,8 @@
     activeTest = null;
     try { localStorage.removeItem(TEST_KEY); } catch (e) {}
     if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+    musicStop();
+    playFinish();
     render();
 
     if (!window.QUIZORA_API) { attempt.pending = false; attempt.failed = true; attempt.error = 'لا يوجد اتصال بقاعدة البيانات'; render(); return; }
@@ -1409,6 +1566,7 @@
     else if (r.view === 'attendance') renderAttendance();
     else renderList();
     syncChrome();
+    syncMusic(r);
   }
 
   /* ---------- معاينة المدرب ---------- */
