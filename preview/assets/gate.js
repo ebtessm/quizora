@@ -124,7 +124,7 @@
       '<input id="qzName" class="qzName" maxlength="60" placeholder="الاسم الكامل" autocomplete="off" hidden>' +
       '<button id="qzGo">دخول</button>' +
       '<div class="qzerr" id="qzErr"></div>' +
-      '<div class="qzhint">الكود مخصص لمتدرب واحد. أدخل كودك الخاص.</div>' +
+      '<div class="qzhint">اطلب الكود من المدرب.</div>' +
       '</div>';
     document.body.appendChild(box);
     document.body.style.overflow = 'hidden';
