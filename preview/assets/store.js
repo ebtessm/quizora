@@ -275,7 +275,10 @@
     var days = [], instr = [], times = [];
     sessions.forEach(function (s) {
       if (s.weekday && days.indexOf(s.weekday) < 0) days.push(s.weekday);
-      if (s.instructor && instr.indexOf(s.instructor) < 0) instr.push(s.instructor);
+      if (s.instructor) {
+        var nm = String(s.instructor).replace(/\s+/g, ' ').trim();
+        if (nm && !instr.some(function (x) { return x.replace(/\s+/g, ' ').trim() === nm; })) instr.push(nm);
+      }
       if (s.time && times.indexOf(s.time) < 0) times.push(s.time);
     });
     m.schedule = days.join(' و') + ' · ' + times.join(' / ');
