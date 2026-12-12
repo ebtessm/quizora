@@ -281,7 +281,8 @@
       body: file
     }).then(function (r) {
       if (!r.ok) return r.text().then(function (t) { return { error: t.slice(0, 160) }; });
-      return { ok: true, file: path, size: file.size, url: BASE + '/storage/v1/object/public/materials/' + path };
+      var pub = BASE + '/storage/v1/object/public/materials/' + path;
+      return { ok: true, file: pub, path: path, size: file.size, url: pub };
     });
   }
 
