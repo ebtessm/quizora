@@ -111,7 +111,7 @@
   var sessionMap = {};
   var subjectMap = {};
   var rows = [];
-  var filter = { group: '', session: '' };
+  var filter = { group: '', session: '', from: '', to: '' };
   var sort = { key: 'submitted_at', dir: 'desc' };
   var user = null;
 
@@ -135,10 +135,28 @@
     (cat.subjects || []).forEach(function (s) { subjectMap[s.id] = s; });
   }
 
+  /* تاريخ الصف: تاريخ الجلسة إن وُجد، وإلا تاريخ التسليم. */
+  function rowDate(r) {
+    var s = sessionMap[String(r.session_id)] || {};
+    var d = String(s.session_date || '').slice(0, 10);
+    if (!d) d = String(r.submitted_at || '').slice(0, 10);
+    return d;
+  }
+  function rangeLabel() {
+    if (!filter.from && !filter.to) return '';
+    return ' · من ' + (filter.from || 'البداية') + ' إلى ' + (filter.to || 'الآن');
+  }
+
   function filtered() {
     return rows.filter(function (r) {
       if (filter.group && r.group_id !== filter.group) return false;
       if (filter.session && String(r.session_id) !== String(filter.session)) return false;
+      if (filter.from || filter.to) {
+        var d = rowDate(r);
+        if (!d) return false;
+        if (filter.from && d < filter.from) return false;
+        if (filter.to && d > filter.to) return false;
+      }
       return true;
     });
   }
@@ -216,16 +234,33 @@
       filter.session = this.value;
       renderAll();
     });
-    ['ctrlFrom', 'ctrlTo'].forEach(function (id) {
+    /* نطاق تاريخ واحد مشترك: المدخلان في الشريط الرئيسي وفي التحكم بالجلسات
+       يكتبان في نفس الحالة، وأي تغيير يعيد رسم الجدول والمؤشرات وكل الجداول. */
+    function setRange(from, to) {
+      filter.from = from || '';
+      filter.to = to || '';
+      ['fFrom', 'ctrlFrom'].forEach(function (id) {
+        var el = $(id);
+        if (el && el.value !== filter.from) el.value = filter.from;
+      });
+      ['fTo', 'ctrlTo'].forEach(function (id) {
+        var el = $(id);
+        if (el && el.value !== filter.to) el.value = filter.to;
+      });
+      renderAll();
+      loadDevStats();
+    }
+    ['fFrom', 'ctrlFrom'].forEach(function (id) {
       var el = $(id);
-      if (el) el.addEventListener('change', function () { renderControl(); });
+      if (el) el.addEventListener('change', function () { setRange(this.value, filter.to); });
     });
-    var clr = $('ctrlClear');
-    if (clr) clr.addEventListener('click', function () {
-      var a = $('ctrlFrom'), b = $('ctrlTo');
-      if (a) a.value = '';
-      if (b) b.value = '';
-      renderControl();
+    ['fTo', 'ctrlTo'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('change', function () { setRange(filter.from, this.value); });
+    });
+    ['fClear', 'ctrlClear'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('click', function () { setRange('', ''); });
     });
     load();
   }
@@ -246,6 +281,9 @@
       '<div class="dash-filters">' +
         '<label>المجموعة<select id="fGroup">' + opts + '</select></label>' +
         '<label>الجلسة<select id="fSession"><option value="">كل الجلسات</option></select></label>' +
+        '<label>من تاريخ<input type="date" id="fFrom"></label>' +
+        '<label>إلى تاريخ<input type="date" id="fTo"></label>' +
+        '<button class="btn btn-quiet" id="fClear">إلغاء الفلتر</button>' +
         '<span class="dash-hint" id="dashCount"></span>' +
       '</div>' +
       '<div class="kpis" id="kpis"></div>' +
@@ -319,7 +357,7 @@
       ].join('');
     }
     var cnt = $('dashCount');
-    if (cnt) cnt.textContent = list.length + ' محاولة' + (filter.group ? ' · ' + filter.group : '') + (filter.session ? ' · جلسة محددة' : '');
+    if (cnt) cnt.textContent = list.length + ' محاولة' + (filter.group ? ' · ' + filter.group : '') + (filter.session ? ' · جلسة محددة' : '') + rangeLabel();
 
     renderResults(list);
     renderSessionAverages(list);
@@ -332,7 +370,7 @@
 
   function loadDevStats() {
     if (!api || !api.devStats) return;
-    api.devStats({ group: filter.group || '' }).then(function (d) {
+    api.devStats({ group: filter.group || '', from: filter.from || '', to: filter.to || '' }).then(function (d) {
       dev = d || { trainees: [], groups: [], meta: {} };
       renderDevStats();
     }).catch(function (e) {
@@ -401,7 +439,17 @@
   }
 
   function devCsv() {
-    var rows = (dev.trainees || []).filter(function (t) { return !filter.group || t.group_id === filter.group; });
+    var rows = (dev.trainees || []).filter(function (t) {
+      if (filter.group && t.group_id !== filter.group) return false;
+      if (!filter.from && !filter.to) return true;
+      var ds = [String(t.pre_at || '').slice(0, 10), String(t.post_at || '').slice(0, 10)].filter(function (x) { return !!x; });
+      if (!ds.length) return false;
+      return ds.some(function (d) {
+        if (filter.from && d < filter.from) return false;
+        if (filter.to && d > filter.to) return false;
+        return true;
+      });
+    });
     if (!rows.length) { toast('لا توجد نتائج لتصديرها'); return; }
     var lines = ['المجموعة,المتدرب,قبل %,درجة قبل,من,بعد %,درجة بعد,من,الفرق,محاولات قبل,محاولات بعد'];
     rows.forEach(function (t) {
@@ -513,8 +561,7 @@
 
   /* نطاق التاريخ في التحكم بالجلسات: من / إلى، ويطبق على قائمة الجلسات فقط. */
   function ctrlRange() {
-    var a = $('ctrlFrom'), b = $('ctrlTo');
-    return { from: (a && a.value) || '', to: (b && b.value) || '' };
+    return { from: filter.from || '', to: filter.to || '' };
   }
 
   function renderControl() {
