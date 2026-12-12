@@ -1,0 +1,91 @@
+/* صفحة البداية — بوابة المتدرب وبوابة المدرب
+   تُضاف فوق assets/styles.css ولا تغيّر شيئا فيه. */
+
+:root{ --c1:#13315c; --c2:#3b6ea8; }
+
+.home{max-width:1120px;margin:0 auto;padding:34px 24px 64px}
+
+/* ---------- العنوان ---------- */
+.home-head{text-align:center;max-width:720px;margin:0 auto 28px}
+.home-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;
+  color:#0b2545;background:#eaf0f9;border:1px solid #d7e2f1;
+  padding:5px 13px;border-radius:999px;margin-bottom:14px;
+  max-width:100%;text-align:center;line-height:1.6;
+}
+.home-eyebrow[hidden]{display:none}
+.home-head h1{font-size:clamp(26px,3.4vw,36px);line-height:1.45;color:var(--ink)}
+.home-sub{font-size:15px;color:var(--muted);margin-top:8px}
+
+/* ---------- الجزءان ---------- */
+.split{
+  display:grid;grid-template-columns:1fr 1fr;overflow:hidden;
+  background:var(--card);border:1px solid #eef2f8;border-radius:28px;box-shadow:var(--shadow);
+}
+.portal{
+  position:relative;padding:34px 32px 32px;display:flex;flex-direction:column;gap:14px;
+  transition:background .2s ease;
+}
+.portal + .portal{border-inline-start:1px solid var(--line)}
+.portal::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,var(--p1),var(--p2))}
+.portal-trainee{--p1:#13315c;--p2:#3b6ea8;background:linear-gradient(165deg,#f8fbff 0%,#eff4fb 100%)}
+.portal-trainer{--p1:#0b2545;--p2:#13315c;background:linear-gradient(165deg,#f9fafc 0%,#eef1f7 100%)}
+.portal-icon{
+  width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(140deg,var(--p1),var(--p2));
+  box-shadow:0 10px 24px color-mix(in srgb, var(--p1) 30%, transparent);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.portal:hover .portal-icon{transform:translateY(-2px);box-shadow:0 14px 30px color-mix(in srgb, var(--p1) 36%, transparent)}
+.portal h2{font-size:22px;color:var(--ink);margin-top:2px}
+.portal-line{font-size:13.5px;color:var(--muted);line-height:1.85;max-width:34ch}
+.portal-form{margin-top:auto;padding-top:8px;display:grid;gap:10px}
+.portal-field{display:grid;gap:6px}
+.portal-label{font-size:12.5px;color:var(--ink-soft);font-weight:500}
+.portal-field select{
+  font-family:inherit;font-size:14px;padding:11px 13px;color:var(--ink);
+  border:1px solid #d9e1ee;border-radius:12px;background:#fff;width:100%;
+}
+.portal-field select:focus{outline:2px solid var(--p1);outline-offset:1px}
+.portal-tools{display:flex;flex-wrap:wrap;gap:8px}
+.tool-link{
+  font-size:12.5px;padding:8px 12px;border-radius:11px;color:var(--ink-soft);
+  background:#fff;border:1px solid #e3eaf4;transition:border-color .15s ease,color .15s ease;
+}
+.tool-link:hover{border-color:var(--p1);color:var(--ink)}
+.portal .btn{
+  width:100%;justify-content:center;align-items:center;min-height:54px;line-height:1.35;
+  padding:13px 18px;font-size:14.5px;
+  background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;
+  box-shadow:0 10px 24px color-mix(in srgb, var(--p1) 28%, transparent);
+}
+.portal .btn:hover{filter:brightness(1.06)}
+
+/* ---------- حركة الدخول ---------- */
+@keyframes homeRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.home-head{animation:homeRise .5s cubic-bezier(.22,.9,.24,1) both}
+.split{animation:homeRise .55s cubic-bezier(.22,.9,.24,1) .06s both}
+
+/* ---------- الموبايل ---------- */
+@media (max-width:860px){
+  .home{padding:24px 16px 52px}
+  .split{grid-template-columns:1fr}
+  .portal{padding:24px 20px 22px;gap:12px}
+  .portal + .portal{border-inline-start:0;border-top:1px solid var(--line)}
+  .portal-line{max-width:none}
+  .home-head h1{font-size:22px}
+}
+@media (max-width:420px){
+  .portal-icon{width:50px;height:50px;border-radius:16px}
+  .portal h2{font-size:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  .home-head,.split{animation:none}
+  .portal-icon,.portal-tools{display:flex;flex-wrap:wrap;gap:8px}
+.tool-link{
+  font-size:12.5px;padding:8px 12px;border-radius:11px;color:var(--ink-soft);
+  background:#fff;border:1px solid #e3eaf4;transition:border-color .15s ease,color .15s ease;
+}
+.tool-link:hover{border-color:var(--p1);color:var(--ink)}
+.portal .btn{transition:none}
+}
