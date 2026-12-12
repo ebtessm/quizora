@@ -185,7 +185,7 @@
         '<h1>لوحة المدرب</h1>' +
         '' +
         (msg ? '<div class="dash-error">' + esc(msg) + '</div>' : '') +
-        '<label>البريد الإلكتروني<input type="email" id="loginEmail" placeholder="name@example.com" autocomplete="username"></label>' +
+        '<label>البريد أو اسم المستخدم<input type="text" id="loginEmail" placeholder="البريد أو اسم المستخدم" autocomplete="username" dir="ltr"></label>' +
         '<label>كلمة المرور<input type="password" id="loginPass" autocomplete="current-password"></label>' +
         '<button class="btn btn-primary" id="loginBtn">دخول</button>' +
         '' +
