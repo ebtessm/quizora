@@ -5,38 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كويزورا — جدول الجلسات</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2313315c'/%3E%3Cpath d='M20 18h18a6 6 0 0 1 6 6v22H26a6 6 0 0 1-6-6z' fill='%23ffffff'/%3E%3Cpath d='M26 26h12M26 33h12M26 40h8' stroke='%2313315c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/styles.css?v=20261208-33">
+<link rel="stylesheet" href="assets/styles.css?v=20261213-1">
 <style>
   .imp-wrap { max-width: 980px; margin: 0 auto; padding: 18px 14px 40px; }
   .imp-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; margin-bottom: 16px; }
-  .imp-card h2 { margin: 0 0 6px; font-size: 18px; }
-  .imp-card p { margin: 0 0 12px; color: #475569; font-size: 14px; line-height: 1.7; }
+  .imp-card h2 { margin: 0 0 6px; font-size:20px; }
+  .imp-card p { margin: 0 0 12px; color: #475569; font-size:15px; line-height: 1.7; }
   .imp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .imp-drop { display: block; border: 2px dashed var(--qz-navy-border); border-radius: 14px; padding: 18px; text-align: center; color: var(--qz-navy); cursor: pointer; margin-top: 12px; font-size: 14px; }
+  .imp-drop { display: block; border: 2px dashed var(--qz-navy-border); border-radius: 14px; padding: 18px; text-align: center; color: var(--qz-navy); cursor: pointer; margin-top: 12px; font-size:15px; }
   .imp-drop input { display:block; max-width:100%; margin:6px auto 0; color:var(--qz-navy); font:inherit; }
   input[type=file]::file-selector-button { background:var(--qz-navy); color:#fff; border:0; border-radius:8px; padding:5px 10px; font:inherit; }
-  .imp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .imp-table { width: 100%; border-collapse: collapse; font-size:14.5px; }
   .imp-table th, .imp-table td { border-bottom: 1px solid #e2e8f0; padding: 7px 6px; text-align: center; white-space: nowrap; }
   .imp-table th { background: var(--qz-navy-soft); color: var(--qz-navy); font-weight: 700; }
   .imp-table td.mid { text-align: right; white-space: normal; }
   .imp-scroll { overflow-x: auto; }
-  .st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+  .st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size:14px; }
   .st-new { background: var(--qz-navy-tint); color: var(--qz-navy-dark); }
   .st-exists { background: #fef3c7; color: #92400e; }
   .st-dup { background: #f1f5f9; color: #475569; }
   .st-error { background: #fee2e2; color: #991b1b; }
-  .imp-counts { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; font-size: 13px; }
+  .imp-counts { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; font-size:14.5px; }
   .imp-counts span { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 5px 10px; }
-  .imp-msg { margin-top: 10px; font-size: 14px; }
+  .imp-msg { margin-top: 10px; font-size:15px; }
   .imp-msg.err { color: #b91c1c; }
   .imp-msg.ok { color: var(--qz-navy); }
-  .imp-empty { color: #64748b; font-size: 14px; }
-  .imp-field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
+  .imp-empty { color: #64748b; font-size:15px; }
+  .imp-field { display: flex; align-items: center; gap: 8px; font-size:14.5px; color: #334155; }
   .imp-field select, .imp-field input { font: inherit; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
   .imp-login { display: grid; gap: 10px; }
-  .imp-login label { display: grid; gap: 6px; font-size: 13px; color: #334155; }
-  .imp-who { font-size: 13px; color: var(--qz-navy); }
-  .imp-card .btn { background: var(--qz-navy); color: #fff; border: 1px solid var(--qz-navy); border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 13.5px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .imp-login label { display: grid; gap: 6px; font-size:14.5px; color: #334155; }
+  .imp-who { font-size:14.5px; color: var(--qz-navy); }
+  .imp-card .btn { background: var(--qz-navy); color: #fff; border: 1px solid var(--qz-navy); border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size:14.5px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .imp-card .btn:active { transform: translateY(1px); }
   .imp-card .btn:disabled { background: #cbd5e1; border-color: #cbd5e1; color: #475569; cursor: not-allowed; }
   .imp-card .btn-ghost { background: #fff; color: var(--qz-navy); border: 1px solid var(--qz-navy-border); }
@@ -44,10 +44,11 @@
 
   .audit-list{margin-top:6px}
   .audit-row{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#f8fafc}
-  .audit-when{font-size:11.5px;color:#64748b;text-align:right;margin-bottom:4px}
-  .audit-what{font-size:13px;font-weight:700;color:#0f172a;line-height:1.8}
+  .audit-when{font-size:14px;color:#64748b;text-align:right;margin-bottom:4px}
+  .audit-what{font-size:14.5px;font-weight:700;color:#0f172a;line-height:1.8}
 </style>
 <link rel="stylesheet" href="assets/theme.css?v=5">
+<link rel="stylesheet" href="assets/type.css?v=1">
 </head>
 <body>
 <header class="topbar">

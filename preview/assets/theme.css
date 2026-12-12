@@ -36,7 +36,7 @@ body > header.dash-top {
   border: 1px solid var(--qz-navy-tint);
   border-radius: 999px;
   color: var(--qz-navy);
-  font-size: 12px;
+  font-size:14px;
   white-space: nowrap;
 }
 .qz-views-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--qz-navy); }
@@ -53,7 +53,7 @@ body:has(> #qzGate) #qzGate { padding-block-start: 120px; overflow: auto; }
   .dash-filters select, .dash-filters input { min-width: 0; max-width: 100%; box-sizing: border-box; }
   .topbar-inner, .qz-stick .topbar-inner { flex-wrap: wrap; padding: 8px 12px; gap: 6px 12px; }
   .topbar-meta { gap: 4px; }
-  header .chip { padding: 3px 8px; font-size: 12px; }
+  header .chip { padding: 3px 8px; font-size:14px; }
   body > header.dash-top { gap: 4px 12px; padding: 8px 12px; }
   body:has(> #qzGate) #qzGate { padding-block-start: 146px; }
 }
@@ -62,4 +62,4 @@ body:has(> #qzGate) #qzGate { padding-block-start: 120px; overflow: auto; }
 #dashboardLogout[hidden], #dashboardTools[hidden] { display: none; }
 #dashboardLogout { padding: 6px 14px; border-radius: 10px; }
 .dash-tools { max-width: 1180px; margin: 0 auto; padding: 10px 16px 0; display:flex; gap: 12px; flex-wrap: wrap; }
-.dash-tools a { background: #fff; border: 1px solid var(--qz-navy-tint); border-radius: 8px; color: var(--qz-navy); padding: 5px 10px; font-size: 13px; }
+.dash-tools a { background: #fff; border: 1px solid var(--qz-navy-tint); border-radius: 8px; color: var(--qz-navy); padding: 5px 10px; font-size:14.5px; }

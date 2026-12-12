@@ -1,0 +1,22 @@
+/* تمريرة أحجام القراءة — تُحمَّل بعد كل الأنماط */
+html { font-size: 16.5px; }
+body { font-size: 16.5px; line-height: 1.85; }
+
+h1 { font-size: 30px !important; }
+h2, .dash-card h2, .card h2 { font-size: 20px !important; }
+h3 { font-size: 17px !important; }
+
+table { font-size: 15px !important; }
+table th, table td { font-size: 15px !important; padding-top: 12px; padding-bottom: 12px; line-height: 1.65; }
+.dash-table th, .dash-table td { padding: 12px 12px !important; }
+
+label, .imp-field, .dash-hint, .muted, .footer, .footer-author, small { font-size: 14px !important; }
+.tag, .chip, .st { font-size: 13.5px !important; }
+
+button, .btn, input, select, textarea { font-size: 15px !important; }
+input[type="number"] { font-size: 15px !important; }
+
+.kpi b, .dev-num, .big-num { font-size: 32px !important; }
+.kpi span { font-size: 14px !important; }
+
+.kpi, .dash-card, .card { padding-top: 18px; padding-bottom: 18px; }
