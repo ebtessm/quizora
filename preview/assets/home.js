@@ -12,7 +12,7 @@
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  function pageFor(id) { return STATIC[id] || ('group.html?g=' + encodeURIComponent(id)); }
+  function pageFor(id) { return STATIC[id] || ('group/?g=' + encodeURIComponent(id)); }
   function device() {
     try {
       var v = localStorage.getItem('quizora-device-v1');
