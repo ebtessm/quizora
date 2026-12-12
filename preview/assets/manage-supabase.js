@@ -229,6 +229,29 @@
     },
 
     /* ------------------------------ الحضور ------------------------------- */
+    attendance_seed: function (p) {
+      var sid = p.session;
+      if (!sid) return Promise.resolve({ error: 'اختر جلسة أولًا.' });
+      return Promise.all([
+        rest('session_codes?select=code,trainee_name,active&session_id=eq.' + q(sid)),
+        rest('session_attendance?select=code&session_id=eq.' + q(sid))
+      ]).then(function (res) {
+        var have = {};
+        (res[1] || []).forEach(function (r) { have[r.code] = 1; });
+        var add = (res[0] || []).filter(function (c) {
+          return c.active !== false && c.code && !have[c.code];
+        });
+        if (!add.length) return { added: 0 };
+        return rest('session_attendance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify(add.map(function (c) {
+            return { session_id: Number(sid), code: c.code, trainee_name: c.trainee_name || '', status: 'غائب', recorded_by: p.by || email() || 'instructor' };
+          }))
+        }).then(function () { return { added: add.length }; });
+      }).catch(function (e) { return { error: String(e.message || e).slice(0, 160) }; });
+    },
+
     attendance_list: function (p) {
       var qs = 'session_attendance?select=*&order=session_id.asc';
       if (p.session) qs += '&session_id=eq.' + q(p.session);
