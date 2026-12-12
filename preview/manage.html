@@ -88,6 +88,23 @@
   </div>
 
 
+  <div class="card" id="leavesCard">
+    <h2>إجازات المتدربين</h2>
+    <div class="row">
+      <label class="muted">المتدرب (اتركيه فارغًا لإجازة المجموعة) <input id="lvName" type="text"></label>
+      <label class="muted">من <input id="lvFrom" type="date"></label>
+      <label class="muted">إلى <input id="lvTo" type="date"></label>
+      <label class="muted">النوع <input id="lvKind" type="text" placeholder="إجازة / مرضية"></label>
+      <label class="muted">ملاحظة <input id="lvNote" type="text"></label>
+      <button class="primary" id="lvAdd" type="button">إضافة إجازة</button>
+      <span class="muted" id="lvErr"></span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>المتدرب</th><th>من</th><th>إلى</th><th>النوع</th><th>ملاحظة</th><th>إدارة</th></tr></thead>
+      <tbody id="lvRows"><tr><td colspan="6" class="muted">لا إجازات مسجلة.</td></tr></tbody>
+    </table></div>
+  </div>
+
   <div class="card" id="attCard">
     <h2>حضور وغياب الجلسة</h2>
     <div class="row">
