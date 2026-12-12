@@ -114,6 +114,7 @@
     <div class="row">
       <label class="muted">الجلسة <select id="attSession"></select></label>
       <button class="primary" id="attLoad" type="button">تحميل المتدربين</button>
+      <button class="quiet" id="attExport" type="button" disabled>تصدير الحضور CSV</button>
       <span class="muted" id="attMsg" role="status"></span>
     </div>
     <table style="margin-top:10px">
@@ -169,7 +170,8 @@
     <div class="row">
       <label>عدد الأكواد <input id="codeCount" type="number" min="1" max="200" value="5" style="width:80px"></label>
       <button class="primary" id="genBtn">توليد</button>
-      <button class="quiet" id="exportBtn">تصدير CSV للمجموعة</button>
+      <button class="quiet" id="exportBtn" type="button">تصدير CSV للمجموعة</button>
+      <button class="quiet" id="exportXlsxBtn" type="button">تصدير Excel للمجموعة</button>
       <span class="err" id="codesErr"></span>
     </div>
     <table style="margin-top:10px">
@@ -184,7 +186,8 @@
 
 <script src="assets/config.js?v=12.5"></script>
 <script src="assets/manage-supabase.js?v=5"></script>
-<script src="assets/manage.js?v=16"></script>
+<script src="assets/schedule-import.js?v=20261208-33"></script>
+<script src="assets/manage.js?v=17"></script>
 <script src="assets/role-gate.js?v=1"></script>
 </body>
 </html>

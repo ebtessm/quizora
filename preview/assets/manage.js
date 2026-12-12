@@ -321,23 +321,40 @@
       });
   };
 
-  el('exportBtn').onclick = function () {
-    api('codes_export', { group: state.group }).then(function (r) {
-      if (!Array.isArray(r)) { el('codesErr').textContent = (r && r.error) || 'تعذر التصدير'; return; }
-      var head = ['code', 'name', 'job_title', 'department', 'state', 'entered_at', 'day', 'date', 'subject'];
-      var lines = [head.join(',')];
-      r.forEach(function (c) {
-        var row = [c.code, c.full_name, c.job_title || '', c.department || '', c.state, c.entered_at || '', c.day_no, c.session_date, c.subject_id];
-        lines.push(row.map(function (v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; }).join(','));
-      });
-      var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'quizora-codes-' + state.group + '.csv';
-      a.click();
-    });
-  };
+  function downloadTable(blob, filename) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
 
+  function csvTable(rows) {
+    return new Blob(['\ufeff' + rows.map(function (row) {
+      return row.map(function (v) {
+        var cell = String(v === null || v === undefined ? '' : v);
+        if (/^\s*[=+@-]|^[\t\r\n]/.test(cell)) cell = "'" + cell;
+        return '"' + cell.replace(/"/g, '""') + '"';
+      }).join(',');
+    }).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  }
+
+  function exportCodes(format) {
+    var group = state.group;
+    el('codesErr').textContent = '';
+    api('codes_export', { group: group }).then(function (r) {
+      if (!Array.isArray(r)) { el('codesErr').textContent = 'تعذّر تصدير الأكواد.'; return; }
+      if (!r.length) { el('codesErr').textContent = 'لا توجد أكواد للتصدير.'; return; }
+      var data = [['الكود', 'الاسم', 'المسمى الوظيفي', 'الإدارة', 'الحالة', 'وقت الدخول', 'اليوم', 'التاريخ', 'رمز المادة']];
+      r.forEach(function (c) { data.push([c.code, c.full_name, c.job_title, c.department, c.state, c.entered_at, c.day_no, c.session_date, c.subject_id]); });
+      var blob = format === 'xlsx' ? window.QUIZORA_IMPORT.writeXlsx(data, { sheetName: 'الأكواد' }) : csvTable(data);
+      downloadTable(blob, 'quizora-codes-' + group + '.' + format);
+    }).catch(function () { el('codesErr').textContent = 'تعذّر تصدير الأكواد.'; });
+  }
+
+  el('exportBtn').onclick = function () { exportCodes('csv'); };
+  el('exportXlsxBtn').onclick = function () { exportCodes('xlsx'); };
 
   /* ---------------- المدربون (قائمة الاقتراح في تعديل الجلسة) ---------------- */
   function loadTrainers() {
@@ -351,6 +368,7 @@
   }
 
   /* ---------------- الحضور والغياب ---------------- */
+  var attTicket = 0, attCache = null;
   var ATT = { present: 'حاضر', excused: 'غياب بعذر', absent: 'غياب بدون عذر' };
 
   function fillSessions() {
@@ -360,7 +378,7 @@
     sel.innerHTML = state.sessions.map(function (s) {
       return '<option value="' + esc(s.id) + '">جلسة ' + esc(s.day_no) + ' · ' + esc(s.session_date) + ' · ' + esc(s.title || '') + '</option>';
     }).join('');
-    if (cur) sel.value = cur;
+    if (cur && Array.prototype.some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
   }
 
   function paintAttendance(rows, sessionId) {
@@ -380,9 +398,11 @@
     Array.prototype.forEach.call(box.querySelectorAll('[data-att]'), function (b) {
       b.onclick = function () {
         var parts = b.getAttribute('data-att').split('|');
+        var group = state.group;
         api('attendance_save', {
           session: parts[0], code: parts[1], status: parts[2], by: 'instructor'
         }).then(function (r) {
+          if (group !== state.group || parts[0] !== el('attSession').value) return;
           if (r && r.error) { el('attMsg').textContent = r.error; return; }
           el('attMsg').textContent = 'تم تسجيل الحالة.';
           loadAttendance(parts[0]);
@@ -391,25 +411,48 @@
     });
   }
 
+  function resetAttendance() {
+    attTicket++;
+    attCache = null;
+    el('attExport').disabled = true;
+    el('attMsg').textContent = '';
+    el('attRows').innerHTML = '<tr><td colspan="3" class="muted">لم تُحمَّل قائمة المتدربين.</td></tr>';
+  }
+
   function loadAttendance(sessionId) {
     var box = el('attRows');
     if (!box) return;
+    var request = ++attTicket;
+    var group = state.group;
+    attCache = null;
+    el('attExport').disabled = true;
     box.innerHTML = '<tr><td colspan="3" class="muted">جار التحميل…</td></tr>';
-    api('attendance_list', { group: state.group, session: sessionId }).then(function (r) {
-      if (r && r.error) {
-        box.innerHTML = '<tr><td colspan="3" class="err">تعذر التحميل: ' + esc(r.error) +
-          '</td></tr>';
+    api('attendance_list', { group: group, session: sessionId }).then(function (r) {
+      if (request !== attTicket || state.group !== group || el('attSession').value !== String(sessionId)) return;
+      if (!Array.isArray(r)) {
+        box.innerHTML = '<tr><td colspan="3" class="err">تعذّر تحميل الحضور.</td></tr>';
         return;
       }
-      paintAttendance(Array.isArray(r) ? r : [], sessionId);
+      attCache = { group: group, session: sessionId, rows: r };
+      el('attExport').disabled = !r.length;
+      paintAttendance(r, sessionId);
     });
   }
 
-  if (el('attLoad')) el('attLoad').onclick = function () {
+  el('attSession').onchange = resetAttendance;
+  el('attLoad').onclick = function () {
     var sel = el('attSession');
-    if (!sel || !sel.value) { el('attMsg').textContent = 'يجب اختيار جلسة.'; return; }
+    if (!sel.value) { el('attMsg').textContent = 'يجب اختيار جلسة.'; return; }
     el('attMsg').textContent = '';
     loadAttendance(sel.value);
+  };
+  el('attExport').onclick = function () {
+    if (!attCache || !attCache.rows.length) return;
+    var data = [['المجموعة', 'رقم الجلسة', 'اليوم', 'التاريخ', 'المادة', 'الاسم', 'الكود', 'حالة الحضور']];
+    attCache.rows.forEach(function (r) {
+      data.push([attCache.group, attCache.session, r.day_no, r.session_date, r.title, r.trainee_name || r.full_name, r.code, ATT[r.status] || 'لم تُسجَّل الحالة']);
+    });
+    downloadTable(csvTable(data), 'quizora-attendance-' + attCache.group + '-' + attCache.session + '.csv');
   };
 
   /* ---------------- الإجازات ---------------- */
@@ -529,10 +572,11 @@
     state.group = el('group').value;
     el('editPanel').style.display = 'none';
     el('codesPanel').style.display = 'none';
+    el('attSession').innerHTML = '';
+    resetAttendance();
     loadSessions();
     loadLeaves();
     loadExams();
-    el('attRows').innerHTML = '<tr><td colspan="3" class="muted">اختر جلسة.</td></tr>';
   };
   gate();
 })();
