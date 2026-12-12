@@ -112,7 +112,7 @@
     CODES = [];
     if (!sid) { box.textContent = 'يجب اختيار جلسة.'; return Promise.resolve([]); }
     box.textContent = 'جارٍ تحميل الأكواد…';
-    return get('session_codes?select=id,code,session_id,active,created_at&group_id=eq.' + enc(group) + '&session_id=eq.' + enc(sid) + '&order=created_at.desc,id.desc').then(function(rows) {
+    return get('session_codes?select=id,code,session_id,active,created_at,trainee_name&group_id=eq.' + enc(group) + '&session_id=eq.' + enc(sid) + '&order=created_at.desc,id.desc').then(function(rows) {
       if (request !== codeFetch || group !== GROUP || sid !== sel.value) return [];
       if (!Array.isArray(rows)) throw new Error('تعذّر تحميل الأكواد.');
       CODES = rows;

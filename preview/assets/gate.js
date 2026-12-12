@@ -130,7 +130,7 @@
       '<h2>كويزورا</h2>' +
       '<p>أدخل الكود الخاص بك للوصول إلى المجموعة والاختبار.</p>' +
       '<input id="qzCode" maxlength="6" autocomplete="off" placeholder="------" inputmode="latin">' +
-      '<input id="qzName" class="qzName" maxlength="60" placeholder="الاسم الكامل" autocomplete="off" hidden>' +
+      '<input id="qzName" class="qzName" maxlength="60" placeholder="الاسم الكامل" autocomplete="off">' +
       '<button id="qzGo">دخول</button>' +
       '<div class="qzerr" id="qzErr"></div>' +
       '<div class="qzhint">اطلب الكود من المدرب.</div>' +
@@ -158,7 +158,7 @@
             if (reason === 'name required') {
               nm.hidden = false;
               nm.focus();
-              err.textContent = 'هذا الكود غير مسجّل باسم بعد. أدخل الاسم الكامل ليُثبَّت على الكود.';
+              err.textContent = 'أدخل الاسم الكامل.';
             } else if (reason === 'name mismatch') {
               err.textContent = 'هذا الكود مستخدم باسم ' + clean(res.trainee_name) + '.';
             } else if (reason === 'inactive') {
