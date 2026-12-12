@@ -30,7 +30,7 @@
     box.id = 'qzForgot';
     box.style.cssText = 'margin:10px 0 0;text-align:right;font-size:13px';
     box.innerHTML =
-      '<button type="button" id="qzForgotBtn" style="background:none;border:0;color:#1a73e8;cursor:pointer;font:inherit;padding:0">نسيت كلمة المرور</button>' +
+      '<button type="button" id="qzForgotBtn" style="background:none;border:0;color:var(--qz-navy, #13315c);cursor:pointer;font:inherit;padding:0">نسيت كلمة المرور</button>' +
       '<div id="qzForgotMsg" style="margin-top:6px;font-size:13px;line-height:1.7" hidden></div>';
     host.parentNode.insertBefore(box, host.nextSibling);
 
@@ -68,7 +68,7 @@
       '<div style="display:grid;gap:8px;max-width:360px">' +
       '<input id="qzPw1" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit">' +
       '<input id="qzPw2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور الجديدة" style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit">' +
-      '<button id="qzPwBtn" type="button" style="padding:10px 14px;border:1px solid #1a73e8;border-radius:10px;background:#1a73e8;color:#fff;font:inherit;cursor:pointer">تغيير كلمة المرور</button>' +
+      '<button id="qzPwBtn" type="button" style="padding:10px 14px;border:1px solid var(--qz-navy, #13315c);border-radius:10px;background:var(--qz-navy, #13315c);color:#fff;font:inherit;cursor:pointer">تغيير كلمة المرور</button>' +
       '<div id="qzPwMsg" style="font-size:13px;line-height:1.7" hidden></div>' +
       '</div>';
     host.appendChild(card);

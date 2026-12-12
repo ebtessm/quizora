@@ -199,8 +199,8 @@
       '<div class="muted" style="margin-bottom:12px">يوم ' + esc(s.day_no) + ' — ' + esc(s.session_date) + '</div>' +
       '<select id="qzMatSel" style="width:100%;padding:10px;border:1px solid #c9c9c9;border-radius:10px;font-size:15px;font-family:inherit;background:#fff">' + opts.join('') + '</select>' +
       '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">' +
-        '<button id="qzMatOk" style="flex:1;min-width:130px;padding:10px 14px;border:0;border-radius:10px;background:#1a73e8;color:#fff;font-size:15px;cursor:pointer;font-family:inherit">تعيين المادة</button>' +
-        '<button id="qzMatUp" style="flex:1;min-width:130px;padding:10px 14px;border:1px solid #1a73e8;border-radius:10px;background:#fff;color:#1a73e8;font-size:15px;cursor:pointer;font-family:inherit">رفع ملف جديد</button>' +
+        '<button id="qzMatOk" style="flex:1;min-width:130px;padding:10px 14px;border:0;border-radius:10px;background:var(--qz-navy, #13315c);color:#fff;font-size:15px;cursor:pointer;font-family:inherit">تعيين المادة</button>' +
+        '<button id="qzMatUp" style="flex:1;min-width:130px;padding:10px 14px;border:1px solid var(--qz-navy, #13315c);border-radius:10px;background:#fff;color:var(--qz-navy, #13315c);font-size:15px;cursor:pointer;font-family:inherit">رفع ملف جديد</button>' +
         '<button id="qzMatCancel" style="padding:10px 16px;border:1px solid #c9c9c9;border-radius:10px;background:#fff;font-size:15px;cursor:pointer;font-family:inherit">إلغاء</button>' +
       '</div></div>';
     document.body.appendChild(wrap);

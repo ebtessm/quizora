@@ -138,7 +138,7 @@
     rpc('qz_set_temp_password', { p_email: email }).then(function (pw) {
       var v = typeof pw === 'string' ? pw : (pw && pw.qz_set_temp_password) || '';
       out.hidden = false;
-      out.innerHTML = '<div style="padding:10px 12px;border:1px dashed #1a73e8;border-radius:10px;background:#f8fafc">' +
+      out.innerHTML = '<div style="padding:10px 12px;border:1px dashed var(--qz-navy, #13315c);border-radius:10px;background:#f8fafc">' +
         '<div style="font-size:13px;color:#475569">كلمة المرور المؤقتة لـ <b dir="ltr">' + esc(email) + '</b> (تظهر مرة واحدة):</div>' +
         '<div style="font:700 20px/1.6 monospace;letter-spacing:2px;margin-top:6px" dir="ltr">' + esc(v) + '</div>' +
         '<div style="font-size:12.5px;color:#b91c1c;margin-top:6px">سلّمها للمدرب شفهيًا. سيُطلب منه تغييرها عند أول دخول.</div></div>';
@@ -233,7 +233,7 @@
     rpc('qz_admin_create_user', { p_email: mail_, p_full_name: (nm.value || '').trim() || mail_, p_role: rl.value, p_password: pw })
       .then(function () {
         out.hidden = false;
-        out.innerHTML = '<div style="padding:10px 12px;border:1px dashed #1a73e8;border-radius:10px;background:#f8fafc">' +
+        out.innerHTML = '<div style="padding:10px 12px;border:1px dashed var(--qz-navy, #13315c);border-radius:10px;background:#f8fafc">' +
           '<div style="font-size:13px;color:#475569">الحساب: <b dir="ltr">' + esc(mail_) + '</b> — كلمة المرور المؤقتة (تظهر مرة واحدة):</div>' +
           '<div style="font:700 20px/1.6 monospace;letter-spacing:2px;margin-top:6px" dir="ltr">' + esc(pw) + '</div>' +
           '<div style="font-size:12.5px;color:#b91c1c;margin-top:6px">سيُطلب من المستخدم تغييرها عند أول دخول.</div></div>';

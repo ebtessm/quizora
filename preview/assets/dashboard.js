@@ -180,6 +180,8 @@
   }
 
   function renderLogin(msg) {
+    $('dashboardLogout').hidden = true;
+    $('dashboardTools').hidden = true;
     $('dashApp').innerHTML =
       '<div class="dash-login">' +
         '<h1>لوحة المدرب</h1>' +
@@ -210,9 +212,11 @@
 
   function startDashboard() {
     $('dashApp').innerHTML = shell();
-    $('logoutBtn').addEventListener('click', function () {
+    $('dashboardTools').hidden = false;
+    $('dashboardLogout').hidden = false;
+    $('dashboardLogout').onclick = function () {
       api.signOut().then(function () { user = null; renderLogin(); });
-    });
+    };
     $('refreshBtn').addEventListener('click', function () { load(); });
     if ($('devCsvBtn')) $('devCsvBtn').addEventListener('click', devCsv);
     $('csvBtn').addEventListener('click', function () {
@@ -285,7 +289,6 @@
         '<div class="dash-actions">' +
           '<button class="btn btn-quiet" id="refreshBtn">تحديث</button>' +
           '<button class="btn btn-secondary" id="csvBtn">تنزيل CSV لإكسل</button>' +
-          '<button class="btn btn-quiet" id="logoutBtn">خروج</button>' +
         '</div>' +
       '</div>' +
       '<div class="dash-filters">' +

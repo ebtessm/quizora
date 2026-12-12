@@ -57,3 +57,9 @@ body:has(> #qzGate) #qzGate { padding-block-start: 120px; overflow: auto; }
   body > header.dash-top { gap: 4px 12px; padding: 8px 12px; }
   body:has(> #qzGate) #qzGate { padding-block-start: 146px; }
 }
+
+.btn.btn-primary, .portal .btn { background: var(--qz-navy); color: #fff; }
+#dashboardLogout[hidden], #dashboardTools[hidden] { display: none; }
+#dashboardLogout { padding: 6px 14px; border-radius: 10px; }
+.dash-tools { max-width: 1180px; margin: 0 auto; padding: 10px 16px 0; display:flex; gap: 12px; flex-wrap: wrap; }
+.dash-tools a { background: #fff; border: 1px solid var(--qz-navy-tint); border-radius: 8px; color: var(--qz-navy); padding: 5px 10px; font-size: 13px; }
