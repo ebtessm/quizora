@@ -631,3 +631,21 @@ p{margin:0}
   .drag-zones{grid-template-columns:1fr}
   .order-btn{width:40px;height:40px}
 }
+
+/* ===== زر الصوت في شريط الاختبار ===== */
+.test-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sound-toggle{
+  width:46px;height:46px;flex:0 0 auto;border-radius:14px;cursor:pointer;
+  display:grid;place-items:center;background:#fff;border:1px solid #eef2f8;
+  color:var(--c1,#13315c);box-shadow:var(--shadow-sm);
+  transition:transform .12s ease,border-color .15s ease,background .15s ease,color .15s ease;
+}
+.sound-toggle:hover{border-color:color-mix(in srgb, var(--c1,#13315c) 45%, #eef2f8)}
+.sound-toggle:active{transform:translateY(1px)}
+.sound-toggle.off{color:#94a3b8;background:#f7f9fc}
+.sound-toggle svg{width:20px;height:20px}
+.sound-toggle:focus-visible{outline:2px solid var(--c1,#13315c);outline-offset:2px}
+@media (max-width:640px){
+  .test-tools{gap:8px}
+  .sound-toggle{width:44px;height:44px;border-radius:12px}
+}
