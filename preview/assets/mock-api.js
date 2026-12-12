@@ -78,6 +78,52 @@
     var marks = D.marks.map(function (m) { return { session_id: m.session_id, marked_at: m.marked_at }; });
     return { attempts: atts, marks: marks };
   }
+  /* نفس قواعد التقدير في assets/logic.js وأنواع الأسئلة الستة */
+  function normText(v) {
+    var t = String(v === null || v === undefined ? '' : v);
+    t = t.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+    t = t.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627');
+    t = t.replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0629/g, '\u0647');
+    t = t.replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); });
+    return t.replace(/\s+/g, ' ').replace(/^ | $/g, '').toLowerCase();
+  }
+  function jparse(t, d) { try { return JSON.parse(t); } catch (e) { return d; } }
+  function qCorrect(q, a) {
+    var t = q.question_type || 'single';
+    if (t === 'fill') {
+      var g = normText(a && a.text);
+      if (!g) return false;
+      var acc = String(q.answer_text || '').split('|').map(normText);
+      for (var i = 0; i < acc.length; i++) if (acc[i] && acc[i] === g) return true;
+      return false;
+    }
+    if (t === 'multi') {
+      var key = jparse(q.answer_json, []);
+      var got = Array.isArray(a && a.chosen) ? a.chosen.map(Number) : [];
+      if (!got.length || got.length !== key.length) return false;
+      var x = got.slice().sort(function (m, n) { return m - n; });
+      var y = key.map(Number).sort(function (m, n) { return m - n; });
+      for (var k = 0; k < x.length; k++) if (x[k] !== y[k]) return false;
+      return true;
+    }
+    if (t === 'order') {
+      var seq = jparse(q.answer_json, []);
+      var cur = Array.isArray(a && a.chosen) ? a.chosen.map(Number) : [];
+      if (cur.length !== seq.length) return false;
+      for (var m = 0; m < cur.length; m++) if (cur[m] !== Number(seq[m])) return false;
+      return true;
+    }
+    if (t === 'drag') {
+      var d = jparse(q.answer_json, { items: [] });
+      var items = d.items || [];
+      var placed = Array.isArray(a && a.chosen) ? a.chosen : [];
+      if (!items.length || placed.length !== items.length) return false;
+      for (var j = 0; j < items.length; j++) if (Number(placed[j]) !== Number(items[j].g)) return false;
+      return true;
+    }
+    return a && a.chosen !== null && a.chosen !== undefined && Number(a.chosen) === Number(q.answer_index);
+  }
+
   function submit(p) {
     var s = sessionById(p.session);
     if (!s) return { error: 'missing fields' };
@@ -88,7 +134,7 @@
     given.forEach(function (a) {
       var q = null;
       for (var i = 0; i < qs.length; i++) if (String(qs[i].id) === String(a.question_id)) q = qs[i];
-      if (q && Number(a.chosen) === Number(q.answer_index)) score++;
+      if (q && qCorrect(q, a)) score++;
     });
     var at = new Date();
     var id = 'att-live-' + nextId();
@@ -495,7 +541,16 @@
     catalogue: catalogue, instructor_attempts: instructorAttempts, control: control, delete_attempt: deleteAttempt,
     devstats: devStats, exam_sessions: examSessions,
     diag: function () { return { ok: true, note: 'نسخة معاينة: البيانات تجريبية، مفيش قاعدة بيانات.' }; },
-    questions_export: function () { return []; }
+    questions_export: function () {
+      return D.questions.map(function (q) {
+        var s = sessionById(q.session_id) || {};
+        return { id: q.id, group_id: s.group_id, day_no: s.day_no, subject: s.subject_id,
+                 position: q.position, body: q.body, choices_json: q.choices_json,
+                 answer_index: q.answer_index, page_label: q.page_label, note: q.note,
+                 question_type: q.question_type || 'single',
+                 answer_text: q.answer_text || null, answer_json: q.answer_json || null };
+      });
+    }
   };
 
   var NEED_LOGIN = ['catalogue', 'instructor_attempts', 'control', 'delete_attempt', 'devstats', 'exam_sessions',
@@ -598,7 +653,7 @@
     a.setAttribute('style', 'position:fixed;left:12px;bottom:12px;z-index:99998;background:#13315c;color:#fff;' +
       'font:600 11.5px/1 "Noto Sans Arabic",system-ui,sans-serif;padding:8px 12px;border-radius:999px;' +
       'text-decoration:none;box-shadow:0 6px 18px rgba(15,23,42,.28);opacity:.92');
-    a.textContent = 'معاينة · بيانات تجريبية';
+    a.textContent = 'معاينة · البيانات من قاعدة البيانات';
     a.title = 'الرجوع لصفحة المعاينة';
     document.body.appendChild(a);
   }
