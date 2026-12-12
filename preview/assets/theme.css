@@ -44,6 +44,9 @@ body:has(> #qzGate) > header.topbar, body:has(> #qzGate) > .qz-stick { z-index: 
 body:has(> #qzGate) .qz-stick > :not(header) { display: none; }
 body:has(> #qzGate) #qzGate { padding-block-start: 120px; overflow: auto; }
 @media (max-width: 640px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .dash-filters label, .dash-filter, .dash-card, .dash-head > * { min-width: 0; max-width: 100%; }
+  .dash-filters select, .dash-filters input { min-width: 0; max-width: 100%; box-sizing: border-box; }
   .topbar-inner, .qz-stick .topbar-inner { flex-wrap: wrap; padding: 8px 12px; gap: 6px 12px; }
   .topbar-meta { gap: 4px; }
   header .chip { padding: 3px 8px; font-size: 12px; }

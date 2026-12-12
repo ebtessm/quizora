@@ -56,7 +56,7 @@
     var group = window.QUIZORA_GROUP || 'G1';
     /* طبقة التخزين تُحمّل ببصمة وقت قبل إنشاء الواجهة، فلا يقرأ المتصفح نسخة
        قديمة من الكاش بينما ملفات الواجهة نسخة جديدة. */
-    var storeStamp = '?v=' + Math.floor(Date.now() / 60000);
+    var storeStamp = '?v=qz14-' + Math.floor(Date.now() / 60000);
     loadScript(ASSET_BASE + 'store.js' + storeStamp)
       .then(function () { return loadScript(ASSET_BASE + 'store-supabase.js' + storeStamp); })
       .then(function () { return loadScript(ASSET_BASE + 'store-iis.js' + storeStamp); })

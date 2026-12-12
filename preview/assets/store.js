@@ -225,7 +225,7 @@
         phase: phase,
         prematId: r.premat_id || null,
         date: String(r.session_date).slice(0, 10),
-        weekday: r.weekday,
+        weekday: r.weekday || (r.session_date ? new Intl.DateTimeFormat('ar-EG', { weekday: 'long', timeZone: 'UTC' }).format(new Date(r.session_date + 'T00:00:00Z')) : ''),
         time: timeLabel(r.start_time, r.end_time),
         startTime: hhmm(r.start_time),
         endTime: hhmm(r.end_time),
