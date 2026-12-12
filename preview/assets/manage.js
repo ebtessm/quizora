@@ -151,7 +151,8 @@
     el('fDate').value = toDmy(s.session_date);
     el('fPre').value = s.pre_test_minutes != null ? s.pre_test_minutes : (s.test_minutes || 10);
     el('fPost').value = s.post_test_minutes != null ? s.post_test_minutes : (s.test_minutes || 10);
-    el('fTime').textContent = (s.start_time || '') + ' – ' + (s.end_time || '');
+    el('fStart').value = String(s.start_time || '').slice(0, 5);
+    el('fTime').textContent = (s.end_time || '—');
     el('editErr').textContent = '';
     el('editPanel').style.display = 'block';
     loadAudit(id);
@@ -168,6 +169,7 @@
     el('fDate').value = '';
     el('fPre').value = 10;
     el('fPost').value = 10;
+    el('fStart').value = '';
     el('fTime').textContent = '—';
     el('editErr').textContent = '';
     el('editPanel').style.display = 'block';
@@ -222,6 +224,7 @@
       subject: el('fSubject').value,
       instructor: el('fInstructor').value,
       date: toIso(el('fDate').value),
+      start: el('fStart').value,
       pre_minutes: el('fPre').value,
       post_minutes: el('fPost').value,
       by: 'instructor'
@@ -671,7 +674,7 @@
     el('examMsg').textContent = 'جار الإنشاء…';
     api('exam_sessions', {
       exam_action: 'create', group: state.group, phase: phase,
-      exam_date: el('examDate').value || '', exam_minutes: el('examMinutes').value || ''
+      exam_date: toIso(el('examDate').value) || el('examDate').value || '', exam_minutes: el('examMinutes').value || ''
     }).then(function (r) {
       if (r && r.error) {
         el('examMsg').textContent = 'تعذر الإنشاء: ' + r.error;

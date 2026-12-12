@@ -111,6 +111,10 @@
       if (p.subject !== undefined) body.subject_id = p.subject;
       if (p.instructor !== undefined) body.instructor = p.instructor;
       if (p.date !== undefined) body.session_date = p.date;
+      if (p.start !== undefined && /^\d{1,2}:\d{2}$/.test(String(p.start).trim())) {
+        var hm = String(p.start).trim().split(':');
+        body.start_time = ('0' + hm[0]).slice(-2) + ':' + hm[1] + ':00';
+      }
       if (p.pre_minutes !== undefined && p.pre_minutes !== '') body.pre_test_minutes = Number(p.pre_minutes);
       if (p.post_minutes !== undefined && p.post_minutes !== '') body.post_test_minutes = Number(p.post_minutes);
       if (p.material_name !== undefined) body.material_name = p.material_name;

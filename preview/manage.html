@@ -51,7 +51,7 @@
   }
 </style>
 <link rel="stylesheet" href="assets/theme.css?v=5">
-<link rel="stylesheet" href="assets/type.css?v=11">
+<link rel="stylesheet" href="assets/type.css?v=12">
 </head>
 <body>
 <header>
@@ -136,7 +136,7 @@
           <option value="post">بعد التدريب</option>
         </select>
       </label>
-      <label class="muted">التاريخ <input id="examDate" type="date"></label>
+      <label class="muted">التاريخ <input id="examDate" type="text" dir="ltr" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10"></label>
       <label class="muted">المدة (دقائق) <input id="examMinutes" type="number" min="1" max="300" value="20" style="width:100px"></label>
       <button class="primary" id="examCreate">إنشاء</button>
       <span class="muted" id="examMsg"></span>
@@ -155,7 +155,8 @@
       <label>المادة <select id="fSubject"></select></label>
       <label>المدرب <select id="fInstructor"></select></label>
       <label>التاريخ <input id="fDate" type="text" dir="ltr" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10"></label>
-      <label>وقت الجلسة <span id="fTime" class="muted">—</span></label>
+      <label>وقت البدء <input id="fStart" type="text" dir="ltr" inputmode="numeric" placeholder="HH:MM" maxlength="5" style="width:110px"></label>
+      <label>وقت النهاية <span id="fTime" class="muted">—</span></label>
       <label>مدة اختبار قبل (دقائق) <input id="fPre" type="number" min="1" max="300" step="1" style="width:110px"></label>
       <label>مدة اختبار بعد (دقائق) <input id="fPost" type="number" min="1" max="300" step="1" style="width:110px"></label>
       <button class="primary" id="saveBtn">حفظ</button>
@@ -191,9 +192,9 @@
 <footer>كويزورا · إدارة الجلسات · إعداد: ابتسام دسوقي (Ebtessam Desouky)</footer>
 
 <script src="assets/config.js?v=12.5"></script>
-<script src="assets/manage-supabase.js?v=11"></script>
+<script src="assets/manage-supabase.js?v=12"></script>
 <script src="assets/schedule-import.js?v=20261208-33"></script>
-<script src="assets/manage.js?v=13"></script>
+<script src="assets/manage.js?v=14"></script>
 <script src="assets/role-gate.js?v=1"></script>
 <script src="assets/session-bar.js?v=2"></script>
 <script src="assets/session-clear.js?v=1"></script>
