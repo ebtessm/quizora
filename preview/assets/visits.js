@@ -42,7 +42,7 @@
     el.id = 'qzViews';
     el.setAttribute('aria-label', 'عدد الزيارات');
     var css = [
-      'z-index:70',
+      'z-index:100000',
       'display:inline-flex', 'align-items:center', 'gap:7px',
       'padding:5px 12px', 'border-radius:999px',
       'background:#ffffff', 'border:1px solid #e8eef7',
