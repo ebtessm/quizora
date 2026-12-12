@@ -32,7 +32,9 @@
     nodes.forEach(function (n) {
       if (n.nodeType !== 1) return;
       var tag = n.tagName.toLowerCase();
-      if (tag === 'a' || tag === 'select' || (n.querySelector && n.querySelector('select'))) mid.appendChild(n);
+      if (n.classList && (n.classList.contains('brand') || n.classList.contains('brand-block'))) { n.style.display = 'none'; return; }
+      if (tag === 'h1' || (n.querySelector && n.querySelector('.brand'))) { n.style.display = 'none'; return; }
+      mid.appendChild(n);
     });
 
     var left = document.createElement('div');
