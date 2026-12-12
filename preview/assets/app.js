@@ -814,13 +814,13 @@
     try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
     if (ok) {
       [523, 659, 784, 1047].forEach(function (f, i) {
-        tone(ctx, f, i * 0.09, 0.16, 'triangle', 0.26);
-        tone(ctx, f * 2, i * 0.09, 0.1, 'sine', 0.07);
+        tone(ctx, f, i * 0.09, 0.16, 'triangle', 0.5);
+        tone(ctx, f * 2, i * 0.09, 0.1, 'sine', 0.13);
       });
-      tone(ctx, 1568, 0.42, 0.35, 'sine', 0.1);
+      tone(ctx, 1568, 0.42, 0.35, 'sine', 0.18);
     } else {
-      tone(ctx, 180, 0, 0.25, 'sawtooth', 0.18);
-      tone(ctx, 140, 0.1, 0.3, 'sawtooth', 0.15);
+      tone(ctx, 180, 0, 0.25, 'sawtooth', 0.45);
+      tone(ctx, 140, 0.1, 0.3, 'sawtooth', 0.35);
     }
   }
 
@@ -830,7 +830,7 @@
     var ctx = audioContext();
     if (!ctx) return;
     try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
-    tone(ctx, 1050, 0, 0.05, 'square', 0.08);
+    tone(ctx, 1050, 0, 0.05, 'square', 0.16);
   }
 
   /* نغمة إتمام الاختبار */
@@ -839,7 +839,7 @@
     var ctx = audioContext();
     if (!ctx) return;
     try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (e) {}
-    [523, 659, 784, 1047].forEach(function (f, i) { tone(ctx, f, i * 0.14, 0.18, 'triangle', 0.24); });
+    [523, 659, 784, 1047].forEach(function (f, i) { tone(ctx, f, i * 0.14, 0.18, 'triangle', 0.45); });
   }
 
   /* ---------- موسيقى الخلفية: نفس نغمات النسخة القديمة ---------- */
@@ -850,8 +850,8 @@
     var ctx = audioContext();
     if (!ctx || !soundOn) return;
     var f = LOOP_NOTES[musicStep % LOOP_NOTES.length];
-    tone(ctx, f, 0, 0.2, 'triangle', 0.013);
-    if (musicStep % 2 === 0) tone(ctx, f / 2, 0, 0.32, 'sine', 0.009);
+    tone(ctx, f, 0, 0.2, 'triangle', 0.05);
+    if (musicStep % 2 === 0) tone(ctx, f / 2, 0, 0.32, 'sine', 0.03);
     musicStep++;
   }
 
