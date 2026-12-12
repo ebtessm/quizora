@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كويزورا — صفحة الأدمن</title>
+<link rel="stylesheet" href="assets/styles.css?v=20261208-33">
+<style>
+  .ad-wrap{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
+  .ad-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:14px}
+  .ad-card h2{margin:0 0 10px;font-size:17px}
+  .ad-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px}
+  .ad-row input,.ad-row select{padding:8px 10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{border-bottom:1px solid #e2e8f0;padding:7px 6px;text-align:right;vertical-align:top}
+  th{background:#f8fafc;color:#334155}
+  .btn-sm{padding:6px 10px;border:1px solid #1a73e8;border-radius:9px;background:#fff;color:#1a73e8;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+  .muted{color:#64748b;font-size:12.5px}
+  .ad-scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="index.html"><span class="brand-text"><strong>كويزورا</strong><small>صفحة الأدمن</small></span></a>
+  <div class="topbar-meta"><span class="chip" id="who"></span><button class="chip" id="outBtn" type="button">خروج</button></div>
+</div></header>
+
+<div class="ad-wrap">
+  <section class="ad-card" id="loginCard" hidden>
+    <h2>دخول الأدمن</h2>
+    <div class="ad-row"><input id="lgEmail" type="text" placeholder="البريد أو اسم المستخدم" dir="ltr"><input id="lgPass" type="password" placeholder="كلمة المرور"><button class="btn-sm" id="lgBtn" type="button">دخول</button></div>
+    <div id="lgMsg" class="muted" hidden></div>
+  </section>
+
+  <section class="ad-card" id="notAdmin" hidden><h2>هذه الصفحة مخصصة لحساب الأدمن.</h2></section>
+
+  <div id="panel" hidden>
+    <section class="ad-card">
+      <h2>طلبات استعادة كلمة المرور</h2>
+      <div id="reqCount" class="muted"></div>
+      <div class="ad-scroll"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th></tr></thead><tbody id="reqRows"></tbody></table></div>
+      <div id="tempOut" style="margin-top:10px" hidden></div>
+      <h2 style="margin-top:16px">المدربون</h2>
+      <div class="ad-scroll"><table><thead><tr><th>البريد</th><th>الاسم</th><th>الدور</th><th>كلمة مؤقتة</th><th>الإجراء</th></tr></thead><tbody id="trRows"></tbody></table></div>
+    </section>
+
+    <section class="ad-card">
+      <h2>سجل التدقيق</h2>
+      <div class="ad-row">
+        <label>من <input id="auFrom" type="date"></label>
+        <label>إلى <input id="auTo" type="date"></label>
+        <input id="auWho" placeholder="المستخدم">
+        <select id="auAct">
+          <option value="">كل الحركات</option>
+          <option value="session_update">تعديل جلسة</option>
+          <option value="code_generate">توليد كود</option>
+          <option value="password_request">طلب استعادة</option>
+          <option value="password_reset_by_admin">تعيين كلمة مؤقتة</option>
+          <option value="group_create">إنشاء مجموعة</option>
+          <option value="attempt_delete">حذف محاولة</option>
+          <option value="code_invalid">كود غير صحيح</option>
+        </select>
+        <input id="auTxt" placeholder="بحث نصي">
+        <button class="btn-sm" id="auGo" type="button">عرض</button>
+        <button class="btn-sm" id="auCsv" type="button">تنزيل CSV</button>
+        <span id="auCount" class="muted"></span>
+      </div>
+      <div class="ad-scroll"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الدور</th><th>الحركة</th><th>الكيان</th><th>المعرف</th><th>التفاصيل</th></tr></thead><tbody id="auRows"></tbody></table></div>
+    </section>
+
+    <section class="ad-card">
+      <h2>صندوق البريد</h2>
+      <div class="ad-row"><span id="inbCount" class="muted"></span><button class="btn-sm" id="inbGo" type="button">تحديث</button></div>
+      <div class="ad-scroll"><table><thead><tr><th>الوقت</th><th>النوع</th><th>الرسالة</th><th>الأهمية</th><th>الإجراء</th></tr></thead><tbody id="inbRows"></tbody></table></div>
+    </section>
+  </div>
+</div>
+
+<script src="assets/config.js?v=20261208-33"></script>
+<script src="assets/admin.js?v=1"></script>
+</body>
+</html>
