@@ -67,7 +67,7 @@
         'apikey': ANON,
         'Authorization': 'Bearer ' + ANON,
         'Content-Type': 'application/json',
-        'Prefer': 'resolution=ignore-duplicates,return=minimal'
+        'Prefer': 'return=minimal'
       },
       body: JSON.stringify([{ page: page, device_id: device() }])
     }).catch(function () {});
