@@ -57,7 +57,7 @@ input[type="number"] { font-size: 15px !important; }
 }
 
 /* لا نص مقطوع داخل الخلايا أو الوسوم */
-td, th { word-break: break-word; }
+td, th { overflow-wrap: break-word; word-break: normal; }
 .tag, .chip, .st { white-space: normal; }
 
 /* صفحة جدول الجلسات: تقليل الفراغ الميت */
@@ -73,3 +73,30 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, tex
   border: 1.5px solid #b9c6d6 !important; background: #fff !important; border-radius: 10px !important;
 }
 input:focus, select:focus, textarea:focus { border-color: #13315c !important; outline: 2px solid rgba(19,49,92,.18); }
+
+
+/* جدول المدربين: أعمدة تتسع ولا تُقطع */
+table { table-layout: auto !important; }
+.table-wrap, .tbl-scroll { overflow-x: auto; }
+
+/* هيدر موحّد لكل الصفحات الإدارية */
+.qz-hdr { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 68px;
+  padding: 12px 20px !important; background: #fff !important; color: #132340 !important;
+  border-bottom: 1px solid #e4e9f2; box-shadow: none !important; position: sticky; top: 0; z-index: 60; }
+.qz-hdr-right { display: flex; align-items: center; }
+.qz-hdr .qz-brand-link { display: flex; align-items: center; gap: 10px; text-decoration: none;
+  color: #132340; font-weight: 700; font-size: 19px; cursor: pointer; border-radius: 12px; padding: 4px 8px; }
+.qz-hdr .qz-brand-link:hover { background: rgba(19,49,92,.06); }
+.qz-hdr-mid { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.qz-hdr-mid h1 { font-size: 18px !important; margin: 0 !important; color: #132340 !important; font-weight: 700; }
+.qz-hdr-mid .sub, .qz-hdr-mid span { font-size: 14.5px; color: #5b6b88; }
+.qz-hdr-mid a { font-size: 14.5px; font-weight: 600; padding: 8px 14px; border: 1px solid #d5dbe4;
+  border-radius: 10px; background: #fff; color: #13315c; text-decoration: none; }
+.qz-hdr-mid a:hover { background: #eef2f8; }
+.qz-hdr-mid select { font-size: 14.5px; padding: 8px 10px; border: 1.5px solid #b9c6d6; border-radius: 10px; background: #fff; }
+.qz-hdr-actions { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
+.qz-hdr-actions .qz-who { font-size: 14.5px; color: #3d4f6e; }
+.qz-hdr-actions .qz-who b { color: #132340; }
+.qz-hdr-actions button { font: inherit; font-size: 14.5px; font-weight: 700; padding: 9px 20px; border-radius: 10px;
+  border: 1px solid #13315c; background: #13315c; color: #fff; cursor: pointer; }
+.qz-hdr-actions button:hover { background: #0b2545; }
