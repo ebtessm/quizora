@@ -75,11 +75,6 @@
     return get('sessions?select=' + cols + '&group_id=eq.' + enc(GROUP) + '&order=day_no.asc')
       .then(function (rows) { SESS = rows || []; return SESS; });
   }
-  function loadCodes() {
-    var cols = 'id,code,session_id,active,created_at';
-    return get('session_codes?select=' + cols + '&group_id=eq.' + enc(GROUP) + '&order=created_at.asc')
-      .then(function (rows) { CODES = rows || []; return CODES; });
-  }
   function sessionOf(id) {
     for (var i = 0; i < SESS.length; i++) if (String(SESS[i].id) === String(id)) return SESS[i];
     return null;
@@ -100,15 +95,45 @@
     if (!list.length) { box.innerHTML = '<span class="imp-empty">لا توجد أكواد.</span>'; return; }
     var head = '<thead><tr><th>الكود</th><th>الحالة</th><th></th></tr></thead>';
     var body = list.map(function (c) {
-      return '<tr><td dir="ltr"><span class="code">' + esc(c.code) + '</span></td>' +
-        '<td>' + stateChip(c.active) + '</td>' +
+      return '<tr data-code-row="' + esc(c.id) + '"><td dir="ltr"><span class="code">' + esc(c.code) + '</span></td>' +
+        '<td>' + (/^[A-Z0-9]{6}$/.test(c.code) ? stateChip(c.active) : '<span class="st st-error">غير صالح للبوابة (صيغة قديمة)</span>') + '</td>' +
         '<td><button class="btn btn-ghost" type="button" data-code="' + esc(c.id) + '" data-active="' + (c.active ? '1' : '0') + '">' +
         (c.active ? 'إيقاف' : 'تنشيط') + '</button></td></tr>';
     }).join('');
     box.innerHTML = '<div class="imp-scroll"><table class="imp-table">' + head + '<tbody>' + body + '</tbody></table></div>';
   }
 
-  function refreshCodes() { return loadCodes().then(renderCodes); }
+  var codeFetch = 0;
+  function refreshCodes() {
+    var sel = $('#codeSession'), box = $('#codeList');
+    if (!sel || !box) return Promise.resolve([]);
+    var sid = sel.value, group = GROUP, request = ++codeFetch;
+    CODES = [];
+    if (!sid) { box.textContent = 'يجب اختيار جلسة.'; return Promise.resolve([]); }
+    box.textContent = 'جارٍ تحميل الأكواد…';
+    return get('session_codes?select=id,code,session_id,active,created_at&group_id=eq.' + enc(group) + '&session_id=eq.' + enc(sid) + '&order=created_at.desc,id.desc').then(function(rows) {
+      if (request !== codeFetch || group !== GROUP || sid !== sel.value) return [];
+      if (!Array.isArray(rows)) throw new Error('تعذّر تحميل الأكواد.');
+      CODES = rows;
+      renderCodes();
+      return rows;
+    }).catch(function(error) {
+      if (request === codeFetch) box.textContent = 'تعذّر تحميل الأكواد. يُرجى إعادة المحاولة.';
+      throw error;
+    });
+  }
+  function generateCodes(sid,n) {
+    return window.QZ_MANAGE.api('codes_generate',{session:sid,count:n}).then(function(rows) {
+      if (!Array.isArray(rows) || rows.length !== n) throw new Error('تعذّر تأكيد توليد الأكواد.');
+      return rows;
+    });
+  }
+  function setCodeActive(id,next) {
+    return window.QZ_MANAGE.api('code_update',{code_id:id,active:next?'1':'0'}).then(function(r) {
+      if (!r || !r.ok) throw new Error('تعذّر تغيير حالة الكود.');
+      return refreshCodes();
+    });
+  }
 
   function fillSessionPicker() {
     var sel = $('#codeSession');
@@ -118,7 +143,7 @@
       var label = 'اليوم ' + s.day_no + ' · ' + (SUBJ[s.subject_id] || '') + ' · ' + s.session_date;
       return '<option value="' + esc(s.id) + '">' + esc(label) + '</option>';
     }).join('');
-    if (prev) sel.value = prev;
+    if (prev && Array.from(sel.options).some(function(o) { return o.value === prev; })) sel.value = prev;
   }
 
   var CODES_BOUND = false;
@@ -129,20 +154,26 @@
     if (CODES_BOUND) { fillSessionPicker(); return refreshCodes(); }
     CODES_BOUND = true;
     fillSessionPicker();
-    refreshCodes();
-    sel.addEventListener('change', renderCodes);
+    refreshCodes().catch(function(){});
+    sel.addEventListener('change', function () { $('#genMsg').hidden = true; refreshCodes().catch(function(){}); });
     $('#genBtn').addEventListener('click', function () {
-      var n = parseInt($('#attCount').value, 10);
-      var msg = $('#genMsg');
-      if (!n || n < 1) { msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'عدد غير صالح.'; return; }
-      msg.hidden = false; msg.className = 'imp-msg'; msg.textContent = '';
-      rpc('gen_session_codes', { p_session_id: Number(sel.value), p_count: n })
-        .then(function (made) {
-          msg.className = 'imp-msg ok';
-          msg.textContent = 'تم توليد ' + made + ' كود.';
-          return refreshCodes();
-        })
-        .catch(function (e) { msg.className = 'imp-msg err'; msg.textContent = (e.message || 'تعذر التوليد.'); });
+      var n = Number($('#attCount').value), sid = sel.value, group = GROUP;
+      var msg = $('#genMsg'), btn = $('#genBtn'), grp = $('#groupSel'), generated = false;
+      msg.hidden = false; msg.className = 'imp-msg err';
+      if (!sid || !Number.isInteger(n) || n < 1 || n > 60) { msg.textContent = 'يجب اختيار جلسة وإدخال عدد صحيح من 1 إلى 60.'; return; }
+      msg.className = 'imp-msg'; msg.textContent = 'جارٍ توليد الأكواد…';
+      btn.disabled = true; sel.disabled = true; if (grp) grp.disabled = true;
+      generateCodes(sid,n).then(function(made) {
+        generated = true;
+        return refreshCodes().then(function(shown) {
+          var visible = new Set(shown.map(function(c) { return String(c.id); }));
+          if (group !== GROUP || sel.value !== sid || !made.every(function(c) { return visible.has(String(c.id)); })) throw new Error('تعذّر التحقق من ظهور الأكواد.');
+          msg.className = 'imp-msg ok'; msg.textContent = 'تم توليد ' + made.length + ' كود.';
+        });
+      }).catch(function() {
+        msg.className = 'imp-msg err';
+        msg.textContent = generated ? 'حُفظت الأكواد، لكن تعذّر تأكيد ظهورها. يُرجى تحديث الصفحة قبل إعادة التوليد.' : 'تعذّر تأكيد التوليد. يُرجى التحقق من القائمة قبل إعادة المحاولة.';
+      }).finally(function() { btn.disabled = false; sel.disabled = false; if (grp) grp.disabled = false; });
     });
     document.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-code]') : null;
@@ -150,8 +181,7 @@
       var id = b.getAttribute('data-code');
       var next = b.getAttribute('data-active') !== '1';
       b.disabled = true;
-      rpc('set_session_code_active', { p_code_id: id, p_active: next })
-        .then(refreshCodes)
+      setCodeActive(id,next)
         .catch(function () { b.disabled = false; });
     });
   }
@@ -279,8 +309,8 @@
     codes: function () { return CODES.slice(); },
     sessions: function () { return SESS.slice(); },
     refresh: function () { return refreshCodes(); },
-    generate: function (sid, n) { return rpc('gen_session_codes', { p_session_id: Number(sid), p_count: n }).then(refreshCodes); },
-    setActive: function (id, on) { return rpc('set_session_code_active', { p_code_id: id, p_active: !!on }).then(refreshCodes); },
+    generate: function (sid, n) { return generateCodes(sid,n).then(refreshCodes); },
+    setActive: function (id, on) { return setCodeActive(id,!!on); },
     attendance: function () { return attendanceRows(); },
     exportRows: function (rows) { exportAttendance(rows); },
     signIn: signIn,

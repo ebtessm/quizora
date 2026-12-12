@@ -285,7 +285,10 @@
   }
 
   function loadCodes(id) {
+    el('codeRows').innerHTML = '<tr><td colspan="7">جارٍ تحميل الأكواد…</td></tr>';
     api('codes_list', { session: id }).then(function (r) {
+      if (!state.current || String(state.current.id) !== String(id)) return;
+      if (!Array.isArray(r)) { el('codeRows').innerHTML = '<tr><td colspan="7" class="err">تعذّر تحميل الأكواد.</td></tr>'; return; }
       state.codes = Array.isArray(r) ? r : [];
       if (!state.codes.length) {
         el('codeRows').innerHTML = '<tr><td colspan="7" class="muted">لا أكواد بعد.</td></tr>';
@@ -297,7 +300,7 @@
           '<td><input data-f="full_name" value="' + esc(c.full_name) + '" size="14"></td>' +
           '<td><input data-f="job_title" value="' + esc(c.job_title || '') + '" size="12"></td>' +
           '<td><input data-f="department" value="' + esc(c.department || '') + '" size="12"></td>' +
-          '<td>' + (Number(c.is_active) ? '<span class="tag">مفعل</span>' : '<span class="tag off">موقوف</span>') + '</td>' +
+          '<td>' + (!/^[A-Z0-9]{6}$/.test(c.code) ? '<span class="tag off">غير صالح للبوابة (صيغة قديمة)</span>' : Number(c.is_active) ? '<span class="tag">مفعل</span>' : '<span class="tag off">موقوف</span>') + '</td>' +
           '<td class="muted">' + esc(c.entered_at || '—') + '</td>' +
           '<td><div class="row">' +
             '<button class="quiet" data-save="' + esc(c.id) + '">حفظ</button>' +
