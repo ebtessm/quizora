@@ -102,7 +102,7 @@
           return rest('session_audit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-            body: JSON.stringify([{ session_id: sid, changed_by: p.by || email() || 'instructor', old_row: '{}', new_row: JSON.stringify(body), changes: JSON.stringify(Object.keys(body)) }])
+            body: JSON.stringify([{ session_id: sid, changed_by: p.by || email() || 'instructor', old_row: {}, new_row: body, changes: JSON.stringify(Object.keys(body)) }])
           }).catch(function () {});
         })
         .then(function () { return { ok: true }; });
