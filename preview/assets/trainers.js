@@ -23,6 +23,7 @@
     } catch (e) { return '00000000-0000-4000-8000-000000000001'; }
   }
   function api(action, params) {
+    if (window.QZ_TRAINERS && window.QZ_TRAINERS.api) return window.QZ_TRAINERS.api(action, params);
     var body = new URLSearchParams();
     body.set('a', action);
     body.set('device', deviceId());
