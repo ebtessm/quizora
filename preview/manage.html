@@ -21,6 +21,9 @@
   button { cursor:pointer; }
   button.primary { background:var(--teal); color:#fff; border-color:var(--teal); }
   button.quiet { background:#f1f5f9; }
+  .att-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .att-btn { background:#eef2f8; color:var(--teal); }
+  .att-btn[aria-pressed="true"] { background:var(--teal); border-color:var(--teal); color:#fff; font-weight:700; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .muted { color:var(--muted); font-size:13.5px; }
   .tag { display:inline-block; padding:0 6px; border-radius:6px; background:#eef2f8; color:var(--teal); font-size:11px; }
@@ -91,7 +94,7 @@
   <div class="card" id="leavesCard">
     <h2>إجازات المتدربين</h2>
     <div class="row">
-      <label class="muted">المتدرب (اتركيه فارغًا لإجازة المجموعة) <input id="lvName" type="text"></label>
+      <label class="muted">اسم المتدرب (اختياري لإجازة المجموعة) <input id="lvName" type="text"></label>
       <label class="muted">من <input id="lvFrom" type="date"></label>
       <label class="muted">إلى <input id="lvTo" type="date"></label>
       <label class="muted">النوع <input id="lvKind" type="text" placeholder="إجازة / مرضية"></label>
@@ -109,9 +112,8 @@
     <h2>حضور وغياب الجلسة</h2>
     <div class="row">
       <label class="muted">الجلسة <select id="attSession"></select></label>
-      <button class="primary" id="attLoad">عرض</button>
-      <button id="attSeedBtn" type="button">تحميل المتدربين</button>
-      <span class="muted" id="attMsg"></span>
+      <button class="primary" id="attLoad" type="button">تحميل المتدربين</button>
+      <span class="muted" id="attMsg" role="status"></span>
     </div>
     <table style="margin-top:10px">
       <thead><tr><th>الاسم</th><th>الكود</th><th>الحالة</th></tr></thead>
@@ -180,8 +182,8 @@
 <footer>كويزورا · إدارة الجلسات · إعداد: ابتسام دسوقي (Ebtessam Desouky)</footer>
 
 <script src="assets/config.js?v=12.5"></script>
-<script src="assets/manage-supabase.js?v=4"></script>
-<script src="assets/manage.js?v=15"></script>
+<script src="assets/manage-supabase.js?v=5"></script>
+<script src="assets/manage.js?v=16"></script>
 <script src="assets/role-gate.js?v=1"></script>
 </body>
 </html>

@@ -229,63 +229,38 @@
     },
 
     /* ------------------------------ الحضور ------------------------------- */
-    attendance_seed: function (p) {
-      var sid = p.session;
-      if (!sid) return Promise.resolve({ error: 'اختر جلسة أولًا.' });
-      return Promise.all([
-        rest('session_codes?select=code,trainee_name,active&session_id=eq.' + q(sid)),
-        rest('session_attendance?select=code&session_id=eq.' + q(sid))
-      ]).then(function (res) {
-        var have = {};
-        (res[1] || []).forEach(function (r) { have[r.code] = 1; });
-        var add = (res[0] || []).filter(function (c) {
-          return c.active !== false && c.code && !have[c.code];
-        });
-        if (!add.length) return { added: 0 };
-        return rest('session_attendance', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify(add.map(function (c) {
-            return { session_id: Number(sid), code: c.code, trainee_name: c.trainee_name || '', status: 'غائب', recorded_by: p.by || email() || 'instructor' };
-          }))
-        }).then(function () { return { added: add.length }; });
-      }).catch(function (e) { return { error: String(e.message || e).slice(0, 160) }; });
-    },
-
     attendance_list: function (p) {
-      var qs = 'session_attendance?select=*&order=session_id.asc';
-      if (p.session) qs += '&session_id=eq.' + q(p.session);
+      if (!p.session) return Promise.resolve([]);
+      var sid = q(p.session);
       return Promise.all([
-        rest(qs),
-        rest('sessions?select=id,day_no,session_date,title,group_id' + (p.session ? '&id=eq.' + q(p.session) : '&group_id=eq.' + q(p.group)))
+        rest('sessions?select=id,day_no,session_date,title,group_id&id=eq.' + sid + '&group_id=eq.' + q(p.group)),
+        rest('session_attendance?select=*&session_id=eq.' + sid),
+        rest('session_codes?select=code,trainee_name&session_id=eq.' + sid + '&active=is.true&order=created_at.asc')
       ]).then(function (res) {
-        var sm = {};
-        (res[1] || []).forEach(function (s) { sm[s.id] = s; });
-        return (res[0] || []).filter(function (a) { return sm[a.session_id]; }).map(function (a) {
-          var s = sm[a.session_id] || {};
-          return {
-            session_id: a.session_id, code: a.code, trainee_name: a.trainee_name,
-            status: a.status, note: a.note, recorded_at: a.recorded_at,
-            day_no: s.day_no, session_date: s.session_date, title: s.title
-          };
+        var session = (res[0] || [])[0];
+        if (!session) return [];
+        var rows = new Map();
+        (res[2] || []).forEach(function (c) {
+          if (c.code) rows.set(c.code, { code: c.code, trainee_name: c.trainee_name, status: '' });
+        });
+        (res[1] || []).forEach(function (a) {
+          if (!a.code) return;
+          var planned = rows.get(a.code);
+          rows.set(a.code, Object.assign({}, a, {
+            trainee_name: a.trainee_name || (planned && planned.trainee_name) || ''
+          }));
+        });
+        return Array.from(rows.values(), function (a) {
+          return Object.assign({ session_id: session.id }, a, {
+            day_no: session.day_no, session_date: session.session_date, title: session.title
+          });
         });
       });
     },
-    attendance_seed: function (p) {
-      return rest('session_codes?select=code,trainee_name&session_id=eq.' + q(p.session) + '&active=is.true').then(function (codes) {
-        var rows = (codes || []).filter(function (c) { return c.code; }).map(function (c) {
-          return { session_id: Number(p.session), code: c.code, status: 'absent', recorded_by: p.by || email() || 'instructor' };
-        });
-        if (!rows.length) return { ok: true, added: 0 };
-        return rest('session_attendance', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify(rows)
-        }).then(function () { return { ok: true, added: rows.length }; });
-      });
-    },
-
     attendance_save: function (p) {
+      if (!p.session || !p.code || ['present', 'excused', 'absent'].indexOf(p.status) < 0) {
+        return Promise.resolve({ error: 'بيانات الحضور غير صالحة.' });
+      }
       return rest('session_attendance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },

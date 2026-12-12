@@ -367,15 +367,15 @@
     var box = el('attRows');
     if (!box) return;
     if (!rows.length) {
-      box.innerHTML = '<tr><td colspan="3" class="muted">لا يوجد متدربون مسجلون على هذه الجلسة. اضغط «تحميل المتدربين» لتحضير القائمة من أكواد الجلسة.</td></tr>';
+      box.innerHTML = '<tr><td colspan="3" class="muted">لا توجد أكواد نشطة أو سجلات حضور لهذه الجلسة.</td></tr>';
       return;
     }
     box.innerHTML = rows.map(function (r) {
       var code = r.code || '';
       var buttons = ['present', 'excused', 'absent'].map(function (k) {
-        return '<button class="att-btn' + (r.status === k ? ' on-' + k : '') + '" data-att="' + esc(sessionId) + '|' + esc(code) + '|' + k + '">' + ATT[k] + '</button>';
+        return '<button type="button" class="att-btn" aria-pressed="' + (r.status === k) + '" data-att="' + esc(sessionId) + '|' + esc(code) + '|' + k + '">' + ATT[k] + '</button>';
       }).join('');
-      return '<tr><td>' + esc(r.trainee_name || r.full_name || '') + '</td><td>' + esc(code) + '</td><td><div class="att-row">' + buttons + '</div></td></tr>';
+      return '<tr><td data-l="الاسم">' + esc(r.trainee_name || r.full_name || '') + '</td><td data-l="الكود">' + esc(code) + '</td><td data-l="الحالة"><div class="att-row">' + buttons + (ATT[r.status] ? '' : '<span class="muted">لم تُسجَّل الحالة</span>') + '</div></td></tr>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('[data-att]'), function (b) {
       b.onclick = function () {
@@ -384,20 +384,10 @@
           session: parts[0], code: parts[1], status: parts[2], by: 'instructor'
         }).then(function (r) {
           if (r && r.error) { el('attMsg').textContent = r.error; return; }
-          el('attMsg').textContent = 'تم التسجيل';
+          el('attMsg').textContent = 'تم تسجيل الحالة.';
           loadAttendance(parts[0]);
         });
       };
-    });
-  }
-
-  function seedAttendance(sessionId) {
-    if (!sessionId) { el('attMsg').textContent = 'اختر جلسة أولًا.'; return; }
-    el('attMsg').textContent = 'جار تحميل المتدربين…';
-    api('attendance_seed', { session: sessionId, by: 'instructor' }).then(function (r) {
-      if (r && r.error) { el('attMsg').textContent = r.error; return; }
-      el('attMsg').textContent = (r && r.added) ? ('تم تحميل ' + r.added + ' متدرب') : 'لا توجد أكواد مسجلة لهذه الجلسة';
-      loadAttendance(sessionId);
     });
   }
 
@@ -408,20 +398,16 @@
     api('attendance_list', { group: state.group, session: sessionId }).then(function (r) {
       if (r && r.error) {
         box.innerHTML = '<tr><td colspan="3" class="err">تعذر التحميل: ' + esc(r.error) +
-          (r.error === 'unknown action' ? ' — شغّل السكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
+          '</td></tr>';
         return;
       }
       paintAttendance(Array.isArray(r) ? r : [], sessionId);
     });
   }
 
-  if (el('attSeedBtn')) el('attSeedBtn').onclick = function () {
-    seedAttendance(el('attSession') ? el('attSession').value : '');
-  };
-
   if (el('attLoad')) el('attLoad').onclick = function () {
     var sel = el('attSession');
-    if (!sel || !sel.value) { el('attMsg').textContent = 'اختر جلسة.'; return; }
+    if (!sel || !sel.value) { el('attMsg').textContent = 'يجب اختيار جلسة.'; return; }
     el('attMsg').textContent = '';
     loadAttendance(sel.value);
   };
