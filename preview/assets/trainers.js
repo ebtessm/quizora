@@ -250,7 +250,10 @@
           var tr = b.closest('tr');
           function get(f) { var i = tr.querySelector('[data-f="' + f + '"]'); return i ? i.value : ''; }
           var subs = (state.picked[b.getAttribute('data-save')] || []).join(',');
-          var miss = missingOf({ code: get('code'), full_name: get('full_name'), phone: get('phone'), email: get('email') });
+          var miss = [];
+          if (String(get('full_name') || '').trim().length < 3) miss.push('الاسم');
+          if (get('phone') && !validPhone(get('phone'))) miss.push('الهاتف');
+          if (get('email') && !validEmail(get('email'))) miss.push('البريد');
           if (miss.length) { window.alert('ناقص أو غير صحيح: ' + miss.join(' · ')); return; }
           var id = b.getAttribute('data-save');
           api('trainer_save', {
