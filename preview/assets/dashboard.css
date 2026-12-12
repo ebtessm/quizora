@@ -29,6 +29,8 @@
 .dash-filters label { font-size: 12.5px; color: #475569; display: flex; flex-direction: column; gap: 6px; }
 .dash-filters select { font: inherit; font-size: 13.5px; padding: 8px 10px; border: 1px solid #d5dbe4; border-radius: 9px; background: #fbfcfd; min-width: 210px; }
 .dash-hint { font-size: 12.5px; color: #7c8798; }
+.dash-filters input[type="date"] { font: inherit; font-size: 13.5px; padding: 8px 10px; border: 1px solid #d5dbe4; border-radius: 9px; background: #fbfcfd; min-width: 160px; color: #13315c; }
+.dash-filters-inline { margin: 0 0 12px; padding: 0; border: 0; background: transparent; gap: 10px; }
 
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
 .kpi { background: #fff; border: 1px solid #e5e9ef; border-radius: 14px; padding: 14px 16px; }
