@@ -98,7 +98,7 @@
       $('#notAdmin').hidden = true;
       $('#panel').hidden = false;
       $('#who').textContent = 'حساب الأدمن: ' + (sessionStorage.getItem(EM) || '');
-      return Promise.all([loadRequests(), loadAudit(), loadInbox()]);
+      return Promise.all([loadRequests(), loadAudit(), loadInbox(), loadAccounts()]);
     }).catch(function () { showLogin(); });
   }
   function showLogin() {
@@ -196,6 +196,65 @@
     });
   }
 
+  function loadAccounts() {
+    var box = document.getElementById('accRows');
+    return rest('instructors?select=email,full_name,role,is_active,must_change_password&order=added_at.asc').then(function (rows) {
+      var roles = ['admin','supervisor','trainer','data_entry','viewer'];
+      box.innerHTML = (rows || []).map(function (a) {
+        var opts = roles.map(function (r) {
+          return '<option value="' + r + '"' + (a.role === r ? ' selected' : '') + '>' + r + '</option>';
+        }).join('');
+        return '<tr><td dir="ltr">' + esc(a.email) + '</td><td>' + esc(a.full_name || '—') + '</td>' +
+          '<td><select data-role="' + esc(a.email) + '">' + opts + '</select></td>' +
+          '<td>' + (a.is_active ? 'مفعّل' : 'موقوف') + '</td><td>—</td>' +
+          '<td><button class="btn-sm" data-act="' + esc(a.email) + '" data-on="' + (a.is_active ? '0' : '1') + '">' +
+          (a.is_active ? 'إيقاف' : 'تفعيل') + '</button> ' +
+          '<button class="btn-sm" data-set="' + esc(a.email) + '">إعادة تعيين</button></td></tr>';
+      }).join('') || '<tr><td colspan="6">لا توجد حسابات.</td></tr>';
+    }).catch(function () { box.innerHTML = '<tr><td colspan="6">تعذر تحميل الحسابات.</td></tr>'; });
+  }
+
+  function tempPw() {
+    var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ', b = '23456789', s = '';
+    for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)];
+    for (var j = 0; j < 4; j++) s += b[Math.floor(Math.random() * b.length)];
+    return s;
+  }
+
+  function createAccount() {
+    var em = document.getElementById('nuEmail'), nm = document.getElementById('nuName'), rl = document.getElementById('nuRole');
+    var msg = document.getElementById('nuMsg'), out = document.getElementById('nuOut');
+    var mail_ = String(em.value || '').trim();
+    if (!mail_) { say(msg, 'اكتب البريد أولًا.', false); return; }
+    if (mail_.indexOf('@') === -1) mail_ = mail_ + '@quizora.app';
+    var pw = tempPw();
+    say(msg, 'جارٍ الإنشاء…', true);
+    rpc('qz_admin_create_user', { p_email: mail_, p_full_name: (nm.value || '').trim() || mail_, p_role: rl.value, p_password: pw })
+      .then(function () {
+        out.hidden = false;
+        out.innerHTML = '<div style="padding:10px 12px;border:1px dashed #1a73e8;border-radius:10px;background:#f8fafc">' +
+          '<div style="font-size:13px;color:#475569">الحساب: <b dir="ltr">' + esc(mail_) + '</b> — كلمة المرور المؤقتة (تظهر مرة واحدة):</div>' +
+          '<div style="font:700 20px/1.6 monospace;letter-spacing:2px;margin-top:6px" dir="ltr">' + esc(pw) + '</div>' +
+          '<div style="font-size:12.5px;color:#b91c1c;margin-top:6px">سيُطلب من المستخدم تغييرها عند أول دخول.</div></div>';
+        say(msg, 'تم إنشاء الحساب.', true);
+        em.value = ''; nm.value = '';
+        loadAccounts();
+      })
+      .catch(function (e) { say(msg, 'تعذر الإنشاء: ' + String(e.message || e).slice(0, 90), false); });
+  }
+
+  function setRole(email, role) {
+    rpc('qz_admin_set_role', { p_email: email, p_role: role })
+      .then(function () { loadAccounts(); })
+      .catch(function () { loadAccounts(); });
+  }
+
+  function setActive(email, on) {
+    rpc('qz_admin_set_active', { p_email: email, p_active: on })
+      .then(function () { loadAccounts(); })
+      .catch(function () { loadAccounts(); });
+  }
+
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t) return;
@@ -206,6 +265,8 @@
       return;
     }
     if (t.getAttribute && t.getAttribute('data-set')) { setTemp(t.getAttribute('data-set')); return; }
+    if (t.id === 'nuBtn') { createAccount(); return; }
+    if (t.getAttribute && t.getAttribute('data-act')) { setActive(t.getAttribute('data-act'), t.getAttribute('data-on') === '1'); return; }
     if (t.id === 'auGo') { loadAudit(); return; }
     if (t.id === 'auCsv') {
       download('audit-log.csv', csv(AUDIT_ROWS.map(function (r) {
@@ -219,6 +280,11 @@
         method: 'PATCH', body: JSON.stringify({ read_at: new Date().toISOString() })
       }).then(loadInbox).catch(function () {});
     }
+  });
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.getAttribute && t.getAttribute('data-role')) { setRole(t.getAttribute('data-role'), t.value); }
   });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
