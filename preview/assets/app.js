@@ -258,7 +258,7 @@
     var subjectChips = used.map(function (k) {
       var sub = C.subjects[k];
       var count = C.sessions.filter(function (s) { return s.subject === k; }).length;
-      return '<span class="subject-chip" style="--sc:' + sub.c1 + ';--sc2:' + sub.c2 + '">' + esc(sub.name) + ' <b>' + count + ' جلسات</b></span>';
+      return '<span class="subject-chip" style="--sc:' + sub.c1 + ';--sc2:' + sub.c2 + '">' + esc(sub.name) + ' <b>' + count + (count === 1 ? ' جلسة' : ' جلسات') + '</b></span>';
     }).join('');
 
     var missingCount = C.sessions.filter(function (s) { return s.missing; }).length;
