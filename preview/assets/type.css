@@ -49,3 +49,18 @@ input[type="number"] { font-size: 15px !important; }
   #sessionList td:nth-child(7)::before { content: "ملف المادة"; }
   #sessionList td:nth-child(8)::before { content: "تعديل"; }
 }
+
+
+/* شبكة ثلاثية لشريط اختيار الجلسة في صفحة الأسئلة */
+@media (min-width: 641px) {
+  .dash-filters.dash-filters-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* لا نص مقطوع داخل الخلايا أو الوسوم */
+td, th { word-break: break-word; }
+.tag, .chip, .st { white-space: normal; }
+
+/* صفحة جدول الجلسات: تقليل الفراغ الميت */
+#importCard .imp-actions { gap: 10px; margin-bottom: 8px; }
+#importCard .imp-field { flex: 1 1 260px; }
+#importCard .imp-field select { width: 100%; }

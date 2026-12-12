@@ -139,9 +139,9 @@
       var v = typeof pw === 'string' ? pw : (pw && pw.qz_set_temp_password) || '';
       out.hidden = false;
       out.innerHTML = '<div style="padding:10px 12px;border:1px dashed var(--qz-navy, #13315c);border-radius:10px;background:#f8fafc">' +
-        '<div style="font-size:13px;color:#475569">كلمة المرور المؤقتة لـ <b dir="ltr">' + esc(email) + '</b> (تظهر مرة واحدة):</div>' +
+        '<div style="font-size:13.5px;color:#475569">كلمة المرور المؤقتة لـ <b dir="ltr">' + esc(email) + '</b> (تظهر مرة واحدة):</div>' +
         '<div style="font:700 20px/1.6 monospace;letter-spacing:2px;margin-top:6px" dir="ltr">' + esc(v) + '</div>' +
-        '<div style="font-size:12.5px;color:#b91c1c;margin-top:6px">سلّمها للمدرب شفهيًا. سيُطلب منه تغييرها عند أول دخول.</div></div>';
+        '<div style="font-size:13.5px;color:#b91c1c;margin-top:6px">سلّمها للمدرب شفهيًا. سيُطلب منه تغييرها عند أول دخول.</div></div>';
       loadRequests();
     }).catch(function (e) {
       say(out, 'تعذر التعيين: ' + String(e.message || e).slice(0, 80), false);
@@ -186,10 +186,10 @@
       $('#inbCount').textContent = 'غير المقروء: ' + unread;
       $('#inbRows').innerHTML = INBOX.map(function (r) {
         return '<tr' + (r.read_at ? '' : ' style="background:#f8fafc"') + '><td>' + esc(when(r.at)) + '</td>' +
-          '<td>' + esc(r.kind) + '</td><td>' + esc(r.title) + '<div style="font-size:12px;color:#64748b">' + esc(r.body || '') + '</div></td>' +
+          '<td>' + esc(r.kind) + '</td><td>' + esc(r.title) + '<div style="font-size:13.5px;color:#64748b">' + esc(r.body || '') + '</div></td>' +
           '<td>' + (r.severity === 'warn' ? 'تنبيه' : 'خبر') + '</td>' +
           '<td>' + (r.link ? '<a class="btn-sm" href="' + esc(r.link) + '">فتح</a> ' : '') +
-          (r.read_at ? '<span style="color:#64748b;font-size:12px">مقروء</span>' :
+          (r.read_at ? '<span style="color:#64748b;font-size:13.5px">مقروء</span>' :
             '<button class="btn-sm" data-read="' + r.id + '">مقروء</button>') + '</td></tr>';
       }).join('') || '<tr><td colspan="5">لا توجد رسائل.</td></tr>';
     }).catch(function () {
@@ -234,9 +234,9 @@
       .then(function () {
         out.hidden = false;
         out.innerHTML = '<div style="padding:10px 12px;border:1px dashed var(--qz-navy, #13315c);border-radius:10px;background:#f8fafc">' +
-          '<div style="font-size:13px;color:#475569">الحساب: <b dir="ltr">' + esc(mail_) + '</b> — كلمة المرور المؤقتة (تظهر مرة واحدة):</div>' +
+          '<div style="font-size:13.5px;color:#475569">الحساب: <b dir="ltr">' + esc(mail_) + '</b> — كلمة المرور المؤقتة (تظهر مرة واحدة):</div>' +
           '<div style="font:700 20px/1.6 monospace;letter-spacing:2px;margin-top:6px" dir="ltr">' + esc(pw) + '</div>' +
-          '<div style="font-size:12.5px;color:#b91c1c;margin-top:6px">سيُطلب من المستخدم تغييرها عند أول دخول.</div></div>';
+          '<div style="font-size:13.5px;color:#b91c1c;margin-top:6px">سيُطلب من المستخدم تغييرها عند أول دخول.</div></div>';
         say(msg, 'تم إنشاء الحساب.', true);
         em.value = ''; nm.value = '';
         loadAccounts();

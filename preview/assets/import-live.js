@@ -125,7 +125,7 @@
     };
     var m = map[it.status] || map.error;
     var t = '<span class="st ' + m[0] + '">' + m[1] + '</span>';
-    if (it.status === 'error' && it.reason) t += '<div style="font-size:11px;color:#64748b;margin-top:2px">' + esc(it.reason) + '</div>';
+    if (it.status === 'error' && it.reason) t += '<div style="font-size:13.5px;color:#64748b;margin-top:2px">' + esc(it.reason) + '</div>';
     return t;
   }
 
