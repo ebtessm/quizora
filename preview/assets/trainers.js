@@ -73,12 +73,14 @@
   function gate() {
     api('whoami').then(function (r) {
       if (r && r.email) {
+        el('trainerContent').hidden = false;
         el('loginCard').classList.add('hidden');
         el('who').textContent = 'مدرب';
         state.readOnly = !!r.role && !['admin','supervisor','data_entry'].includes(r.role);
         if (state.readOnly) document.body.classList.add('directory-read-only');
         loadAll();
       } else {
+        el('trainerContent').hidden = true;
         el('loginCard').classList.remove('hidden');
         el('rows').innerHTML = '<tr><td colspan="8" class="muted">دخول المدرب أولا.</td></tr>';
         el('cRows').innerHTML = '<div class="muted">دخول المدرب أولا.</div>';
@@ -86,7 +88,7 @@
     });
   }
   el('loginBtn').onclick = function () {
-    api('login', { password: el('pwd').value }).then(function (r) {
+    api('login', { email:el('trainerLoginEmail').value.trim(), password: el('pwd').value }).then(function (r) {
       if (r && r.email) { el('loginErr').textContent = ''; gate(); }
       else { el('loginErr').textContent = 'كلمة المرور غير صحيحة.'; }
     });

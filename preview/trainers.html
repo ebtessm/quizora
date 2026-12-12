@@ -95,13 +95,15 @@
 
 <main>
   <div class="card hidden" id="loginCard">
-    <h2>دخول المدرب</h2>
+    <h2>دخول المدرب</h2><p>يُرجى <a href="#trainerLoginEmail">تسجيل الدخول</a> لعرض دليل المدربين والمقررات.</p>
     <div class="form" style="grid-template-columns:1fr auto">
+      <label class="f">البريد أو اسم المستخدم <input id="trainerLoginEmail" autocomplete="username"></label>
       <label class="f">كلمة المرور <input type="password" id="pwd" placeholder="••••••"></label>
       <div style="display:flex;gap:8px;align-items:center"><button class="primary" id="loginBtn">دخول</button><span class="err" id="loginErr"></span></div>
     </div>
   </div>
 
+  <div id="trainerContent" hidden>
   <div class="tabs">
     <button id="tabT" class="on">١) المدربون</button>
     <button id="tabC">٢) المقررات</button>
@@ -171,6 +173,7 @@
       </div>
     </div>
   </section>
+  </div>
 </main>
 
 <footer>كويزورا</footer>
@@ -178,7 +181,7 @@
 <script src="assets/config.js?v=12.5"></script>
 <script src="assets/trainers-supabase.js?v=2"></script>
 <script src="assets/xlsx.js?v=11"></script>
-<script src="assets/trainers.js?v=13"></script>
+<script src="assets/trainers.js?v=14"></script>
 <script src="assets/role-gate.js?v=1"></script>
 </body>
 </html>

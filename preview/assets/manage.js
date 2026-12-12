@@ -27,21 +27,27 @@
 
   /* ---------------- login ---------------- */
   function gate() {
+    el('manageContent').hidden = true;
+    el('group').disabled = true;
     api('whoami').then(function (r) {
       if (r && r.email) {
-        el('loginCard').style.display = 'none';
+        el('loginCard').hidden = true;
+        el('manageContent').hidden = false;
+        el('group').disabled = false;
         state.role = r.role || '';
         state.sessionIds = new Set((r.sessionIds || []).map(String));
         el('who').textContent = 'مدرب';
-        if (state.role && !canManageLeaves()) el('lvAdd').disabled = true;
+        el('lvAdd').disabled = !canManageLeaves();
+        loadLeaveTrainees();
         loadSubjects();
         loadSessions();
         loadTrainers();
         loadLeaves();
         loadExams();
       } else {
-        el('loginCard').style.display = '';
-        el('rows').innerHTML = '<tr><td colspan="8" class="muted">دخول المدرب أولا.</td></tr>';
+        el('loginCard').hidden = false;
+        if (r && r.expired) el('loginErr').textContent = 'انتهت جلسة الدخول. يُرجى تسجيل الدخول مجددًا.';
+        if (r && r.unavailable) el('loginErr').textContent = 'تعذّر التحقق من جلسة الدخول. يُرجى المحاولة مجددًا.';
       }
     });
   }
@@ -67,7 +73,9 @@
 
   function loadSessions() {
     el('rows').innerHTML = '<tr><td colspan="8" class="muted">جار التحميل…</td></tr>';
-    api('manage_sessions', { group: state.group }).then(function (r) {
+    var group = state.group;
+    api('manage_sessions', { group: group }).then(function (r) {
+      if (group !== state.group) return;
       if (!Array.isArray(r)) {
         el('rows').innerHTML = '<tr><td colspan="8" class="err">' + esc((r && r.error) || 'تعذر التحميل') + '</td></tr>';
         return;
@@ -387,6 +395,9 @@
       return '<option value="' + esc(s.id) + '">جلسة ' + esc(s.day_no) + ' · ' + esc(s.session_date) + ' · ' + esc(s.title || '') + '</option>';
     }).join('');
     if (cur && Array.prototype.some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
+    el('attLoad').disabled = !sel.value;
+    if (sel.value) loadAttendance(sel.value);
+    else el('attRows').innerHTML = '<tr><td colspan="3" class="muted">لا توجد جلسات متاحة لعرض الحضور.</td></tr>';
   }
 
   function paintAttendance(rows, sessionId) {
@@ -447,7 +458,10 @@
     });
   }
 
-  el('attSession').onchange = resetAttendance;
+  el('attSession').onchange = function () {
+    resetAttendance();
+    if (this.value) loadAttendance(this.value);
+  };
   el('attLoad').onclick = function () {
     var sel = el('attSession');
     if (!sel.value) { el('attMsg').textContent = 'يجب اختيار جلسة.'; return; }
@@ -465,10 +479,32 @@
 
   /* ---------------- الإجازات ---------------- */
   function canManageLeaves() { return !state.role || ['admin','supervisor','data_entry'].includes(state.role); }
+  var leaveNamesReady = false;
+  function toggleLeaveName() {
+    el('lvName').disabled = !canManageLeaves() || !leaveNamesReady || el('lvScope').value === 'group';
+  }
+  function loadLeaveTrainees() {
+    var group = state.group, sel = el('lvName');
+    leaveNamesReady = false;
+    sel.innerHTML = '<option value="">' + (canManageLeaves() ? 'جارٍ تحميل الأسماء…' : 'عرض الإجازات فقط') + '</option>';
+    toggleLeaveName();
+    if (!canManageLeaves()) return;
+    api('leave_trainees', { group:group }).then(function (names) {
+      if (state.group !== group) return;
+      if (!Array.isArray(names)) { sel.options[0].text = 'تعذّر تحميل الأسماء'; return; }
+      sel.options[0].text = names.length ? 'اختيار متدرب' : 'لا توجد أكواد مسماة لهذه المجموعة';
+      names.forEach(function(name) { var option = document.createElement('option'); option.value = name; option.textContent = name; sel.appendChild(option); });
+      leaveNamesReady = names.length > 0;
+      toggleLeaveName();
+    });
+  }
   function loadLeaves() {
     var box = el('lvRows');
     if (!box) return;
-    api('leaves_list', { group: state.group }).then(function (r) {
+    var group = state.group;
+    box.innerHTML = '<tr><td colspan="6" class="muted">جارٍ تحميل الإجازات…</td></tr>';
+    api('leaves_list', { group: group }).then(function (r) {
+      if (state.group !== group) return;
       if (r && r.error) {
         box.innerHTML = '<tr><td colspan="6" class="err">تعذر التحميل: ' + esc(r.error) +
           (r.error === 'unknown action' ? ' — شغّل السكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
@@ -497,7 +533,7 @@
 
   el('lvScope').onchange = function () {
     var isGroup = this.value === 'group';
-    el('lvName').disabled = isGroup;
+    toggleLeaveName();
     if (isGroup) el('lvName').value = '';
     el('lvErr').textContent = '';
   };
@@ -506,6 +542,7 @@
     var err = el('lvErr');
     err.textContent = '';
     var scope = el('lvScope').value, name = el('lvName').value.trim();
+    if (scope === 'individual' && !leaveNamesReady) { err.textContent = 'لا يتوفر اسم للاختيار من قائمة المتدربين.'; return; }
     if (scope === 'individual' && !name) { err.textContent = 'اسم المتدرب مطلوب للإجازة الفردية.'; return; }
     if (!el('lvFrom').value || !el('lvTo').value) { err.textContent = 'تاريخ البداية وتاريخ النهاية مطلوبان.'; return; }
     if (el('lvFrom').value > el('lvTo').value) { err.textContent = 'تاريخ النهاية يجب ألا يسبق تاريخ البداية.'; return; }
@@ -523,7 +560,7 @@
       if (r && r.error) { err.textContent = r.error; return; }
       el('lvName').value = ''; el('lvKind').value = ''; el('lvNote').value = '';
       loadLeaves();
-    }).finally(function () { btn.disabled = false; });
+    }).finally(function () { btn.disabled = !canManageLeaves(); });
   };
 
   /* ---------------- اختبار قبل التدريب واختبار بعده ---------------- */
@@ -591,6 +628,7 @@
   /* ---------------- start ---------------- */
   el('group').onchange = function () {
     state.group = el('group').value;
+    loadLeaveTrainees();
     el('editPanel').style.display = 'none';
     el('codesPanel').style.display = 'none';
     el('attSession').innerHTML = '';

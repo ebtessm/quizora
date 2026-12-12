@@ -184,7 +184,7 @@
     $('dashboardTools').hidden = true;
     $('dashApp').innerHTML =
       '<div class="dash-login">' +
-        '<h1>لوحة المدرب</h1>' +
+        '<h1>لوحة المدرب</h1><p>يُرجى <a href="#loginEmail">تسجيل الدخول</a> لعرض النتائج.</p>' +
         '' +
         (msg ? '<div class="dash-error">' + esc(msg) + '</div>' : '') +
         '<label>البريد أو اسم المستخدم<input type="text" id="loginEmail" placeholder="البريد أو اسم المستخدم" autocomplete="username" dir="ltr"></label>' +

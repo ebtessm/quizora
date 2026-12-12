@@ -28,7 +28,7 @@
     opts = opts || {};
     opts.headers = headers(opts.headers);
     return fetch(BASE + '/rest/v1/' + path, opts).then(function (r) {
-      if (!r.ok) return r.text().then(function (t) { throw new Error(t.slice(0, 160)); });
+      if (!r.ok) return r.text().then(function (t) { var error = new Error(t.slice(0, 160)); error.status = r.status; throw error; });
       return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
     });
   }
@@ -46,7 +46,10 @@
       return rest('rpc/qz_staff_scope',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(rows) {
         var user = rows && rows[0];
         return user && user.staff_role !== 'anon' ? { email:email(), role:user.staff_role, sessionIds:user.session_ids || [] } : {};
-      }).catch(function () { return {}; });
+      }).catch(function (error) {
+        if (error.status === 401) { setTok('', ''); return { expired:true }; }
+        return { unavailable:true };
+      });
     },
 
     login: function (p) {
@@ -214,6 +217,18 @@
     },
 
     /* ------------------------------ الإجازات ----------------------------- */
+    leave_trainees: function (p) {
+      if (!p.group) return Promise.resolve([]);
+      var names = new Set();
+      var base = 'session_codes?select=trainee_name&group_id=eq.' + q(p.group) + '&trainee_name=not.is.null&order=id.asc&limit=500&offset=';
+      function batch(offset) {
+        return rest(base + offset).then(function (rows) {
+          (rows || []).forEach(function(r) { var name = (r.trainee_name || '').trim(); if (name) names.add(name); });
+          return rows && rows.length === 500 ? batch(offset + rows.length) : Array.from(names).sort(function(a,b) { return a.localeCompare(b,'ar'); });
+        });
+      }
+      return batch(0);
+    },
     leaves_list: function (p) {
       return rest('trainee_leaves?select=*&group_id=eq.' + q(p.group) + '&order=from_date.asc');
     },
