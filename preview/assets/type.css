@@ -100,3 +100,9 @@ table { table-layout: auto !important; }
 .qz-hdr-actions button { font: inherit; font-size: 14.5px; font-weight: 700; padding: 9px 20px; border-radius: 10px;
   border: 1px solid #13315c; background: #13315c; color: #fff; cursor: pointer; }
 .qz-hdr-actions button:hover { background: #0b2545; }
+
+.qz-hdr { flex-wrap: nowrap !important; }
+.qz-hdr-mid { flex-wrap: nowrap !important; overflow: hidden; }
+.qz-hdr-title { font-size: 17px !important; font-weight: 700; color: #132340; white-space: nowrap; }
+.qz-hdr-mid a, .qz-hdr-mid label { white-space: nowrap; }
+@media (max-width: 900px) { .qz-hdr { flex-wrap: wrap !important; } .qz-hdr-mid { flex-wrap: wrap !important; } }

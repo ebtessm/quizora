@@ -25,9 +25,14 @@
 
     var mid = document.createElement('div');
     mid.className = 'qz-hdr-mid';
+    var title = document.createElement('span');
+    title.className = 'qz-hdr-title';
+    title.textContent = (document.title || '').replace(/^كويزورا\s*—\s*/, '');
+    mid.appendChild(title);
     nodes.forEach(function (n) {
-      if (n.nodeType === 1 && n.classList && (n.classList.contains('spacer') || n.classList.contains('brand'))) return;
-      mid.appendChild(n);
+      if (n.nodeType !== 1) return;
+      var tag = n.tagName.toLowerCase();
+      if (tag === 'a' || tag === 'select' || (n.querySelector && n.querySelector('select'))) mid.appendChild(n);
     });
 
     var left = document.createElement('div');
