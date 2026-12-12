@@ -17,7 +17,7 @@
   var SESSION_COLS = [
     'id', 'group_id', 'day_no', 'session_date', 'weekday', 'start_time', 'end_time',
     'subject_id', 'instructor', 'title', 'summary', 'topics_json', 'page_from', 'page_to',
-    'pdf_path', 'pdf_page', 'material_available', 'test_minutes', 'timer_enabled', 'open_override',
+    'pdf_path', 'pdf_page', 'material_available', 'material_file', 'material_name', 'material_size', 'test_minutes', 'timer_enabled', 'open_override',
     'questions(id,position,body,choices_json,answer_index,answer_json,accepted,question_type:qtype,page_label,note)'
   ].join(',');
 
