@@ -106,3 +106,8 @@ table { table-layout: auto !important; }
 .qz-hdr-title { font-size: 17px !important; font-weight: 700; color: #132340; white-space: nowrap; }
 .qz-hdr-mid a, .qz-hdr-mid label { white-space: nowrap; }
 @media (max-width: 900px) { .qz-hdr { flex-wrap: wrap !important; } .qz-hdr-mid { flex-wrap: wrap !important; } }
+
+.qz-hdr-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
+.qz-hdr-tabs a { font-size: 14.5px !important; font-weight: 700; color: #13315c !important; text-decoration: none; padding: 8px 14px; border-radius: 10px; border: 1px solid #dbe3ee; background: #fff; white-space: nowrap; }
+.qz-hdr-tabs a.on { background: #13315c; color: #fff !important; border-color: #13315c; }
+.qz-hdr-title { display: none !important; }

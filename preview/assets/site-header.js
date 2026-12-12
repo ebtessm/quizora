@@ -3,6 +3,8 @@
   'use strict';
   if (/\/g\d+\//i.test(location.pathname) || /\/group\//i.test(location.pathname)) return;
   var TK = 'quizora-instructor-token', EM = 'quizora-instructor-email';
+  var TABS = [['لوحة المدرب', 'dashboard.html'], ['إدارة الجلسات', 'manage.html'], ['إدخال البيانات', 'import.html'],
+    ['بنك الأسئلة', 'questions.html'], ['المدربون', 'trainers.html'], ['الأدمن', 'admin.html']];
   function tok() { try { return sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } }
   function mail() { try { return sessionStorage.getItem(EM) || ''; } catch (e) { return ''; } }
   function esc(s) {
@@ -29,17 +31,33 @@
     title.className = 'qz-hdr-title';
     title.textContent = (document.title || '').replace(/^كويزورا\s*—\s*/, '');
     mid.appendChild(title);
+    var nav = document.createElement('nav');
+    nav.className = 'qz-hdr-tabs';
+    TABS.forEach(function (t) {
+      var a = document.createElement('a');
+      a.href = t[1];
+      a.textContent = t[0];
+      if (location.pathname.indexOf(t[1]) > -1) a.className = 'on';
+      nav.appendChild(a);
+    });
     nodes.forEach(function (n) {
       if (n.nodeType !== 1) return;
       var tag = n.tagName.toLowerCase();
-      if (n.classList && (n.classList.contains('brand') || n.classList.contains('brand-block'))) { n.style.display = 'none'; return; }
+      var cls = (n.className || '') + '';
+      if (/nav|tab|menu|brand|links/i.test(cls)) { n.style.display = 'none'; return; }
       if (tag === 'h1' || (n.querySelector && n.querySelector('.brand'))) { n.style.display = 'none'; return; }
+      if (n.querySelectorAll && n.querySelectorAll('a').length > 1) { n.style.display = 'none'; return; }
+      if (tag === 'a') { n.style.display = 'none'; return; }
       mid.appendChild(n);
     });
+    mid.appendChild(nav);
 
     var left = document.createElement('div');
     left.className = 'qz-hdr-actions';
-    if (tok()) {
+    if (adminLocked()) {
+      left.innerHTML = '<span class="qz-who">غير مسجل</span>' +
+        '<a href="index.html" style="font-size:14.5px;font-weight:700;padding:9px 20px;border-radius:10px;border:1px solid #13315c;color:#13315c;text-decoration:none">تسجيل الدخول</a>';
+    } else if (tok()) {
       left.innerHTML = '<span class="qz-who">الحساب: <b>' + esc(mail() || 'مسجل') + '</b></span>' +
         '<button type="button" id="qzHdrOut">خروج</button>';
     } else {
@@ -59,7 +77,17 @@
       paintActions(left);
     }, 1500);
   }
+  function adminLocked() {
+    if (location.pathname.indexOf('admin') === -1) return false;
+    var c = document.getElementById('loginCard');
+    return !!(c && !c.hidden);
+  }
   function paintActions(left) {
+    if (adminLocked()) {
+      left.innerHTML = '<span class="qz-who">غير مسجل</span>' +
+        '<a href="index.html" style="font-size:14.5px;font-weight:700;padding:9px 20px;border-radius:10px;border:1px solid #13315c;color:#13315c;text-decoration:none">تسجيل الدخول</a>';
+      return;
+    }
     if (tok()) {
       left.innerHTML = '<span class="qz-who">الحساب: <b>' + esc(mail() || 'مسجل') + '</b></span>' +
         '<button type="button" id="qzHdrOut">خروج</button>';
