@@ -121,7 +121,8 @@
         api('session_attempts', { session: id }).then(function (n) {
           var count = Number(n) || 0;
           var msg = 'حذف الجلسة رقم ' + id + '؟\nعدد المحاولات المرتبطة بها: ' + count;
-          if (count > 0) { window.alert('لا يمكن حذف الجلسة: عليها ' + count + ' محاولة مسجلة.'); return; }
+          var word = count === 1 ? 'محاولة واحدة' : (count === 2 ? 'محاولتان' : (count <= 10 ? count + ' محاولات' : count + ' محاولة'));
+          if (count > 0) { window.alert('لا يمكن حذف الجلسة: عليها ' + word + ' مسجلة.'); return; }
           if (!window.confirm(msg)) return;
           api('session_delete', { session: id }).then(function (r) {
             if (r && r.error) { window.alert(r.error); return; }
