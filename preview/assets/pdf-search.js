@@ -122,12 +122,16 @@
   }
 
   var cache = {};
+  var builtInIndex = new URL('../pdf/index/', document.currentScript.src);
+  var builtInBooks = /^(windows|word|excel|email|powerpoint)\.pdf$/i;
 
   function indexUrl(pdfUrl) {
-    var u = String(pdfUrl || '').split('#')[0];
-    var dir = u.replace(/[^\/]*$/, '');
-    var base = u.split('/').pop().replace(/\.pdf$/i, '');
-    return dir + 'index/' + base + '.json';
+    var u = new URL(pdfUrl, document.baseURI);
+    var file = u.pathname.split('/').pop();
+    if (u.origin === builtInIndex.origin && /\/pdf\//.test(u.pathname) && builtInBooks.test(file)) {
+      return new URL(file.replace(/\.pdf$/i, '.json').toLowerCase(), builtInIndex).href;
+    }
+    return new URL('index/' + file.replace(/\.pdf$/i, '') + '.json', u).href;
   }
 
   function load(pdfUrl) {

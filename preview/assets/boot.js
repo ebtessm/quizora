@@ -103,7 +103,7 @@
          جديدة بعد أي تحديث، لأن الملفات بتتغير مع بعض. */
       var stamp = '?v=' + Math.floor(Date.now() / 60000);
       return loadScript(ASSET_BASE + 'logic.js' + stamp)
-        .then(function () { return loadScript(ASSET_BASE + 'pdf-search.js?v=11'); })
+        .then(function () { return loadScript(ASSET_BASE + 'pdf-search.js?v=12'); })
         .then(function () { return loadScript(ASSET_BASE + 'app.js' + stamp); });
     }).catch(function (e) {
       showError(esc(e && e.message ? e.message : String(e)));
