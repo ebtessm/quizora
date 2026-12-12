@@ -43,8 +43,9 @@
     /* ------------------------------ الهوية ------------------------------- */
     whoami: function () {
       if (!tok()) return Promise.resolve({});
-      return rest('instructors?select=email,full_name&limit=1').then(function (rows) {
-        return { email: (rows && rows[0] && rows[0].email) || email() || 'instructor' };
+      return rest('rpc/qz_staff_scope',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(rows) {
+        var user = rows && rows[0];
+        return user && user.staff_role !== 'anon' ? { email:email(), role:user.staff_role, sessionIds:user.session_ids || [] } : {};
       }).catch(function () { return {}; });
     },
 

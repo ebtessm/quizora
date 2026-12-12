@@ -210,7 +210,20 @@
     if (passEl) passEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') btn.click(); });
   }
 
+  var staffScope = null;
   function startDashboard() {
+    if (!api.staffScope) return startDashboardScoped();
+    api.staffScope().then(function (scope) {
+      staffScope = scope;
+      if (!['admin', 'supervisor', 'trainer'].includes(scope.staff_role)) {
+        renderLogin('هذا الحساب غير مصرح له بعرض النتائج.');
+        return;
+      }
+      startDashboardScoped();
+    }).catch(function () { renderLogin('تعذّر التحقق من صلاحية عرض النتائج.'); });
+  }
+
+  function startDashboardScoped() {
     $('dashApp').innerHTML = shell();
     $('dashboardTools').hidden = false;
     $('dashboardLogout').hidden = false;
@@ -338,8 +351,15 @@
   function load() {
     Promise.all([api.catalogue(), api.attempts({})]).then(function (res) {
       cat = res[0] || { groups: [], subjects: [], sessions: [] };
-      buildMaps();
       rows = res[1] || [];
+      if (staffScope && staffScope.staff_role === 'trainer') {
+        var owned = new Set((staffScope.session_ids || []).map(String));
+        cat.sessions = cat.sessions.filter(function (s) { return owned.has(String(s.id)); });
+        var groupIds = new Set(cat.sessions.map(function (s) { return s.group_id; }));
+        cat.groups = cat.groups.filter(function (g) { return groupIds.has(g.id); });
+        rows = rows.filter(function (r) { return owned.has(String(r.session_id)); });
+      }
+      buildMaps();
       /* shell() بنى قائمة المجموعات قبل ما الكتالوج يوصل، فكانت فاضية وماكانش
          فيه فلتر غير «كل المجموعات». نعيد بناءها هنا ونحافظ على أول خيار كما هو. */
       var g = $('fGroup');
@@ -389,6 +409,10 @@
 
   function loadCodeAttempts() {
     if (!api || !api.codeAttempts) return;
+    if (staffScope && staffScope.staff_role === 'trainer') {
+      $('tblCodes').closest('section').hidden = true;
+      return;
+    }
     api.codeAttempts({ group: filter.group || '' }).then(function (list) {
       codeRows = list || [];
       renderCodes();
@@ -572,7 +596,7 @@
         '<td data-l="الزمن">' + fmtClock(r.duration_seconds) + '</td>' +
         '<td data-l="وقت التسليم">' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
         '<td data-l="تاريخ الجلسة">' + (sessionDateOf(r) || '—') + '</td>' +
-        '<td data-l=""><button class="linklike del" data-id="' + esc(r.id) + '">حذف</button></td>' +
+        '<td data-l="">' + (!staffScope || ['admin','supervisor'].includes(staffScope.staff_role) ? '<button class="linklike del" data-id="' + esc(r.id) + '">حذف</button>' : '') + '</td>' +
         '</tr>';
     });
     html += '</tbody></table>';

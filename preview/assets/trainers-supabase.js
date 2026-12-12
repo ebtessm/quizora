@@ -48,8 +48,8 @@
   var ACTIONS = {
     whoami: function () {
       if (!tok()) return Promise.resolve({});
-      return rest('instructors?select=email&limit=1').then(function (rows) {
-        return { email: (rows && rows[0] && rows[0].email) || email() || 'instructor' };
+      return rest('rpc/qz_role', {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function (role) {
+        return { email: email(), role: role };
       }).catch(function () { return {}; });
     },
 
@@ -104,16 +104,11 @@
         var body = {};
         if (p.full_name !== undefined) body.full_name = p.full_name;
         if (p.phone !== undefined) body.phone = p.phone;
-        if (p.email !== undefined && p.email) body.email = p.email;
         if (p.code !== undefined) body.code = p.code;
-        if (p.is_active !== undefined) body.is_active = String(p.is_active) === '1';
         return patch('instructors?id=eq.' + q(p.trainer_id), body).then(function () { return { ok: true }; });
       }
       if (!p.email) return Promise.resolve({ error: 'البريد الإلكتروني مطلوب لإضافة مدرب.' });
-      return write('instructors', [{
-        full_name: p.full_name || '', email: p.email, phone: p.phone || null,
-        code: p.code || null, is_active: true
-      }]).then(function () { return { ok: true }; });
+      return rest('rpc/qz_add_directory_trainer', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_name:p.full_name || '',p_email:p.email,p_phone:p.phone || null,p_code:p.code || null})}).then(function () { return { ok: true }; });
     },
 
     trainer_subjects_list: function () {

@@ -44,10 +44,10 @@
       fetch(BASE + '/rest/v1/password_requests', {
         method: 'POST',
         headers: hdr(true),
-        body: JSON.stringify([{ user_ref: mail(v), status: 'open' }])
+        body: JSON.stringify([{ user_ref: mail(v) }])
       }).then(function (r) {
         if (!r.ok) throw new Error('failed');
-        say('تم إرسال الطلب. يسلّمك المدرب كلمة مرور مؤقتة.');
+        say('تم إرسال الطلب إلى الإدارة.');
       }).catch(function () {
         say('تعذر إرسال الطلب. حاول مرة أخرى.', '#b91c1c');
       });

@@ -75,6 +75,8 @@
       if (r && r.email) {
         el('loginCard').classList.add('hidden');
         el('who').textContent = 'مدرب';
+        state.readOnly = !!r.role && !['admin','supervisor','data_entry'].includes(r.role);
+        if (state.readOnly) document.body.classList.add('directory-read-only');
         loadAll();
       } else {
         el('loginCard').classList.remove('hidden');
@@ -212,7 +214,7 @@
           '<td data-l="الكود"><input data-f="code" value="' + esc(t.code || '') + '"' + cls('الكود') + '></td>' +
           '<td data-l="الاسم"><input data-f="full_name" value="' + esc(t.full_name || '') + '"' + cls('الاسم') + '></td>' +
           '<td data-l="الهاتف"><input data-f="phone" value="' + esc(t.phone || '') + '"' + cls('الهاتف') + '></td>' +
-          '<td data-l="البريد"><input data-f="email" value="' + esc(t.email || '') + '"' + cls('البريد') + '></td>' +
+          '<td data-l="البريد"><input data-f="email" readonly value="' + esc(t.email || '') + '"' + cls('البريد') + '></td>' +
           '<td data-l="المقررات">' +
             '<div class="chips" data-chosen="' + esc(t.id) + '"></div>' +
             '<div class="pick"><select data-add="' + esc(t.id) + '">' + (options || '<option value="">لا يوجد مقررات</option>') + '</select>' +
@@ -221,8 +223,6 @@
           '<td data-l="الحالة">' + (Number(t.is_active) ? '<span class="tag">مفعل</span>' : '<span class="tag off">موقوف</span>') + warn + '</td>' +
           '<td data-l=""><div class="row" style="display:flex;gap:6px">' +
             '<button class="quiet" data-save="' + esc(t.id) + '">حفظ</button>' +
-            '<button class="quiet" data-toggle="' + esc(t.id) + '" data-active="' + (Number(t.is_active) ? 0 : 1) + '">' +
-              (Number(t.is_active) ? 'إيقاف' : 'تفعيل') + '</button>' +
           '</div></td>' +
         '</tr>';
       }).join('');

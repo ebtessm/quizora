@@ -155,6 +155,10 @@
       },
       isSignedIn: function () { return !!token(); },
 
+      staffScope: function () {
+        return send('POST', 'rpc/qz_staff_scope', {}).then(function (rows) { return (rows || [])[0] || {}; });
+      },
+
       catalogue: function () {
         return Promise.all([
           get('groups?select=id,name,sort_order&order=sort_order.asc'),
@@ -188,7 +192,7 @@
       },
 
       deleteAttempt: function (id) {
-        return send('DELETE', 'attempts?id=eq.' + enc(id), undefined, 'return=minimal')
+        return send('POST', 'rpc/qz_delete_attempt_uuid', { p_id: id })
           .then(function () { return { ok: true }; });
       },
 

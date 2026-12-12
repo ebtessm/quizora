@@ -30,7 +30,10 @@
     api('whoami').then(function (r) {
       if (r && r.email) {
         el('loginCard').style.display = 'none';
+        state.role = r.role || '';
+        state.sessionIds = new Set((r.sessionIds || []).map(String));
         el('who').textContent = 'مدرب';
+        if (state.role && !canManageLeaves()) el('lvAdd').disabled = true;
         loadSubjects();
         loadSessions();
         loadTrainers();
@@ -69,6 +72,7 @@
         el('rows').innerHTML = '<tr><td colspan="8" class="err">' + esc((r && r.error) || 'تعذر التحميل') + '</td></tr>';
         return;
       }
+      if (state.role === 'trainer') r = r.filter(function(s) { return state.sessionIds.has(String(s.id)); });
       state.sessions = r;
       el('groupMeta').textContent = state.group + ' · ' + r.length + ' جلسة';
       fillSessions();
@@ -395,7 +399,7 @@
     box.innerHTML = rows.map(function (r) {
       var code = r.code || '';
       var buttons = ['present', 'excused', 'absent'].map(function (k) {
-        return '<button type="button" class="att-btn" aria-pressed="' + (r.status === k) + '" data-att="' + esc(sessionId) + '|' + esc(code) + '|' + k + '">' + ATT[k] + '</button>';
+        return '<button type="button" class="att-btn"' + (state.role === 'viewer' ? ' disabled' : '') + ' aria-pressed="' + (r.status === k) + '" data-att="' + esc(sessionId) + '|' + esc(code) + '|' + k + '">' + ATT[k] + '</button>';
       }).join('');
       return '<tr><td data-l="الاسم">' + esc(r.trainee_name || r.full_name || '') + '</td><td data-l="الكود">' + esc(code) + '</td><td data-l="الحالة"><div class="att-row">' + buttons + (ATT[r.status] ? '' : '<span class="muted">لم تُسجَّل الحالة</span>') + '</div></td></tr>';
     }).join('');
@@ -460,6 +464,7 @@
   };
 
   /* ---------------- الإجازات ---------------- */
+  function canManageLeaves() { return !state.role || ['admin','supervisor','data_entry'].includes(state.role); }
   function loadLeaves() {
     var box = el('lvRows');
     if (!box) return;
@@ -478,7 +483,7 @@
           '<td>' + esc(v.to_date) + '</td>' +
           '<td>' + esc(v.kind || '—') + '</td>' +
           '<td class="muted">' + esc(v.note || '') + '</td>' +
-          '<td><button class="quiet" data-lvdel="' + esc(v.id) + '">حذف</button></td>' +
+          '<td>' + (canManageLeaves() ? '<button class="quiet" data-lvdel="' + esc(v.id) + '">حذف</button>' : '') + '</td>' +
         '</tr>';
       }).join('');
       Array.prototype.forEach.call(box.querySelectorAll('[data-lvdel]'), function (b) {
