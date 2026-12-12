@@ -66,6 +66,10 @@
      نفس القواعد مطبقة في قاعدة البيانات داخل الدالة dbo.qz_NormAnswer. */
   function normText(v) {
     var s = String(v === null || v === undefined ? '' : v);
+    /* علامات الاتجاه والمحارف الصفرية التي تصل مع النسخ من صفحة أو مستند */
+    s = s.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+    /* أي وسم HTML وصل مع النص لا يدخل في المقارنة */
+    s = s.replace(/<[a-zA-Z\/][^>]*>/g, ' ');
     s = s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
     s = s.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627');
     s = s.replace(/\u0649/g, '\u064A');
@@ -75,6 +79,12 @@
     s = s.replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); });
     s = s.replace(/\s+/g, ' ').replace(/^ | $/g, '');
     return s.toLowerCase();
+  }
+
+  /* مفتاح مقارنة «أكمل الفراغ»: بعد التوحيد نتجاهل + و - و _ والمسافات،
+     فيتساوى ctrl+c و Ctrl+C و ctrl + c و ctrl c. */
+  function fillKey(v) {
+    return normText(v).replace(/[+\-_\s]/g, '');
   }
 
   /* أكثر من صيغة مقبولة للإجابة النصية تفصل بينها علامة | */
@@ -122,9 +132,14 @@
     if (t === 'fill') {
       var given = normText(v);
       if (given === '') return false;
+      var givenKey = fillKey(v);
       var ok = String(q.answer === null || q.answer === undefined ? '' : q.answer)
         .split('|').map(normText);
-      for (var i = 0; i < ok.length; i++) if (ok[i] !== '' && ok[i] === given) return true;
+      for (var i = 0; i < ok.length; i++) {
+        if (ok[i] === '') continue;
+        if (ok[i] === given) return true;
+        if (givenKey !== '' && fillKey(ok[i]) === givenKey) return true;
+      }
       return false;
     }
     if (t === 'multi') return sameSet(v, q.answer);
@@ -265,6 +280,7 @@
     QTYPE_ORDER: QTYPE_ORDER,
     qType: qType,
     normText: normText,
+    fillKey: fillKey,
     fillAccepted: fillAccepted,
     isAnswered: isAnswered,
     isCorrect: isCorrect,
