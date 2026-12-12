@@ -150,6 +150,10 @@
     setTimeout(function () { inp.focus(); }, 250);
   }
 
+  /* وضع السحابة: لا بوابة كود — المتدربة تكتب اسمها عند بدء الاختبار. */
+  var CFG = window.QUIZORA_CONFIG || {};
+  if (String(CFG.mode || '') === 'supabase') { publish(readCode()); return; }
+
   var info = readCode();
   var grp = pathGroup();
   publish(info);
