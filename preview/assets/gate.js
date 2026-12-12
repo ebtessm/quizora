@@ -86,6 +86,33 @@
     document.head.appendChild(css);
   }
 
+  /* التحقق من الكود في وضع السحابة: دالة قاعدة البيانات تُرجع المجموعة فقط،
+     ولا تُرجع أي كود آخر. */
+  function sbCfg() {
+    var c = window.QUIZORA_CONFIG || {};
+    return { url: String(c.supabaseUrl || '').replace(/\/+$/, ''), key: String(c.supabaseAnonKey || '') };
+  }
+  function sbCheck(code) {
+    var c = sbCfg();
+    if (!c.url || !c.key) return Promise.reject(new Error('إعداد قاعدة البيانات غير مكتمل.'));
+    return fetch(c.url + '/rest/v1/rpc/qz_code_check', {
+      method: 'POST',
+      headers: { 'apikey': c.key, 'Authorization': 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: code })
+    }).then(function (r) { return r.json(); });
+  }
+  function sbLog(code, fromGroup, codeGroup, result) {
+    var c = sbCfg();
+    if (!c.url || !c.key) return;
+    try {
+      fetch(c.url + '/rest/v1/code_attempts', {
+        method: 'POST',
+        headers: { 'apikey': c.key, 'Authorization': 'Bearer ' + c.key, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body: JSON.stringify([{ entered_code: code, from_group: fromGroup || null, code_group: codeGroup || null, result: result }])
+      });
+    } catch (e) {}
+  }
+
   function lock() {
     styles();
     var box = document.createElement('div');
@@ -112,6 +139,43 @@
       if (code.length !== 6) { err.textContent = 'الكود من 6 خانات.'; inp.focus(); return; }
       btn.disabled = true;
       err.textContent = 'جار التحقق من الكود…';
+      var CFG0 = window.QUIZORA_CONFIG || {};
+      if (String(CFG0.mode || '') === 'supabase') {
+        var here = pathGroup();
+        sbCheck(code).then(function (res) {
+          if (!res || !res.ok) {
+            sbLog(code, here, null, 'invalid');
+            err.textContent = 'الكود غير صحيح.';
+            btn.disabled = false;
+            return;
+          }
+          var got = String(res.group_id || '').toUpperCase();
+          if (here && got && got !== here) {
+            sbLog(code, here, got, 'wrong_group');
+            err.innerHTML = 'هذا الكود لمجموعة ' + got + '. <a href="../' + got.toLowerCase() + '/">الانتقال إلى بوابة المجموعة</a>';
+            btn.disabled = false;
+            return;
+          }
+          var typed = clean(nm.value);
+          if (typed.length < 2) {
+            nm.hidden = false;
+            nm.focus();
+            err.textContent = 'أدخل الاسم الكامل.';
+            btn.disabled = false;
+            return;
+          }
+          saveCode({ code: code, group_id: got, session_id: res.session_id, full_name: typed });
+          setName(typed);
+          markUnlocked();
+          publish({ code: code, group_id: got, session_id: res.session_id, full_name: typed });
+          location.hash = '';
+          location.reload();
+        }).catch(function () {
+          err.textContent = 'تعذر الاتصال بقاعدة البيانات. أعد المحاولة.';
+          btn.disabled = false;
+        });
+        return;
+      }
       var url = apiBase() + '?a=code_enter&device=' + encodeURIComponent(device()) + '&code=' + encodeURIComponent(code);
       fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
         if (!j || j.error) {
@@ -150,14 +214,8 @@
     setTimeout(function () { inp.focus(); }, 250);
   }
 
-  /* وضع السحابة: لا بوابة كود — المتدربة تكتب اسمها عند بدء الاختبار. */
+  /* وضع السحابة: بوابة الكود مفعّلة عبر دالة قاعدة البيانات. */
   var CFG = window.QUIZORA_CONFIG || {};
-  if (String(CFG.mode || '') === 'supabase') {
-    /* نمسح أي كود أو اسم محفوظ من نسخة المعاينة التجريبية القديمة */
-    try { localStorage.removeItem(CODE_KEY); localStorage.removeItem(NAME_KEY); localStorage.removeItem(OPEN_KEY); } catch (e) {}
-    publish(null);
-    return;
-  }
 
   var info = readCode();
   var grp = pathGroup();
