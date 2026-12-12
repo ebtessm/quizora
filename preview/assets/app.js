@@ -1135,6 +1135,28 @@
     };
     saveJSON(TEST_KEY, activeTest);
     render();
+    if (window.QZ_PROGRESS) {
+      window.QZ_PROGRESS.get(s.id).then(function (d) {
+        if (!d || !d.exists || !activeTest) return;
+        if (d.submitted) {
+          activeTest = null;
+          try { localStorage.removeItem(TEST_KEY); } catch (e) {}
+          window.alert('تم تسليم هذا الاختبار بالفعل ولا يمكن فتحه مرة أخرى.');
+          render();
+          return;
+        }
+        if (Array.isArray(d.answers) && d.answers.length) {
+          var arr = new Array(s.quiz.length).fill(null);
+          d.answers.forEach(function (v, i) { if (i < arr.length) arr[i] = v; });
+          activeTest.answers = arr;
+        }
+        if (d.remaining_seconds !== null && d.remaining_seconds !== undefined && settings.timer) {
+          activeTest.deadline = Date.now() + Number(d.remaining_seconds) * 1000;
+        }
+        saveJSON(TEST_KEY, activeTest);
+        render();
+      }).catch(function () {});
+    }
   }
 
   function bindTest(s, p) {
@@ -1178,6 +1200,9 @@
     function setAnswer(v) {
       activeTest.answers[activeTest.index] = v;
       saveJSON(TEST_KEY, activeTest);
+      if (window.QZ_PROGRESS) {
+        window.QZ_PROGRESS.save(s.id, activeTest.index, v, remainingSeconds());
+      }
     }
 
     /* زر الصوت: نفس الزر ونفس الحفظ quizora-sound-v1 */
@@ -1374,6 +1399,11 @@
     });
   }
 
+  function remainingSeconds() {
+    if (!activeTest || !activeTest.deadline) return null;
+    return Math.max(0, Math.round((activeTest.deadline - Date.now()) / 1000));
+  }
+
   var timerHandle = null;
   function startTimer(s) {
     if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
@@ -1382,6 +1412,9 @@
     function tick() {
       var left = Math.round((activeTest.deadline - Date.now()) / 1000);
       if (left < 0) left = 0;
+      if (window.QZ_PROGRESS && left % 20 === 0) {
+        window.QZ_PROGRESS.save(activeTest.id, null, null, left);
+      }
       var v = document.getElementById('timerValue');
       var ring = document.getElementById('timerRing');
       var txt = document.getElementById('timerRingTxt');
@@ -1400,6 +1433,7 @@
 
   function submitTest(s, timedOut) {
     if (!activeTest || activeTest.id !== s.id) return;
+    if (window.QZ_PROGRESS) window.QZ_PROGRESS.finish(s.id);
     var startedAt = new Date(activeTest.startedAt).toISOString();
     var answers = activeTest.answers.slice();
     var payload = {
