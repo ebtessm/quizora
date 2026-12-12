@@ -183,13 +183,109 @@
           .then(function () { return { ok: true }; });
       },
 
-      /* إحصائية التطوير وإنشاء امتحان قبل/بعد: في وضع سيرفر العمل فقط
-         (الإجراءات المخزنة usp_DevStats وusp_ExamSessions). */
-      devStats: function () {
-        return Promise.reject(new Error('إحصائية التطوير في وضع سيرفر العمل فقط'));
+      /* إحصائية التطوير: تُحسب في المتصفح من sessions وattempts بنفس منطق
+         usp_DevStats — آخر محاولة في مرحلة pre وآخر محاولة في مرحلة post. */
+      devStats: function (p) {
+        p = p || {};
+        return Promise.all([
+          get('sessions?select=id,group_id,phase,session_date,pre_test_minutes,post_test_minutes'),
+          get('groups?select=id,name'),
+          get('attempts?select=trainee_name,session_id,score,total,submitted_at')
+        ]).then(function (res) {
+          var sessions = res[0] || [], groups = res[1] || [], attempts = res[2] || [];
+          var smap = {};
+          sessions.forEach(function (s) { smap[String(s.id)] = s; });
+          function inRange(a) {
+            if (!p.from && !p.to) return true;
+            var s = smap[String(a.session_id)] || {};
+            var d = String(s.session_date || '').slice(0, 10) || String(a.submitted_at || '').slice(0, 10);
+            if (!d) return false;
+            if (p.from && d < p.from) return false;
+            if (p.to && d > p.to) return false;
+            return true;
+          }
+          var acts = attempts.filter(inRange);
+          function pctOf(sc, tot) { return tot ? Math.round((sc / tot) * 100) : null; }
+          function avgOf(arr) {
+            var v = arr.filter(function (x) { return typeof x === 'number' && isFinite(x); });
+            if (!v.length) return null;
+            return Math.round((v.reduce(function (a, b) { return a + b; }, 0) / v.length) * 10) / 10;
+          }
+          var trainees = [], outGroups = [];
+          groups.forEach(function (g) {
+            if (p.group && g.id !== p.group) return;
+            var mine = acts.filter(function (a) { var s = smap[String(a.session_id)]; return s && s.group_id === g.id; });
+            var names = {};
+            mine.forEach(function (a) { var n = String(a.trainee_name || '').trim(); if (n) names[n] = 1; });
+            var list = [];
+            Object.keys(names).sort().forEach(function (nm) {
+              var own = mine.filter(function (a) { return String(a.trainee_name || '').trim() === nm; });
+              function byPhase(ph) {
+                return own.filter(function (a) { var s = smap[String(a.session_id)]; return s && s.phase === ph; })
+                  .sort(function (a, b) { return String(a.submitted_at || '') < String(b.submitted_at || '') ? 1 : -1; });
+              }
+              var preList = byPhase('pre'), postList = byPhase('post');
+              var pre = preList[0] || null, post = postList[0] || null;
+              var preP = pre ? pctOf(pre.score, pre.total) : null, postP = post ? pctOf(post.score, post.total) : null;
+              list.push({
+                group_id: g.id, trainee_name: nm,
+                pre_pct: preP, pre_score: pre ? pre.score : null, pre_total: pre ? pre.total : null, pre_at: pre ? pre.submitted_at : null,
+                post_pct: postP, post_score: post ? post.score : null, post_total: post ? post.total : null, post_at: post ? post.submitted_at : null,
+                diff: (preP !== null && postP !== null) ? Math.round((postP - preP) * 10) / 10 : null,
+                pre_tries: preList.length, post_tries: postList.length
+              });
+            });
+            var withPre = list.filter(function (r) { return r.pre_pct !== null; });
+            var withPost = list.filter(function (r) { return r.post_pct !== null; });
+            var paired = list.filter(function (r) { return r.pre_pct !== null && r.post_pct !== null; });
+            outGroups.push({
+              group_id: g.id, group_name: g.name,
+              has_pre: sessions.some(function (s) { return s.group_id === g.id && s.phase === 'pre'; }) ? 1 : 0,
+              has_post: sessions.some(function (s) { return s.group_id === g.id && s.phase === 'post'; }) ? 1 : 0,
+              with_pre: withPre.length, with_post: withPost.length, paired: paired.length,
+              pre_avg: avgOf(withPre.map(function (r) { return r.pre_pct; })),
+              post_avg: avgOf(withPost.map(function (r) { return r.post_pct; })),
+              diff_avg: paired.length ? Math.round(avgOf(paired.map(function (r) { return r.post_pct - r.pre_pct; })) * 10) / 10 : null,
+              improved: paired.filter(function (r) { return r.post_pct > r.pre_pct; }).length,
+              same_score: paired.filter(function (r) { return r.post_pct === r.pre_pct; }).length,
+              declined: paired.filter(function (r) { return r.post_pct < r.pre_pct; }).length
+            });
+            trainees = trainees.concat(list);
+          });
+          return {
+            meta: {
+              generated_at: new Date().toISOString().slice(0, 16).replace('T', ' '),
+              group_filter: p.group || null,
+              trainees: trainees.length,
+              paired: trainees.filter(function (t) { return t.pre_pct !== null && t.post_pct !== null; }).length
+            },
+            trainees: trainees, groups: outGroups
+          };
+        });
       },
-      examSessions: function () {
-        return Promise.reject(new Error('امتحان قبل/بعد التدريب في وضع سيرفر العمل فقط'));
+      examSessions: function (p) {
+        p = p || {};
+        return Promise.all([
+          get('sessions?select=id,group_id,phase,session_date,pre_test_minutes,post_test_minutes&phase=in.(pre,post)'),
+          get('attempts?select=session_id')
+        ]).then(function (res) {
+          var sessions = res[0] || [], attempts = res[1] || [];
+          return sessions.filter(function (s) { return !p.group || s.group_id === p.group; })
+            .sort(function (a, b) {
+              if (a.group_id !== b.group_id) return a.group_id < b.group_id ? -1 : 1;
+              return (a.phase === 'pre' ? 0 : 1) - (b.phase === 'pre' ? 0 : 1);
+            })
+            .map(function (s) {
+              var dates = sessions.filter(function (x) { return x.group_id === s.group_id && x.phase === 'session'; })
+                .map(function (x) { return x.session_date; }).sort();
+              return {
+                id: s.id, group_id: s.group_id, phase: s.phase, session_date: s.session_date,
+                minutes: s.phase === 'pre' ? s.pre_test_minutes : s.post_test_minutes,
+                attempts: attempts.filter(function (a) { return String(a.session_id) === String(s.id); }).length,
+                first_session: dates[0] || null, last_session: dates[dates.length - 1] || null
+              };
+            });
+        });
       },
       createExamSession: function () {
         return Promise.reject(new Error('امتحان قبل/بعد التدريب في وضع سيرفر العمل فقط'));
