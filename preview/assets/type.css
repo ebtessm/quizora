@@ -30,3 +30,22 @@ input[type="number"] { font-size: 15px !important; }
   .card > table th, .card > table td { white-space: normal !important; padding-left: 8px !important; padding-right: 8px !important; }
   .imp-scroll, .table-wrap { overflow-x: auto; }
 }
+
+/* جدول الجلسات في صفحة الاستيراد: كروت على الموبايل */
+@media (max-width: 640px) {
+  #sessionList .imp-scroll { overflow: visible; }
+  #sessionList table.imp-table { display: block; width: 100%; font-size: 14.5px !important; }
+  #sessionList thead { display: none; }
+  #sessionList tbody { display: block; }
+  #sessionList tr { display: block; border: 1px solid #e5e9ef; border-radius: 12px; margin-bottom: 10px; padding: 10px 12px; background: #fff; }
+  #sessionList td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; padding: 6px 0; text-align: start; }
+  #sessionList td::before { font-weight: 700; color: #64748b; font-size: 13.5px; }
+  #sessionList td:nth-child(1)::before { content: "اليوم"; }
+  #sessionList td:nth-child(2)::before { content: "التاريخ"; }
+  #sessionList td:nth-child(3)::before { content: "المادة"; }
+  #sessionList td:nth-child(4)::before { content: "المدرب"; }
+  #sessionList td:nth-child(5)::before { content: "المدة"; }
+  #sessionList td:nth-child(6)::before { content: "المحتوى"; }
+  #sessionList td:nth-child(7)::before { content: "ملف المادة"; }
+  #sessionList td:nth-child(8)::before { content: "تعديل"; }
+}
