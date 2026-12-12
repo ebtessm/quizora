@@ -99,12 +99,62 @@
     return out;
   }
 
+  function parseJson(v, fallback) {
+    if (v === null || v === undefined || v === '') return fallback;
+    if (typeof v !== 'string') return v;
+    try { var o = JSON.parse(v); return o === null ? fallback : o; } catch (e) { return fallback; }
+  }
+
+  /* أنواع الأسئلة: single · tf · fill · order · multi · drag
+     choices_json = الخيارات (أو مجموعات السحب)
+     answer_index = رقم الخيار الصحيح في single و tf
+     answer_text  = الإجابة النصية في fill (وقد تحمل أكثر من صيغة بينها |)
+     answer_json  = مصفوفة أرقام في multi و order، وكائن {groups, items} في drag */
   function mapQuestion(q) {
-    var options = q.choices_json;
-    if (typeof options === 'string') { try { options = JSON.parse(options); } catch (e) { options = []; } }
+    var options = parseJson(q.choices_json, []);
+    if (!Array.isArray(options)) options = [];
+    options = options.map(function (o) { return String(o === null || o === undefined ? '' : o); });
+
+    var type = String(q.question_type || q.type || '').toLowerCase();
+    var answerJson = parseJson(q.answer_json, null);
+    var answerText = (q.answer_text === null || q.answer_text === undefined) ? '' : String(q.answer_text);
+    var answerIndex = (q.answer_index === null || q.answer_index === undefined || q.answer_index === '')
+      ? null : Number(q.answer_index);
+
+    /* صف قديم بلا عمود النوع: نستنتجه من شكل الإجابة */
+    if (!type) {
+      if (Array.isArray(answerJson) && answerJson.length && typeof answerJson[0] === 'object') type = 'drag';
+      else if (Array.isArray(answerJson) && answerJson.length) type = 'multi';
+      else if (answerText) type = 'fill';
+      else type = 'single';
+    }
+
+    var groups = [], items = [], answer = answerIndex;
+    if (type === 'fill') {
+      answer = answerText;
+    } else if (type === 'multi' || type === 'order') {
+      answer = Array.isArray(answerJson) ? answerJson.map(Number) : (answerIndex === null ? [] : [answerIndex]);
+    } else if (type === 'drag') {
+      var o = (answerJson && typeof answerJson === 'object' && !Array.isArray(answerJson)) ? answerJson : {};
+      groups = Array.isArray(o.groups) ? o.groups.map(function (g) { return String(g); }) : options.slice();
+      items = Array.isArray(o.items) ? o.items.map(function (it) {
+        return { t: String(it && it.t !== undefined ? it.t : (it && it.text) || ''), g: Number(it && it.g) };
+      }) : [];
+      answer = items.map(function (it) { return it.g; });
+      options = groups.slice();
+    }
+    if (type === 'tf' && options.length !== 2) options = ['صح', 'خطأ'];
+
     return {
-      id: q.id, q: q.body, options: options || [],
-      answer: q.answer_index, note: q.note, page: q.page_label
+      id: q.id,
+      type: type,
+      q: q.body,
+      options: options,
+      answer: answer,
+      note: q.note,
+      page: q.page_label,
+      groups: groups,
+      items: items
     };
   }
 
