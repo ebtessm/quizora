@@ -131,6 +131,7 @@
 
       /* ---------------- المدرب ---------------- */
       signIn: function (email, password) {
+        email = /@/.test(String(email)) ? String(email).trim() : String(email).trim() + '@quizora.app';
         needConfig();
         return S.jsonFetch(base + '/auth/v1/token?grant_type=password', {
           method: 'POST',
