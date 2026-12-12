@@ -95,6 +95,17 @@
       });
     },
 
+    session_create: function (p) {
+      return rest('rpc/create_session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          p_group: p.group, p_subject: p.subject, p_instructor: p.instructor,
+          p_date: p.date, p_start: p.start || null, p_minutes: Number(p.minutes) || 45
+        })
+      }).then(function (r) { return { ok: true, result: r }; });
+    },
+
     session_update: function (p) {
       var body = {};
       if (p.subject !== undefined) body.subject_id = p.subject;

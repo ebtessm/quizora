@@ -84,7 +84,7 @@
 
   <div id="manageContent" hidden>
   <div class="card">
-    <h2>جلسات المجموعة</h2>
+    <h2>جلسات المجموعة <button class="primary" id="addSessionBtn" type="button" style="float:left;font-size:14px;padding:8px 16px">إضافة جلسة</button></h2>
     <div class="muted" id="groupMeta"></div>
     <table>
       <thead>
@@ -153,8 +153,8 @@
     <h2>تعديل الجلسة <span id="editTitle" class="muted"></span></h2>
     <div class="row">
       <label>المادة <select id="fSubject"></select></label>
-      <label>المدرب <input id="fInstructor" type="text" size="18" list="trainerNames"></label>
-      <label>التاريخ <input id="fDate" type="date"></label>
+      <label>المدرب <select id="fInstructor"></select></label>
+      <label>التاريخ <input id="fDate" type="text" dir="ltr" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10"></label>
       <label>وقت الجلسة <span id="fTime" class="muted">—</span></label>
       <label>مدة اختبار قبل (دقائق) <input id="fPre" type="number" min="1" max="300" step="1" style="width:110px"></label>
       <label>مدة اختبار بعد (دقائق) <input id="fPost" type="number" min="1" max="300" step="1" style="width:110px"></label>
@@ -191,9 +191,9 @@
 <footer>كويزورا · إدارة الجلسات · إعداد: ابتسام دسوقي (Ebtessam Desouky)</footer>
 
 <script src="assets/config.js?v=12.5"></script>
-<script src="assets/manage-supabase.js?v=10"></script>
+<script src="assets/manage-supabase.js?v=11"></script>
 <script src="assets/schedule-import.js?v=20261208-33"></script>
-<script src="assets/manage.js?v=24"></script>
+<script src="assets/manage.js?v=12"></script>
 <script src="assets/role-gate.js?v=1"></script>
 <script src="assets/session-bar.js?v=2"></script>
 <script src="assets/session-clear.js?v=1"></script>

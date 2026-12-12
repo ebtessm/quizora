@@ -119,6 +119,21 @@
     });
   }
 
+  function toIso(v) {
+    var t = String(v || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+    if (!m) return '';
+    var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+    var dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';
+    return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
+  }
+  function toDmy(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+  }
+
   function findSession(id) {
     return state.sessions.filter(function (s) { return Number(s.id) === Number(id); })[0];
   }
@@ -131,13 +146,27 @@
     el('editTitle').textContent = '— ' + s.day_no + ' · ' + s.session_date;
     el('fSubject').value = s.subject_id;
     el('fInstructor').value = s.instructor || '';
-    el('fDate').value = s.session_date || '';
+    el('fDate').value = toDmy(s.session_date);
     el('fPre').value = s.pre_test_minutes != null ? s.pre_test_minutes : (s.test_minutes || 10);
     el('fPost').value = s.post_test_minutes != null ? s.post_test_minutes : (s.test_minutes || 10);
     el('fTime').textContent = (s.start_time || '') + ' – ' + (s.end_time || '');
     el('editErr').textContent = '';
     el('editPanel').style.display = 'block';
     loadAudit(id);
+    el('editPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function openCreate() {
+    state.current = { create: true };
+    el('editTitle').textContent = '— جلسة جديدة في ' + state.group;
+    el('fSubject').value = (state.subjects[0] && state.subjects[0].id) || '';
+    el('fInstructor').value = '';
+    el('fDate').value = '';
+    el('fPre').value = 10;
+    el('fPost').value = 10;
+    el('fTime').textContent = '—';
+    el('editErr').textContent = '';
+    el('editPanel').style.display = 'block';
     el('editPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -160,17 +189,35 @@
     });
   }
 
+  if (el('addSessionBtn')) el('addSessionBtn').onclick = openCreate;
+
   el('cancelBtn').onclick = function () { el('editPanel').style.display = 'none'; state.current = null; };
 
   el('saveBtn').onclick = function () {
     var s = state.current;
     if (!s) return;
     el('editErr').textContent = '';
+    if (s.create) {
+      var iso = toIso(el('fDate').value);
+      if (!iso) { el('editErr').textContent = 'التاريخ بصيغة يوم/شهر/سنة، مثال 29/11/2026.'; return; }
+      if (!el('fSubject').value) { el('editErr').textContent = 'المادة مطلوبة.'; return; }
+      api('session_create', {
+        group: state.group, subject: el('fSubject').value, instructor: el('fInstructor').value,
+        date: iso, start: (state.groupRow && state.groupRow.start_time) || null,
+        minutes: (state.groupRow && state.groupRow.duration_minutes) || 45
+      }).then(function (r) {
+        if (r && r.error) { el('editErr').textContent = r.error; return; }
+        el('editPanel').style.display = 'none';
+        state.current = null;
+        load();
+      });
+      return;
+    }
     api('session_update', {
       session: s.id,
       subject: el('fSubject').value,
       instructor: el('fInstructor').value,
-      date: el('fDate').value,
+      date: toIso(el('fDate').value),
       pre_minutes: el('fPre').value,
       post_minutes: el('fPost').value,
       by: 'instructor'
@@ -379,11 +426,13 @@
   /* ---------------- المدربون (قائمة الاقتراح في تعديل الجلسة) ---------------- */
   function loadTrainers() {
     api('trainers_list').then(function (r) {
-      var dl = el('trainerNames');
-      if (!dl || !Array.isArray(r)) return;
-      dl.innerHTML = r.filter(function (t) { return Number(t.is_active) !== 0; }).map(function (t) {
-        return '<option value="' + esc(t.full_name || '') + '"></option>';
+      var sel = el('fInstructor');
+      if (!sel || !Array.isArray(r)) return;
+      var cur = sel.value;
+      sel.innerHTML = '<option value="">— بدون —</option>' + r.filter(function (t) { return t.is_active !== false; }).map(function (t) {
+        return '<option value="' + esc(t.full_name || '') + '">' + esc(t.full_name || '') + '</option>';
       }).join('');
+      if (cur) sel.value = cur;
     });
   }
 
