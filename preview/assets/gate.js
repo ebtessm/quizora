@@ -152,7 +152,12 @@
 
   /* وضع السحابة: لا بوابة كود — المتدربة تكتب اسمها عند بدء الاختبار. */
   var CFG = window.QUIZORA_CONFIG || {};
-  if (String(CFG.mode || '') === 'supabase') { publish(readCode()); return; }
+  if (String(CFG.mode || '') === 'supabase') {
+    /* نمسح أي كود أو اسم محفوظ من نسخة المعاينة التجريبية القديمة */
+    try { localStorage.removeItem(CODE_KEY); localStorage.removeItem(NAME_KEY); localStorage.removeItem(OPEN_KEY); } catch (e) {}
+    publish(null);
+    return;
+  }
 
   var info = readCode();
   var grp = pathGroup();
