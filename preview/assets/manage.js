@@ -230,17 +230,20 @@
       var f = input.files && input.files[0];
       if (!f) return;
       if (!/\.pdf$/i.test(f.name)) { window.alert('الملف ليس PDF.'); return; }
-      if (f.size > 41943040) { window.alert('الحجم أكبر من 40 ميجابايت.'); return; }
+      if (f.size > 52428800) { window.alert('الحجم أكبر من 50 ميجابايت.'); return; }
       var safe = f.name.replace(/[^A-Za-z0-9._-]/g, '_');
-      fetch('server/upload.asp?session=' + encodeURIComponent(id), {
-        method: 'POST',
-        body: f,
-        credentials: 'same-origin',
-        headers: { 'X-File-Name': safe }
-      }).then(function (r) { return r.text(); }).then(function (t) {
-        var res;
-        try { res = JSON.parse(t); } catch (e) { res = { error: t.slice(0, 200) }; }
-        if (!res.ok) { window.alert('تعذر الرفع: ' + (res.error || '')); return; }
+      var up = (window.QZ_MANAGE && window.QZ_MANAGE.upload)
+        ? window.QZ_MANAGE.upload(id, f)
+        : fetch('server/upload.asp?session=' + encodeURIComponent(id), {
+            method: 'POST',
+            body: f,
+            credentials: 'same-origin',
+            headers: { 'X-File-Name': safe }
+          }).then(function (r) { return r.text(); }).then(function (t) {
+            try { return JSON.parse(t); } catch (e) { return { error: t.slice(0, 200) }; }
+          });
+      up.then(function (res) {
+        if (!res || !res.ok) { window.alert('تعذر الرفع: ' + ((res && res.error) || '')); return; }
         api('session_update', {
           session: id,
           material_name: f.name,
