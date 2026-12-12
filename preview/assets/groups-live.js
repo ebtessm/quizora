@@ -44,7 +44,7 @@
   }
 
   function load() {
-    return get('groups?select=id,name,sort_order,start_time,duration_minutes&order=sort_order.asc')
+    return get('groups?select=id,name,sort_order,start_time,duration_minutes,start_date&order=sort_order.asc')
       .then(function (rows) { LIST = rows || []; return LIST; });
   }
 
@@ -59,11 +59,12 @@
     return LIST;
   }
 
-  function create(name, start, minutes) {
-    return rpc('create_group', {
+  function create(name, start, minutes, date) {
+    return rpc('create_group_dated', {
       p_name: name,
       p_start: start || null,
-      p_minutes: Number(minutes) || 45
+      p_minutes: Number(minutes) || 45,
+      p_date: date || null
     });
   }
 

@@ -329,6 +329,7 @@
   function doNewGroup() {
     var name = ($('#ngName').value || '').trim();
     var start = $('#ngStart').value || '10:00';
+    var date = $('#ngDate').value || '';
     var min = parseInt($('#ngMin').value, 10) || 45;
     var msg = $('#ngMsg');
     if (!window.QZ_GROUPS) {
@@ -339,10 +340,14 @@
       msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'اسم المجموعة مطلوب.';
       return;
     }
+    if (!date) {
+      msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'تاريخ بداية المجموعة مطلوب.';
+      return;
+    }
     var btn = $('#ngSave');
     btn.disabled = true;
     msg.hidden = false; msg.className = 'imp-msg'; msg.textContent = '';
-    window.QZ_GROUPS.create(name, start, min).then(function (g) {
+    window.QZ_GROUPS.create(name, start, min, date).then(function (g) {
       return window.QZ_GROUPS.load().then(function () {
         var sel = $('#groupSel');
         window.QZ_GROUPS.fill(sel, g && g.id);
