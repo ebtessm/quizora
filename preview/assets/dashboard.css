@@ -22,28 +22,45 @@
 
 .dash-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .dash-head h1 { font-size: 22px; margin: 0 0 4px; }
-.dash-head p { margin: 0; color: #64748b; font-size: 13px; }
+.dash-head p { margin: 0; color: #64748b; font-size: 13.5px; }
 .dash-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-.dash-filters { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; background: #fff; border: 1px solid #e5e9ef; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
-.dash-filters label { font-size: 12.5px; color: #475569; display: flex; flex-direction: column; gap: 6px; }
-.dash-filters select { font: inherit; font-size: 13.5px; padding: 8px 10px; border: 1px solid #d5dbe4; border-radius: 9px; background: #fbfcfd; min-width: 210px; }
-.dash-hint { font-size: 12.5px; color: #7c8798; }
-.dash-filters input[type="date"] { font: inherit; font-size: 13.5px; padding: 8px 10px; border: 1px solid #d5dbe4; border-radius: 9px; background: #fbfcfd; min-width: 160px; color: #13315c; }
-.dash-filters-inline { margin: 0 0 12px; padding: 0; border: 0; background: transparent; gap: 10px; }
+.dash-filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px 18px;
+  align-items: end;
+  background: #fff; border: 1px solid #e5e9ef; border-radius: 14px;
+  padding: 16px 18px; margin-bottom: 16px;
+}
+.dash-filters label { font-size: 13.5px; color: #475569; display: flex; flex-direction: column; gap: 7px; min-width: 0; font-weight: 600; }
+.dash-filters select,
+.dash-filters input[type="date"] {
+  font: inherit; font-size: 14.5px; font-weight: 400; padding: 10px 11px;
+  border: 1px solid #d5dbe4; border-radius: 9px; background: #fbfcfd;
+  width: 100%; min-width: 0; color: #13315c;
+}
+.dash-filter-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dash-filter-actions .btn { flex: 0 0 auto; }
+.dash-hint { font-size: 13px; color: #7c8798; }
+.dash-filters-inline {
+  display: flex; flex-wrap: wrap; align-items: end;
+  margin: 0 0 12px; padding: 0; border: 0; background: transparent; gap: 12px;
+}
+.dash-filters-inline label { font-weight: 600; }
 
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
 .kpi { background: #fff; border: 1px solid #e5e9ef; border-radius: 14px; padding: 14px 16px; }
-.kpi b { display: block; font-size: 22px; color: #13315c; }
-.kpi span { font-size: 12px; color: #64748b; }
+.kpi b { display: block; font-size: 23px; color: #13315c; }
+.kpi span { font-size: 12.5px; color: #64748b; }
 
 .dash-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .dash-card { background: #fff; border: 1px solid #e5e9ef; border-radius: 14px; padding: 16px 16px 6px; }
-.dash-card h2 { font-size: 16px; margin: 0 0 10px; }
+.dash-card h2 { font-size: 17px; margin: 0 0 10px; }
 .dash-card .dash-hint { margin: 0 0 10px; }
 
 .table-wrap { overflow-x: auto; }
-.dash-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dash-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .dash-table th {
   text-align: right; font-weight: 600; color: #475569; background: #f8fafc;
   border-bottom: 1px solid #e5e9ef; padding: 9px 10px; white-space: nowrap; cursor: pointer;
@@ -51,9 +68,9 @@
 .dash-table th:last-child { cursor: default; }
 .dash-table td { padding: 9px 10px; border-bottom: 1px solid #f1f4f8; vertical-align: middle; }
 .dash-table tbody tr:hover { background: #fafcfe; }
-.tag { display: inline-block; background: #eef2f7; color: #475569; border-radius: 6px; padding: 1px 7px; font-size: 11.5px; }
+.tag { display: inline-block; background: #eef2f7; color: #475569; border-radius: 6px; padding: 1px 7px; font-size: 12px; }
 .tag.warn { background: #fff4e5; color: #a15c00; }
-.dash-empty { color: #94a3b8; font-size: 13px; padding: 8px 2px 14px; }
+.dash-empty { color: #94a3b8; font-size: 13.5px; padding: 8px 2px 14px; }
 .linklike.del { color: #b91c1c; }
 
 .dash-toast {
@@ -90,7 +107,14 @@
 .dash-table td.down,.dev-nums b.down{color:#b91c1c;font-weight:700}
 
 /* جداول لوحة المدرب على الموبايل: كل صف كارت بلابل جوه، زي جدول المدربين */
+@media(max-width:900px){
+  .dash-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:640px){
+  .dash-filters{grid-template-columns:1fr;padding:14px}
+  .dash-filters label{width:100%}
+  .dash-filter-actions{grid-column:1 / -1}
+  .dash-filters-inline{display:flex}
   .dash-table{display:block;width:100%;table-layout:auto}
   .dash-table thead{display:none}
   .dash-table tbody{display:block}

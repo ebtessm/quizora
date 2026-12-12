@@ -310,8 +310,10 @@
         '<label>من تاريخ<input type="date" id="fFrom"></label>' +
         '<label>إلى تاريخ<input type="date" id="fTo"></label>' +
         '<label>الأساس<select id="fBasis"><option value="submitted">حسب تاريخ التسليم</option><option value="session">حسب تاريخ الجلسة</option></select></label>' +
-        '<button class="btn btn-quiet" id="fClear">إلغاء الفلتر</button>' +
-        '<span class="dash-hint" id="dashCount"></span>' +
+        '<div class="dash-filter-actions">' +
+          '<button class="btn btn-quiet" id="fClear">إلغاء الفلتر</button>' +
+          '<span class="dash-hint" id="dashCount"></span>' +
+        '</div>' +
       '</div>' +
       '<div class="kpis" id="kpis"></div>' +
       '<div class="dash-grid">' +
