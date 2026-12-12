@@ -23,7 +23,8 @@ input[type="number"] { font-size: 15px !important; }
 
 /* الموبايل: لا نص مقطوع داخل الجداول */
 @media (max-width: 640px) {
-  .imp-table, .dash-table, .card > table { font-size: 14.5px !important; table-layout: auto; }
+  .imp-table, .dash-table, .card > table { font-size: 14px !important; table-layout: auto; }
+  .imp-table th, .imp-table td { font-size: 13.5px !important; padding: 8px 6px !important; }
   .imp-table th, .imp-table td,
   .dash-table th, .dash-table td,
   .card > table th, .card > table td { white-space: normal !important; padding-left: 8px !important; padding-right: 8px !important; }
