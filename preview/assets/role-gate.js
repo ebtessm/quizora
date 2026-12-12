@@ -18,7 +18,7 @@
     trainer: { hideText: [], hideNav: [] },
     data_entry: { hideText: ['حذف', 'توليد أكواد', 'رفع ملف', 'أكواد'], hideNav: ['dashboard.html'] },
     viewer: {
-      hideText: ['حذف', 'تعديل', 'حفظ', 'توليد', 'رفع', 'إضافة', 'إنشاء', 'أكواد'],
+      hideText: ['حذف', 'تعديل', 'حفظ', 'توليد', 'رفع', 'إضافة', 'إنشاء', 'أكواد', 'فتح', 'قفل', 'تشغيل', 'إيقاف', 'تلقائي'],
       hideNav: ['dashboard.html', 'manage.html', 'trainers.html', 'import.html']
     }
   };
