@@ -8,7 +8,7 @@
   --qz-header-bg: #fff;
   --qz-header-z: 100;
 }
-body > header, .qz-stick {
+body > header, body > header.topbar, body > .qz-stick {
   position: sticky;
   top: 0;
   z-index: var(--qz-header-z);
