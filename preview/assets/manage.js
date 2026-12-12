@@ -504,6 +504,8 @@
     if (scope === 'individual' && !name) { err.textContent = 'اسم المتدرب مطلوب للإجازة الفردية.'; return; }
     if (!el('lvFrom').value || !el('lvTo').value) { err.textContent = 'تاريخ البداية وتاريخ النهاية مطلوبان.'; return; }
     if (el('lvFrom').value > el('lvTo').value) { err.textContent = 'تاريخ النهاية يجب ألا يسبق تاريخ البداية.'; return; }
+    var btn = el('lvAdd');
+    btn.disabled = true;
     api('leave_save', {
       group: state.group,
       name: scope === 'group' ? '' : name,
@@ -516,7 +518,7 @@
       if (r && r.error) { err.textContent = r.error; return; }
       el('lvName').value = ''; el('lvKind').value = ''; el('lvNote').value = '';
       loadLeaves();
-    });
+    }).finally(function () { btn.disabled = false; });
   };
 
   /* ---------------- اختبار قبل التدريب واختبار بعده ---------------- */

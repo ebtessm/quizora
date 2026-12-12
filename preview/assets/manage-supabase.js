@@ -217,14 +217,26 @@
       return rest('trainee_leaves?select=*&group_id=eq.' + q(p.group) + '&order=from_date.asc');
     },
     leave_save: function (p) {
-      return rest('trainee_leaves', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-        body: JSON.stringify([{
-          group_id: p.group, trainee_name: p.name || null, from_date: p.from_date, to_date: p.to_date,
-          kind: p.kind || null, note: p.note || null, created_by: p.by || email() || 'instructor'
-        }])
-      }).then(function () { return { ok: true }; });
+      if (!p.group || !p.from_date || !p.to_date || p.from_date > p.to_date) {
+        return Promise.resolve({ error: 'نطاق تاريخ الإجازة غير صالح.' });
+      }
+      function normName(name) { return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+      var group = p.group;
+      var name = normName(p.name);
+      return rest('trainee_leaves?select=trainee_name&group_id=eq.' + q(group) +
+        '&from_date=eq.' + q(p.from_date) + '&to_date=eq.' + q(p.to_date)).then(function (rows) {
+        if ((rows || []).some(function (r) { return normName(r.trainee_name) === name; })) {
+          return { error: 'هذه الإجازة مسجلة بالفعل.' };
+        }
+        return rest('trainee_leaves', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+          body: JSON.stringify([{
+            group_id: group, trainee_name: p.name || null, from_date: p.from_date, to_date: p.to_date,
+            kind: p.kind || null, note: p.note || null, created_by: p.by || email() || 'instructor'
+          }])
+        }).then(function () { return { ok: true }; });
+      });
     },
     leave_delete: function (p) {
       return rest('trainee_leaves?id=eq.' + q(p.leave_id || p.id), { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
