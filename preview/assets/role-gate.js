@@ -16,15 +16,14 @@
     admin: { hideText: [], hideNav: [] },
     supervisor: { hideText: [], hideNav: [] },
     trainer: { hideText: [], hideNav: [] },
-    data_entry: {
-      hideText: ['حذف', 'توليد أكواد', 'رفع ملف', 'أكواد'],
-      hideNav: ['dashboard.html']
-    },
+    data_entry: { hideText: ['حذف', 'توليد أكواد', 'رفع ملف', 'أكواد'], hideNav: ['dashboard.html'] },
     viewer: {
-      hideText: ['حذف', 'تعديل', 'حفظ', 'توليد', 'رفع', 'إضافة', 'إنشاء', 'أكواد', 'خروج نهائي'],
+      hideText: ['حذف', 'تعديل', 'حفظ', 'توليد', 'رفع', 'إضافة', 'إنشاء', 'أكواد'],
       hideNav: ['dashboard.html', 'manage.html', 'trainers.html', 'import.html']
     }
   };
+
+  var ROLE = null;
 
   function apply(role) {
     var r = RULES[role] || RULES.viewer;
@@ -32,10 +31,11 @@
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       var txt = (el.innerText || el.value || '').trim();
-      if (!txt) continue;
       var hit = false;
-      for (var j = 0; j < r.hideText.length; j++) {
-        if (txt.indexOf(r.hideText[j]) > -1) { hit = true; break; }
+      if (txt) {
+        for (var j = 0; j < r.hideText.length; j++) {
+          if (txt.indexOf(r.hideText[j]) > -1) { hit = true; break; }
+        }
       }
       if (!hit && el.tagName === 'A') {
         var href = el.getAttribute('href') || '';
@@ -47,17 +47,26 @@
     }
   }
 
-  function start() {
+  function tick() {
     if (!tok()) return;
+    if (ROLE) { apply(ROLE); return; }
     fetch(B + '/rest/v1/rpc/qz_role', {
       method: 'POST',
       headers: { 'apikey': A, 'Authorization': 'Bearer ' + tok(), 'Content-Type': 'application/json' },
       body: '{}'
     }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (role) { if (role) apply(String(role).replace(/"/g, '')); })
+      .then(function (role) {
+        if (role) { ROLE = String(role).replace(/"/g, ''); apply(ROLE); }
+      })
       .catch(function () {});
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(start, 1200); });
-  else setTimeout(start, 1200);
+  function boot() {
+    tick();
+    var n = 0;
+    var iv = setInterval(function () { tick(); if (++n > 12) clearInterval(iv); }, 1500);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 900); });
+  else setTimeout(boot, 900);
 })();
