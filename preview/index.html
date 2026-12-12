@@ -94,7 +94,7 @@
       if(!rows||!rows.length){ sel.innerHTML='<option value="">لا توجد مجموعات</option>'; say('لا توجد مجموعات مفتوحة الآن.'); return; }
       sel.innerHTML=rows.map(function(g){
         var n=String(g.id||'').replace(/^G/i,'');
-        var val=/^\d+$/.test(n)?('g'+n+'/'):('group/?g='+encodeURIComponent(g.id));
+        var val=(['1','2','3','4','5'].indexOf(n)>-1)?('g'+n+'/'):('group/?g='+encodeURIComponent(g.id));
         var lab=(g.name&&g.name!==g.id)?(g.name+' — '+g.id):String(g.id);
         return '<option value="'+esc(val)+'">'+esc(lab)+'</option>';
       }).join('');
