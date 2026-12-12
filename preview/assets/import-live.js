@@ -330,6 +330,10 @@
     var name = ($('#ngName').value || '').trim();
     var start = $('#ngStart').value || '10:00';
     var date = $('#ngDate').value || '';
+    if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(start)) {
+      msg.hidden = false; msg.className = 'imp-msg err'; msg.textContent = 'الوقت بنظام 24 ساعة، مثال 10:00.';
+      return;
+    }
     var min = parseInt($('#ngMin').value, 10) || 45;
     var msg = $('#ngMsg');
     if (!window.QZ_GROUPS) {
