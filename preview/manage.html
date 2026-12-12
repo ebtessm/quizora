@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/mock-data.js?v=12.3"></script>
+<script src="assets/mock-api.js?v=12.3"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كويزورا — إدارة الجلسات</title>
@@ -29,6 +31,23 @@
   #codesPanel { display:none; }
   .err { color:#b91c1c; font-size:13.5px; }
   footer { text-align:center; color:#94a3b8; font-size:11.5px; padding:14px; }
+  /* جداول الإدارة على الموبايل: كل صف كارت بلابل جوه، زي جدول المدربين */
+  @media(max-width:640px){
+    body{margin:0}
+    .card select,.card input{max-width:100%;box-sizing:border-box}
+    .card label,.card .row{max-width:100%}
+    .card > table{display:block;width:100%;table-layout:auto;margin-top:10px}
+    .card > table colgroup{display:none}
+    .card > table thead{display:none}
+    .card > table tbody{display:block}
+    .card > table tr{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:10px}
+    .card > table td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:6px 4px;width:auto;text-align:start}
+    .card > table td::before{content:attr(data-l);font-size:12.5px;color:var(--muted);font-weight:700;flex:0 0 auto}
+    .card > table td[data-l=""]::before{content:none}
+    .card > table td .row{justify-content:flex-end;flex-wrap:wrap}
+    .card > table td[colspan]{display:block;text-align:center}
+    .card > table td[colspan]::before{content:none}
+  }
 </style>
 </head>
 <body>
@@ -87,8 +106,8 @@
     <div class="row">
       <label class="muted">النوع
         <select id="examPhase">
-          <option value="pre">قبل التدريب — قبل أول جلسة</option>
-          <option value="post">بعد التدريب — بعد آخر جلسة</option>
+          <option value="pre">قبل التدريب</option>
+          <option value="post">بعد التدريب</option>
         </select>
       </label>
       <label class="muted">التاريخ <input id="examDate" type="date"></label>
@@ -142,8 +161,6 @@
 
 <footer>كويزورا · إدارة الجلسات · إعداد: ابتسام دسوقي (Ebtessam Desouky)</footer>
 
-<script src="assets/mock-data.js?v=11"></script>
-<script src="assets/mock-api.js?v=11"></script>
 <script src="assets/config.js?v=11"></script>
 <script src="assets/manage.js?v=11"></script>
 </body>

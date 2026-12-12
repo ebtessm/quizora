@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>كويزورا — نسخة المعاينة</title>
+<title>كويزورا — بوابات المجموعات</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2313315c'/%3E%3Cpath d='M20 18h18a6 6 0 0 1 6 6v22H26a6 6 0 0 1-6-6z' fill='%23ffffff'/%3E%3Cpath d='M26 26h12M26 33h12M26 40h8' stroke='%2313315c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/styles.css?v=11">
 <style>
-  .home{max-width:900px;margin:0 auto;padding:26px 16px 70px}
-  .home h1{font-size:23px;margin:0 0 6px}
-  .home p.lead{color:#64748b;font-size:14px;line-height:1.9;margin:0 0 8px}
-  .note{background:#eef3fb;border:1px solid #d6e2f3;color:#13315c;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.9;margin:14px 0 22px}
-  .sec{font-size:14px;color:#64748b;margin:24px 0 10px;font-weight:600}
-  .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-  .link-card{background:#fff;border:1px solid #e5e9ef;border-radius:14px;padding:15px 17px;text-decoration:none;color:inherit;display:block}
-  .link-card b{display:block;font-size:15.5px;color:#13315c;margin-bottom:4px}
-  .link-card span{font-size:12.5px;color:#64748b;line-height:1.7}
-  .link-card:hover{border-color:#13315c}
+  :root { --c1:#13315c; --c2:#3b6ea8; }
+  .home { max-width: 860px; margin: 0 auto; padding: 28px 16px 70px; }
+  .home h1 { font-size: 24px; margin: 0 0 6px; }
+  .home p.lead { color: #64748b; font-size: 14px; line-height: 1.9; margin: 0 0 24px; }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .link-card { background: #fff; border: 1px solid #e5e9ef; border-radius: 14px; padding: 16px 18px; text-decoration: none; color: inherit; display: block; }
+  .link-card b { display: block; font-size: 16px; color: #13315c; margin-bottom: 4px; }
+  .link-card span { font-size: 12.5px; color: #64748b; }
+  .link-card:hover { border-color: #13315c; }
+  .home .misc { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -25,37 +26,36 @@
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 64 64" width="26" height="26"><rect width="64" height="64" rx="16" fill="currentColor" opacity=".14"/><path d="M20 16h17a7 7 0 0 1 7 7v25H27a7 7 0 0 1-7-7z" fill="currentColor"/><path d="M26 25h11M26 32h11M26 39h7" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
       </span>
-      <span class="brand-text"><strong>كويزورا</strong><small>نسخة المعاينة</small></span>
+      <span class="brand-text"><strong>كويزورا</strong><small>نسخة قاعدة البيانات</small></span>
     </span>
-    <div class="topbar-meta"><span class="chip">20261210-srv11</span></div>
+    <div class="topbar-meta"><span class="chip">المجموعات</span></div>
   </div>
 </header>
 
 <main class="home">
-  <h1>نسخة المعاينة على جيت هاب</h1>
-  <p class="lead">كل صفحات النسخة اللي هتتسطّب على اللابتوب، شغالة هنا ببيانات تجريبية عشان تشوفي الشكل والخطوات قبل التسطيب.</p>
-  <div class="note">
-    البيانات هنا تجريبية (مجموعات ومتدربين ونتائج للعرض بس)، ومش متصلة بأي قاعدة بيانات.
-    حزمة السيرفر اللي هتتسطّب على اللابتوب زي ما هي، والتعديل الوحيد في نسخة المعاينة هو ملف بديل لـ <span dir="ltr">api.asp</span>.
+  <h1>بوابات المجموعات</h1>
+  <div class="group-pick">
+    <label for="grp">المجموعة</label>
+    <select id="grp">
+      <option value="g1/">المجموعة الأولى — G1</option>
+      <option value="g2/">المجموعة الثانية — G2</option>
+      <option value="g3/">المجموعة الثالثة — G3</option>
+      <option value="g4/">المجموعة الرابعة — G4</option>
+      <option value="g5/">المجموعة الخامسة — G5</option>
+    </select>
+    <button class="btn btn-primary" id="goGrp">دخول</button>
   </div>
-
-  <div class="sec">بوابة المتدربة</div>
-  <div class="links">
-    <a class="link-card" href="g1/"><b>المجموعة الأولى — G1</b><span>مواد وجدول وحضور وبحث في الكتاب</span></a>
-    <a class="link-card" href="g2/"><b>المجموعة الثانية — G2</b><span>مواد وجدول وحضور وبحث في الكتاب</span></a>
-    <a class="link-card" href="g3/"><b>المجموعة الثالثة — G3</b><span>الجدول لسه ما بدأش</span></a>
-    <a class="link-card" href="g4/"><b>المجموعة الرابعة — G4</b><span>الجدول لسه ما بدأش</span></a>
-    <a class="link-card" href="g5/"><b>المجموعة الخامسة — G5</b><span>الجدول لسه ما بدأش</span></a>
+  <div class="misc">
+    <a class="btn btn-primary" href="dashboard.html">لوحة المدرب</a>
+    <a class="btn btn-quiet" href="selftest.html">فحص التركيب</a>
+    <span class="footer-author" style="align-self:center">إعداد: ابتسام دسوقي (Ebtessam Desouky)</span>
   </div>
-
-  <div class="sec">صفحات المدرب</div>
-  <div class="links">
-    <a class="link-card" href="trainers.html"><b>إدخال البيانات</b><span>المدربون والمقررات، والاستيراد من إكسل</span></a>
-    <a class="link-card" href="manage.html"><b>إدارة الجلسات</b><span>الجلسات والحضور والغياب واختبار قبل/بعد</span></a>
-    <a class="link-card" href="dashboard.html"><b>لوحة المدرب</b><span>النتائج وإحصائية التطوير وملف CSV</span></a>
-  </div>
-
-  <p class="lead" style="margin-top:26px">إعداد: ابتسام دسوقي (Ebtessam Desouky)</p>
 </main>
+<script>
+(function () {
+  var sel = document.getElementById('grp');
+  document.getElementById('goGrp').onclick = function () { if (sel.value) location.href = sel.value; };
+})();
+</script>
 </body>
 </html>

@@ -161,12 +161,12 @@
     $('dashApp').innerHTML =
       '<div class="dash-login">' +
         '<h1>لوحة المدرب</h1>' +
-        '<p>الدخول بحساب المدرب لعرض نتائج المتدربين المسجلة في قاعدة البيانات.</p>' +
+        '' +
         (msg ? '<div class="dash-error">' + esc(msg) + '</div>' : '') +
         '<label>البريد الإلكتروني<input type="email" id="loginEmail" placeholder="name@example.com" autocomplete="username"></label>' +
         '<label>كلمة المرور<input type="password" id="loginPass" autocomplete="current-password"></label>' +
         '<button class="btn btn-primary" id="loginBtn">دخول</button>' +
-        '<p class="dash-note">هذه اللوحة للمدرب فقط. حساب المتدربين لا يحتاج تسجيل دخول.</p>' +
+        '' +
       '</div>';
     var btn = $('loginBtn');
     btn.addEventListener('click', function () {
@@ -204,7 +204,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1200);
-      toast('نزل ملف CSV — يفتح في Excel بالعربية');
+      toast('تم تنزيل ملف CSV، ويفتح في Excel');
     });
     $('fGroup').addEventListener('change', function () {
       filter.group = this.value;
@@ -225,7 +225,7 @@
     }).join('');
     return '' +
       '<div class="dash-head">' +
-        '<div><h1>لوحة المدرب</h1><p>نتائج المتدربين مباشرة من قاعدة البيانات · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
+        '<div><h1>لوحة المدرب</h1><p>نتائج المتدربين · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
         '<div class="dash-actions">' +
           '<button class="btn btn-quiet" id="refreshBtn">تحديث</button>' +
           '<button class="btn btn-secondary" id="csvBtn">تنزيل CSV لإكسل</button>' +
@@ -343,7 +343,7 @@
       var d = (g.diff_avg === null || g.diff_avg === undefined) ? null : Number(g.diff_avg);
       return '<div class="dev-group">' +
         '<div class="dev-group-head"><b>' + esc(g.group_name || g.group_id) + '</b>' +
-        (missing.length ? '<span class="dev-warn">لسه ما اتعملش: ' + esc(missing.join(' و')) + '</span>' : '') +
+        (missing.length ? '<span class="dev-warn">لم يُعقد اختبار بعد</span>' : '') +
         '</div>' +
         '<div class="dev-nums">' +
           '<span>قبل <b>' + devNum(g.pre_avg, '%') + '</b></span>' +
@@ -351,16 +351,16 @@
           '<span>الفرق <b class="' + (d > 0 ? 'up' : (d < 0 ? 'down' : '')) + '">' +
             (d > 0 ? '+' : '') + devNum(d, '') + '</b></span>' +
           '<span>زاد <b>' + esc(g.improved || 0) + '</b></span>' +
-          '<span>زي ما هو <b>' + esc(g.same_score || 0) + '</b></span>' +
+          '<span>بلا تغيير <b>' + esc(g.same_score || 0) + '</b></span>' +
           '<span>قل <b>' + esc(g.declined || 0) + '</b></span>' +
-          '<span class="muted">' + esc(g.paired || 0) + ' من ' + esc(g.with_pre || 0) + ' ليهم الاختبارين</span>' +
+          '<span class="muted">' + esc(g.paired || 0) + ' من ' + esc(g.with_pre || 0) + ' لديهم الاختباران</span>' +
         '</div>' +
       '</div>';
     }).join('');
 
     var rows = (dev.trainees || []).filter(function (t) { return !filter.group || t.group_id === filter.group; });
     if (!rows.length) {
-      box.innerHTML = '<p class="dash-empty">ما فيش نتائج لاختبار قبل التدريب أو بعده لسه.</p>';
+      box.innerHTML = '<p class="dash-empty">لا توجد نتائج لاختبار قبل التدريب أو بعده.</p>';
       return;
     }
     var html = '<table class="dash-table"><thead><tr>' +
@@ -370,12 +370,12 @@
       var d = (t.pre_pct !== null && t.post_pct !== null) ? (Number(t.post_pct) - Number(t.pre_pct)) : null;
       var cls = d === null ? '' : (d > 0 ? 'up' : (d < 0 ? 'down' : ''));
       html += '<tr>' +
-        '<td>' + esc(t.trainee_name || 'بدون اسم') + '</td>' +
-        '<td><span class="tag">' + esc(t.group_id) + '</span></td>' +
-        '<td>' + (t.pre_pct === null ? '—' : '<b>' + devNum(t.pre_pct, '%') + '</b> <span class="muted">(' + esc(t.pre_score) + '/' + esc(t.pre_total) + ')</span>') + '</td>' +
-        '<td>' + (t.post_pct === null ? '—' : '<b>' + devNum(t.post_pct, '%') + '</b> <span class="muted">(' + esc(t.post_score) + '/' + esc(t.post_total) + ')</span>') + '</td>' +
-        '<td class="' + cls + '">' + (d === null ? '—' : (d > 0 ? '+' : '') + devNum(d, '')) + '</td>' +
-        '<td>' + esc(t.pre_tries || 0) + ' / ' + esc(t.post_tries || 0) + '</td>' +
+        '<td data-l="المتدرب">' + esc(t.trainee_name || 'بدون اسم') + '</td>' +
+        '<td data-l="المجموعة"><span class="tag">' + esc(t.group_id) + '</span></td>' +
+        '<td data-l="قبل">' + (t.pre_pct === null ? '—' : '<b>' + devNum(t.pre_pct, '%') + '</b> <span class="muted">(' + esc(t.pre_score) + '/' + esc(t.pre_total) + ')</span>') + '</td>' +
+        '<td data-l="بعد">' + (t.post_pct === null ? '—' : '<b>' + devNum(t.post_pct, '%') + '</b> <span class="muted">(' + esc(t.post_score) + '/' + esc(t.post_total) + ')</span>') + '</td>' +
+        '<td data-l="الفرق" class="' + cls + '">' + (d === null ? '—' : (d > 0 ? '+' : '') + devNum(d, '')) + '</td>' +
+        '<td data-l="محاولات قبل / بعد">' + esc(t.pre_tries || 0) + ' / ' + esc(t.post_tries || 0) + '</td>' +
       '</tr>';
     });
     html += '</tbody></table>';
@@ -384,7 +384,7 @@
 
   function devCsv() {
     var rows = (dev.trainees || []).filter(function (t) { return !filter.group || t.group_id === filter.group; });
-    if (!rows.length) { toast('ما فيش نتائج لتصديرها'); return; }
+    if (!rows.length) { toast('لا توجد نتائج لتصديرها'); return; }
     var lines = ['المجموعة,المتدرب,قبل %,درجة قبل,من,بعد %,درجة بعد,من,الفرق,محاولات قبل,محاولات بعد'];
     rows.forEach(function (t) {
       var d = (t.pre_pct !== null && t.post_pct !== null) ? (Number(t.post_pct) - Number(t.pre_pct)).toFixed(1) : '';
@@ -436,17 +436,17 @@
       var s = sessionMap[String(r.session_id)] || {};
       var sub = subjectMap[s.subject_id] || {};
       html += '<tr>' +
-        '<td>' + esc((r.trainee_name || '').trim() || 'بدون اسم') + '</td>' +
-        '<td><span class="tag">' + esc(r.group_id) + '</span> اليوم ' + esc(s.day_no || '?') + ' · ' + esc(sub.short_name || s.subject_id || '') + '</td>' +
-        '<td>' + esc(r.score) + ' / ' + esc(r.total) + '</td>' +
-        '<td><b>' + fmtPct(pct(r.score, r.total)) + '</b></td>' +
-        '<td>' + fmtClock(r.duration_seconds) + '</td>' +
-        '<td>' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
-        '<td><button class="linklike del" data-id="' + esc(r.id) + '">حذف</button></td>' +
+        '<td data-l="المتدرب">' + esc((r.trainee_name || '').trim() || 'بدون اسم') + '</td>' +
+        '<td data-l="الجلسة"><span class="tag">' + esc(r.group_id) + '</span> اليوم ' + esc(s.day_no || '?') + ' · ' + esc(sub.short_name || s.subject_id || '') + '</td>' +
+        '<td data-l="الدرجة">' + esc(r.score) + ' / ' + esc(r.total) + '</td>' +
+        '<td data-l="النسبة"><b>' + fmtPct(pct(r.score, r.total)) + '</b></td>' +
+        '<td data-l="الزمن">' + fmtClock(r.duration_seconds) + '</td>' +
+        '<td data-l="وقت التسليم">' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
+        '<td data-l=""><button class="linklike del" data-id="' + esc(r.id) + '">حذف</button></td>' +
         '</tr>';
     });
     html += '</tbody></table>';
-    if (list.length > 500) html += '<p class="dash-hint">تظهر أول 500 محاولة. استخدم الفلتر أو تصدير CSV لكل النتائج.</p>';
+    if (list.length > 500) html += '<p class="dash-hint">تظهر أول 500 محاولة.</p>';
     box.innerHTML = html;
     bindSort(box);
     box.querySelectorAll('button.del').forEach(function (b) {
@@ -455,7 +455,7 @@
         if (!confirm('حذف هذه المحاولة نهائيا من قاعدة البيانات؟')) return;
         api.deleteAttempt(id).then(function () {
           rows = rows.filter(function (r) { return r.id !== id; });
-          toast('حذفت المحاولة');
+          toast('تم حذف المحاولة');
           renderAll();
         }).catch(function (e) { toast('تعذر الحذف: ' + (e && e.message ? e.message : '')); });
       });
@@ -470,10 +470,10 @@
     var html = '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>المادة</th><th>عدد المحاولات</th><th>متوسط النسبة</th><th>متوسط الزمن</th></tr></thead><tbody>';
     sums.forEach(function (s) {
       var sub = subjectMap[s.subjectId] || {};
-      html += '<tr><td><span class="tag">' + esc(s.group) + '</span></td>' +
-        '<td>اليوم ' + esc(s.dayNo || '?') + ' · ' + esc(s.title) + '</td>' +
-        '<td>' + esc(sub.short_name || s.subjectId) + '</td>' +
-        '<td>' + esc(s.count) + '</td><td><b>' + fmtPct(s.avgPct) + '</b></td><td>' + fmtClock(s.avgTime) + '</td></tr>';
+      html += '<tr><td data-l="المجموعة"><span class="tag">' + esc(s.group) + '</span></td>' +
+        '<td data-l="الجلسة">اليوم ' + esc(s.dayNo || '?') + ' · ' + esc(s.title) + '</td>' +
+        '<td data-l="المادة">' + esc(sub.short_name || s.subjectId) + '</td>' +
+        '<td data-l="عدد المحاولات">' + esc(s.count) + '</td><td data-l="متوسط النسبة"><b>' + fmtPct(s.avgPct) + '</b></td><td data-l="متوسط الزمن">' + fmtClock(s.avgTime) + '</td></tr>';
     });
     html += '</tbody></table>';
     box.innerHTML = html;
@@ -486,8 +486,8 @@
     if (!sums.length) { box.innerHTML = '<p class="dash-empty">لا توجد نتائج بعد.</p>'; return; }
     var html = '<table class="dash-table"><thead><tr><th>المتدرب</th><th>عدد المحاولات</th><th>جلسات مختلفة</th><th>متوسط النسبة</th><th>متوسط الزمن</th></tr></thead><tbody>';
     sums.forEach(function (t) {
-      html += '<tr><td>' + esc(t.name) + '</td><td>' + esc(t.count) + '</td><td>' + esc(t.distinctSessions) + '</td>' +
-        '<td><b>' + fmtPct(t.avgPct) + '</b></td><td>' + fmtClock(t.avgTime) + '</td></tr>';
+      html += '<tr><td data-l="المتدرب">' + esc(t.name) + '</td><td data-l="عدد المحاولات">' + esc(t.count) + '</td><td data-l="جلسات مختلفة">' + esc(t.distinctSessions) + '</td>' +
+        '<td data-l="متوسط النسبة"><b>' + fmtPct(t.avgPct) + '</b></td><td data-l="متوسط الزمن">' + fmtClock(t.avgTime) + '</td></tr>';
     });
     html += '</tbody></table>';
     box.innerHTML = html;
@@ -502,7 +502,7 @@
     list.forEach(function (s) {
       var state = s.open_override === true ? 'مفتوحة يدويا' : s.open_override === false ? 'مقفلة يدويا' : 'تلقائي بالتاريخ';
       html += '<tr>' +
-        '<td><span class="tag">' + esc(s.group_id) + '</span></td>' +
+        '<td data-l="المجموعة"><span class="tag">' + esc(s.group_id) + '</span></td>' +
         '<td>اليوم ' + esc(s.day_no) + ' · ' + esc(s.title) + '</td>' +
         '<td>' + esc(String(s.session_date || '').slice(0, 10)) + '</td>' +
         '<td>' + esc(state) + ' <button class="linklike" data-open="' + esc(s.id) + '" data-val="1">فتح</button> ' +

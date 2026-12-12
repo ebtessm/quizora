@@ -54,7 +54,7 @@
   function hint(err) {
     var s = String(err || '');
     if (s.indexOf('unknown action') >= 0 || s.indexOf('Could not find stored procedure') >= 0) {
-      return ' - سكربت الترقية 08-upgrade-20261210.sql لسه ما اتشغلش على قاعدة البيانات.';
+      return ' - لم يُشغَّل سكربت الترقية 08-upgrade-20261210.sql على قاعدة البيانات.';
     }
     return '';
   }
@@ -279,7 +279,7 @@
     var phone = el('nPhone').value.trim();
     var code = el('nCode').value.trim();
     var miss = missingOf({ code: code, full_name: name, phone: phone, email: mail });
-    if (miss.length) { el('addErr').textContent = 'لازم تكتملي: ' + miss.join(' · '); return; }
+    if (miss.length) { el('addErr').textContent = 'مطلوب استكمال: ' + miss.join(' · '); return; }
     api('trainer_save', {
       code: code, full_name: name,
       phone: phone, email: mail, is_active: 1
@@ -349,12 +349,12 @@
   el('tImport').onclick = function () {
     var f = el('tFile').files[0];
     var msg = el('tMsg');
-    if (!f) { msg.textContent = 'اختر الملف الأول.'; return; }
-    if (!window.QZ_XLSX) { msg.textContent = 'قارئ الشيتات مش محمّل.'; return; }
-    msg.textContent = 'بقرأ الملف…';
+    if (!f) { msg.textContent = 'اختر الملف أولا.'; return; }
+    if (!window.QZ_XLSX) { msg.textContent = 'قارئ الشيتات غير محمّل.'; return; }
+    msg.textContent = 'جار قراءة الملف…';
     window.QZ_XLSX.readFile(f).then(function (rows) {
       rows = window.QZ_XLSX.table(rows);
-      if (rows.length < 2) { msg.textContent = 'الملف فاضي أو فيه عنوان بس.'; return; }
+      if (rows.length < 2) { msg.textContent = 'الملف فارغ أو يحتوي على عنوان فقط.'; return; }
       var map = headerMap(rows[0], TR_ALIASES);
       var hasHeader = Object.keys(map).length >= 2;
       var start = hasHeader ? 1 : 0;
@@ -386,21 +386,21 @@
         })(i);
       }
       return chain.then(function () {
-        msg.textContent = 'تم حفظ ' + ok + ' صف' + (bad.length ? ' · ' + bad.length + ' صف ما اتحفظش: ' + bad.slice(0, 4).join(' | ') : '');
+        msg.textContent = 'تم حفظ ' + ok + ' صف' + (bad.length ? ' · ' + bad.length + ' صفوف لم تُحفظ: ' + bad.slice(0, 4).join(' | ') : '');
         loadTrainers();
       });
-    }).catch(function (e) { msg.textContent = 'مش قادرة أقرأ الملف: ' + e.message; });
+    }).catch(function (e) { msg.textContent = 'تعذر قراءة الملف: ' + e.message; });
   };
 
   el('cImport').onclick = function () {
     var f = el('cFile').files[0];
     var msg = el('cMsg');
-    if (!f) { msg.textContent = 'اختر الملف الأول.'; return; }
-    if (!window.QZ_XLSX) { msg.textContent = 'قارئ الشيتات مش محمّل.'; return; }
-    msg.textContent = 'بقرأ الملف…';
+    if (!f) { msg.textContent = 'اختر الملف أولا.'; return; }
+    if (!window.QZ_XLSX) { msg.textContent = 'قارئ الشيتات غير محمّل.'; return; }
+    msg.textContent = 'جار قراءة الملف…';
     window.QZ_XLSX.readFile(f).then(function (rows) {
       rows = window.QZ_XLSX.table(rows);
-      if (rows.length < 2) { msg.textContent = 'الملف فاضي أو فيه عنوان بس.'; return; }
+      if (rows.length < 2) { msg.textContent = 'الملف فارغ أو يحتوي على عنوان فقط.'; return; }
       var map = headerMap(rows[0], CO_ALIASES);
       var hasHeader = Object.keys(map).length >= 2;
       var start = hasHeader ? 1 : 0;
@@ -426,10 +426,10 @@
         })(i);
       }
       return chain.then(function () {
-        msg.textContent = 'تم حفظ ' + ok + ' صف' + (bad.length ? ' · ' + bad.length + ' صف ما اتحفظش: ' + bad.slice(0, 4).join(' | ') : '');
+        msg.textContent = 'تم حفظ ' + ok + ' صف' + (bad.length ? ' · ' + bad.length + ' صفوف لم تُحفظ: ' + bad.slice(0, 4).join(' | ') : '');
         loadCourses();
       });
-    }).catch(function (e) { msg.textContent = 'مش قادرة أقرأ الملف: ' + e.message; });
+    }).catch(function (e) { msg.textContent = 'تعذر قراءة الملف: ' + e.message; });
   };
 
   gate();

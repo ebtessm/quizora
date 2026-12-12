@@ -32,7 +32,7 @@
 
     function needConfig() {
       if (!base || !anon) {
-        throw new Error('لم تضبط بيانات قاعدة البيانات: افتح assets/config.js وضع فيه supabaseUrl و supabaseAnonKey.');
+        throw new Error('بيانات قاعدة البيانات غير مضبوطة: افتح assets/config.js وأضف supabaseUrl و supabaseAnonKey.');
       }
     }
     function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }

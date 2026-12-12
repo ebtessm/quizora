@@ -92,12 +92,12 @@
     box.id = 'qzGate';
     box.innerHTML = '<div class="qzcard">' +
       '<h2>كويزورا</h2>' +
-      '<p>اكتب الكود اللي خدته من المدرب علشان تدخل المجموعة والاختبار.</p>' +
+      '<p>أدخل الكود الخاص بك للوصول إلى المجموعة والاختبار.</p>' +
       '<input id="qzCode" maxlength="6" autocomplete="off" placeholder="------" inputmode="latin">' +
-      '<input id="qzName" class="qzName" maxlength="60" placeholder="اسمك بالكامل (لو الكود مش مسمّى)" autocomplete="off" hidden>' +
+      '<input id="qzName" class="qzName" maxlength="60" placeholder="الاسم الكامل" autocomplete="off" hidden>' +
       '<button id="qzGo">دخول</button>' +
       '<div class="qzerr" id="qzErr"></div>' +
-      '<div class="qzhint">الكود بيخص متدرب واحد. لو الجهاز مستعمل قبلك، اكتب كودك إنت.</div>' +
+      '<div class="qzhint">الكود مخصص لمتدرب واحد. أدخل كودك الخاص.</div>' +
       '</div>';
     document.body.appendChild(box);
     document.body.style.overflow = 'hidden';
@@ -109,13 +109,13 @@
 
     function go() {
       var code = String(inp.value || '').replace(/\s+/g, '').toUpperCase();
-      if (code.length !== 6) { err.textContent = 'الكود 6 خانات.'; inp.focus(); return; }
+      if (code.length !== 6) { err.textContent = 'الكود من 6 خانات.'; inp.focus(); return; }
       btn.disabled = true;
-      err.textContent = 'بنراجع الكود…';
+      err.textContent = 'جار التحقق من الكود…';
       var url = apiBase() + '?a=code_enter&device=' + encodeURIComponent(device()) + '&code=' + encodeURIComponent(code);
       fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
         if (!j || j.error) {
-          var map = { 'code not found': 'الكود غير صحيح.', 'code inactive': 'الكود متوقف، راجع المدرب.' };
+          var map = { 'code not found': 'الكود غير صحيح.', 'code inactive': 'الكود موقوف. راجع المدرب.' };
           err.textContent = map[j && j.error] || ('تعذر الدخول: ' + (j && j.error ? j.error : 'خطأ غير معروف'));
           btn.disabled = false;
           return;
@@ -127,7 +127,7 @@
           nm.focus();
           var typed = clean(nm.value);
           if (typed.length < 2) {
-            err.textContent = 'الكود صح بس مش متسجل عليه اسم. اكتب اسمك بالكامل.';
+            err.textContent = 'الكود صحيح لكنه غير مسجل باسم. أدخل الاسم الكامل.';
             btn.disabled = false;
             return;
           }
@@ -140,7 +140,7 @@
         location.hash = '';
         location.reload();
       }).catch(function () {
-        err.textContent = 'مش قادرة أوصل للسيرفر، جرّب تاني.';
+        err.textContent = 'تعذر الاتصال بالخادم. أعد المحاولة.';
         btn.disabled = false;
       });
     }

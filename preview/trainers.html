@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/mock-data.js?v=12.3"></script>
+<script src="assets/mock-api.js?v=12.3"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كويزورا — إدخال البيانات: المدربون والمقررات</title>
@@ -110,7 +112,7 @@
       <h2>إدخال مدرب جديد</h2>
       <div class="form">
         <label class="f">كود الموظف * <input id="nCode" placeholder="T03" required></label>
-        <label class="f">الاسم الكامل * <input id="nName" placeholder="مثال: م. سمر بسيوني" required></label>
+        <label class="f">الاسم الكامل * <input id="nName" placeholder="سمر بسيوني" required></label>
         <label class="f">الهاتف * <input id="nPhone" placeholder="01xxxxxxxxx" required></label>
         <label class="f">البريد الإلكتروني * <input id="nEmail" placeholder="name@quizora.local" required></label>
         <div style="display:flex;gap:8px;align-items:center"><button class="primary" id="addBtn">إضافة مدرب</button><span class="err" id="addErr"></span></div>
@@ -173,8 +175,6 @@
 
 <footer>كويزورا</footer>
 
-<script src="assets/mock-data.js?v=11"></script>
-<script src="assets/mock-api.js?v=11"></script>
 <script src="assets/config.js?v=11"></script>
 <script src="assets/xlsx.js?v=11"></script>
 <script src="assets/trainers.js?v=11"></script>

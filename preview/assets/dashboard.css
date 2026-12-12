@@ -86,3 +86,18 @@
 .dev-nums b{color:#13315c}
 .dash-table td.up,.dev-nums b.up{color:#13315c;font-weight:700}
 .dash-table td.down,.dev-nums b.down{color:#b91c1c;font-weight:700}
+
+/* جداول لوحة المدرب على الموبايل: كل صف كارت بلابل جوه، زي جدول المدربين */
+@media(max-width:640px){
+  .dash-table{display:block;width:100%;table-layout:auto}
+  .dash-table thead{display:none}
+  .dash-table tbody{display:block}
+  .dash-table tr{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line,#e5e9ef);border-radius:12px;margin-bottom:10px;padding:10px}
+  .dash-table td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:6px 4px;width:auto;text-align:start}
+  .dash-table td::before{content:attr(data-l);font-size:12.5px;color:#64748b;font-weight:700;flex:0 0 auto}
+  .dash-table td[data-l=""]::before{content:none}
+  .dash-table td[colspan]{display:block;text-align:center}
+  .dash-table td[colspan]::before{content:none}
+  .dash-app select,.dash-app input{max-width:100%;box-sizing:border-box}
+  .dash-app label,.dash-app .dash-filters,.dash-app .dash-filter{max-width:100%;min-width:0}
+}

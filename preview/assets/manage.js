@@ -74,14 +74,14 @@
           ? '<span class="tag">' + esc(s.material_name || s.material_file) + '</span>'
           : '<span class="muted">' + esc(s.pdf_path || '—') + '</span>';
         return '<tr>' +
-          '<td>' + esc(s.day_no) + ' · ' + esc(s.weekday || '') + '</td>' +
-          '<td>' + esc(s.session_date) + '<div class="muted">' + esc(s.start_time) + ' – ' + esc(s.end_time) + '</div></td>' +
-          '<td>' + esc(s.subject_name) + '</td>' +
-          '<td>' + esc(s.instructor) + '</td>' +
-          '<td>' + esc(s.pre_test_minutes != null ? s.pre_test_minutes : s.test_minutes) + ' د</td>' +
-          '<td>' + esc(s.post_test_minutes != null ? s.post_test_minutes : s.test_minutes) + ' د</td>' +
-          '<td>' + mat + '</td>' +
-          '<td><div class="row">' +
+          '<td data-l="اليوم">' + esc(s.day_no) + ' · ' + esc(s.weekday || '') + '</td>' +
+          '<td data-l="التاريخ">' + esc(s.session_date) + '<div class="muted">' + esc(s.start_time) + ' – ' + esc(s.end_time) + '</div></td>' +
+          '<td data-l="المادة">' + esc(s.subject_name) + '</td>' +
+          '<td data-l="المدرب">' + esc(s.instructor) + '</td>' +
+          '<td data-l="مدة اختبار قبل">' + esc(s.pre_test_minutes != null ? s.pre_test_minutes : s.test_minutes) + ' د</td>' +
+          '<td data-l="مدة اختبار بعد">' + esc(s.post_test_minutes != null ? s.post_test_minutes : s.test_minutes) + ' د</td>' +
+          '<td data-l="ملف المادة">' + mat + '</td>' +
+          '<td data-l=""><div class="row">' +
             '<button class="quiet" data-edit="' + esc(s.id) + '">تعديل</button>' +
             '<button class="quiet" data-mat="' + esc(s.id) + '">مادة</button>' +
             '<button class="quiet" data-codes="' + esc(s.id) + '">أكواد</button>' +
@@ -207,7 +207,7 @@
     el('qzMatOk').onclick = function () {
       var sel = el('qzMatSel');
       var choice = sel ? sel.value : '';
-      if (!choice) { window.alert('اختر ملف من القائمة الأول.'); return; }
+      if (!choice) { window.alert('اختر ملفا من القائمة أولا.'); return; }
       api('session_update', {
         session: id,
         material_name: choice,
@@ -362,7 +362,7 @@
   function paintAttendance(rows, sessionId) {
     var box = el('attRows');
     if (!box) return;
-    if (!rows.length) { box.innerHTML = '<tr><td colspan="3" class="muted">مفيش متدربين مسجلين على الجلسة دي.</td></tr>'; return; }
+    if (!rows.length) { box.innerHTML = '<tr><td colspan="3" class="muted">لا يوجد متدربون مسجلون على هذه الجلسة.</td></tr>'; return; }
     box.innerHTML = rows.map(function (r) {
       var code = r.code || '';
       var buttons = ['present', 'excused', 'absent'].map(function (k) {
@@ -377,7 +377,7 @@
           session: parts[0], code: parts[1], status: parts[2], by: 'instructor'
         }).then(function (r) {
           if (r && r.error) { el('attMsg').textContent = r.error; return; }
-          el('attMsg').textContent = 'اتسجل';
+          el('attMsg').textContent = 'تم التسجيل';
           loadAttendance(parts[0]);
         });
       };
@@ -391,7 +391,7 @@
     api('attendance_list', { group: state.group, session: sessionId }).then(function (r) {
       if (r && r.error) {
         box.innerHTML = '<tr><td colspan="3" class="err">تعذر التحميل: ' + esc(r.error) +
-          (r.error === 'unknown action' ? ' — شغّل سكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
+          (r.error === 'unknown action' ? ' — شغّل السكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
         return;
       }
       paintAttendance(Array.isArray(r) ? r : [], sessionId);
@@ -412,7 +412,7 @@
     api('leaves_list', { group: state.group }).then(function (r) {
       if (r && r.error) {
         box.innerHTML = '<tr><td colspan="6" class="err">تعذر التحميل: ' + esc(r.error) +
-          (r.error === 'unknown action' ? ' — شغّل سكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
+          (r.error === 'unknown action' ? ' — شغّل السكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
         return;
       }
       var rows = Array.isArray(r) ? r : [];
@@ -429,7 +429,7 @@
       }).join('');
       Array.prototype.forEach.call(box.querySelectorAll('[data-lvdel]'), function (b) {
         b.onclick = function () {
-          if (!window.confirm('حذف الإجازة دي؟')) return;
+          if (!window.confirm('حذف هذه الإجازة؟')) return;
           api('leave_delete', { leave_id: b.getAttribute('data-lvdel') }).then(function () { loadLeaves(); });
         };
       });
@@ -467,7 +467,7 @@
     api('exam_sessions', { exam_action: 'list', group: state.group }).then(function (r) {
       if (r && r.error) {
         box.innerHTML = '<tr><td colspan="5" class="err">تعذر التحميل: ' + esc(r.error) +
-          (r.error === 'unknown action' ? ' — شغّل سكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
+          (r.error === 'unknown action' ? ' — شغّل السكربت 08-upgrade-20261210.sql أولا.' : '') + '</td></tr>';
         return;
       }
       paintExams(Array.isArray(r) ? r : []);
@@ -478,7 +478,7 @@
     var box = el('examRows');
     if (!box) return;
     if (!rows.length) {
-      box.innerHTML = '<tr><td colspan="5" class="muted">لسه ما اتعملش اختبار قبل ولا بعد لهذه المجموعة.</td></tr>';
+      box.innerHTML = '<tr><td colspan="5" class="muted">لم يُعقد اختبار قبل أو بعد لهذه المجموعة.</td></tr>';
       return;
     }
     box.innerHTML = rows.map(function (x) {
@@ -492,9 +492,9 @@
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('[data-exam-del]'), function (b) {
       b.onclick = function () {
-        if (!window.confirm('حذف الاختبار ده؟ النتائج المسجلة عليه هتفضل في السجل بس مش هتظهر في الإحصائية.')) return;
+        if (!window.confirm('حذف هذا الاختبار؟ ستبقى النتائج المسجلة في السجل ولن تظهر في الإحصائية.')) return;
         api('exam_sessions', { exam_action: 'delete', exam_id: b.getAttribute('data-exam-del') }).then(function (r) {
-          el('examMsg').textContent = (r && r.ok) ? 'اتحذف.' : ('تعذر الحذف: ' + ((r && r.error) || ''));
+          el('examMsg').textContent = (r && r.ok) ? 'تم الحذف.' : ('تعذر الحذف: ' + ((r && r.error) || ''));
           loadExams();
         });
       };
@@ -512,7 +512,7 @@
         el('examMsg').textContent = 'تعذر الإنشاء: ' + r.error;
         return;
       }
-      el('examMsg').textContent = r && r.exists ? 'موجود بالفعل.' : 'اتعمل.';
+      el('examMsg').textContent = r && r.exists ? 'موجود بالفعل.' : 'تم الإنشاء.';
       loadExams();
     });
   };

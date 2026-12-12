@@ -113,7 +113,7 @@
       var s = C.sessions[i];
       if (s.date >= t) return 'الجلسة القادمة: اليوم ' + s.n + ' — ' + s.weekday + ' ' + arDate(s.date) + ' · ' + s.subjectShort;
     }
-    return 'انتهت كل الجلسات المجدولة في هذا الكورس';
+    return 'انتهت جميع الجلسات المجدولة في هذا البرنامج';
   }
 
   /* ---------- التوجيه ---------- */
@@ -181,7 +181,7 @@
         who.innerHTML =
           '<span class="qz-who-name">' + I.user + ' <b>' + esc(name || 'بدون اسم') + '</b>' +
             (t && t.code ? ' <span class="qz-who-code">كود ' + esc(t.code) + '</span>' : '') + '</span>' +
-          '<button type="button" class="qz-who-btn" id="qzSwitch">' + (t ? 'تغيير الكود' : 'أنا مش ' + esc(name || '')) + '</button>';
+          '<button type="button" class="qz-who-btn" id="qzSwitch">' + (t ? 'تغيير الكود' : 'تغيير الاسم') + '</button>';
         who.hidden = false;
         var sw = document.getElementById('qzSwitch');
         if (sw) sw.onclick = function () {
@@ -250,8 +250,8 @@
             '</div>' +
           '</div>' +
           '<div class="progress-card">' +
-            '<div class="progress-top"><b>' + prog.pct + '%</b><span>من الكورس</span></div>' +
-            '<div class="progress-label">تقدمك في جلسات الكورس</div>' +
+            '<div class="progress-top"><b>' + prog.pct + '%</b><span>من البرنامج</span></div>' +
+            '<div class="progress-label">تقدمك في جلسات البرنامج</div>' +
             '<div class="bar"><div class="bar-fill" style="width:' + prog.pct + '%"></div></div>' +
             '<div class="progress-legend"><span>' + prog.doneSessions + ' من ' + prog.totalSessions + ' جلسات مكتملة</span><span>' + prog.pct + '%</span></div>' +
             '<div class="progress-stats">' +
@@ -259,7 +259,7 @@
               '<div class="pstat"><b>' + prog.testCount + '/' + prog.totalSessions + '</b><span>اختبارات مؤداة</span></div>' +
               '<div class="pstat"><b>' + (prog.average === null ? '—' : prog.average + '%') + '</b><span>متوسط الدرجات</span></div>' +
             '</div>' +
-            (missingCount ? '<div class="progress-note">' + I.warn + ' ' + missingCount + ' جلسة بدون كتاب في الحزمة، محسوبة بالاختبار فقط</div>' : '') +
+            (missingCount ? '<div class="progress-note">' + I.warn + ' ' + missingCount + ' جلسة بدون كتاب، محسوبة بالاختبار</div>' : '') +
             '<div class="next-session">' + I.calendar + ' <span>' + nextSessionLine() + '</span></div>' +
           '</div>' +
         '</div>' +
@@ -277,10 +277,10 @@
       var actions = '';
       if (!isOpen) {
         actions = s.openOverride === false
-          ? '<div class="locked-note">' + I.lock + ' مقفلة الآن — يفتحها المدرب من لوحة المدرب</div>'
+          ? '<div class="locked-note">' + I.lock + ' مقفلة الآن، يفتحها المدرب من لوحة المدرب</div>'
           : '<div class="locked-note">' + I.lock + ' تفتح في ' + arDate(s.date) + '</div>';
       } else if (s.missing) {
-        actions = '<div class="locked-note missing-note">' + I.warn + ' لا يوجد كتاب لهذه المادة في الحزمة، لذلك لا مادة ولا اختبار.</div>';
+        actions = '<div class="locked-note missing-note">' + I.warn + ' لا يوجد كتاب لهذه المادة.</div>';
       } else {
         var primaryLabel = p.material ? 'متابعة المادة' : 'افتح المادة';
         var testLabel = p.best ? 'إعادة الاختبار' : 'اختبار اليوم';
@@ -449,7 +449,7 @@
 
     app.innerHTML =
       '<div class="section-head"><div><h2>المواد الدراسية</h2>' +
-      '<p>كل مادة بجلساتها وملفها — نفس الملف اللي تفتحه من صفحة الجلسة.</p></div></div>' +
+      '</div></div>' +
       (cards || '<div class="panel"><p class="hint">لا توجد مواد مسجلة لهذه المجموعة.</p></div>');
     syncChrome();
   }
@@ -592,8 +592,8 @@
           '<div class="missing-panel">' +
             '<div class="missing-icon">' + I.warn + '</div>' +
             '<h2>لا يوجد ملف مادة لهذه الجلسة</h2>' +
-            '<p>الجلسة ' + esc(s.subjectName) + ' — ' + s.weekday + ' ' + arDate(s.date) + '.<br>لو المفروض يكون لها كتاب، المدرب تربطه من صفحة إدارة الجلسات بزر «مادة».</p>' +
-            (s.quiz.length ? '<a class="btn btn-primary" href="#/session/' + s.id + '/test">' + I.quiz + ' اختبار اليوم شغال</a>' : '') +
+            '<p>الجلسة ' + esc(s.subjectName) + ' — ' + s.weekday + ' ' + arDate(s.date) + '.</p>' +
+            (s.quiz.length ? '<a class="btn btn-primary" href="#/session/' + s.id + '/test">' + I.quiz + ' اختبار اليوم متاح</a>' : '') +
             '<a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a>' +
           '</div>' +
         '</div>';
@@ -608,7 +608,7 @@
           '<div class="actions">' +
             '<button class="btn btn-quiet" id="toggleSearch">بحث في الكتاب</button>' +
             '<button class="btn btn-quiet" id="toggleSummary">تلخيص</button>' +
-            '<a class="btn btn-quiet" id="openPdf" href="' + pdfHref(s) + '" target="_blank" rel="noopener">' + I.open + ' افتح الـ PDF في نافذة جديدة</a>' +
+            '<a class="btn btn-quiet" id="openPdf" href="' + pdfHref(s) + '" target="_blank" rel="noopener">' + I.open + ' فتح ملف PDF في نافذة جديدة</a>' +
             '<a class="btn btn-quiet" href="' + s.pdf + '" download>' + I.download + ' تحميل</a>' +
             '<button class="btn btn-primary" id="finishMaterial">' + (p.material ? I.check + ' المادة مكتملة' : 'أنهيت المادة') + '</button>' +
           '</div>' +
@@ -626,12 +626,12 @@
         '</div>' +
         '<div class="pdf-stage">' +
           '<iframe id="pdfFrame" src="' + pdfHref(s) + '" title="صفحات الجلسة"></iframe>' +
-          '<div class="pdf-fallback">لو الصفحات ما ظهرتش جوه الإطار، استخدم زر <b>افتح الـ PDF في نافذة جديدة</b> فوق — بيفتح في قارئ المتصفح على طول.</div>' +
+          '' +
         '</div>' +
         (s.topics.length ? '<div class="topics" style="margin:14px 0 4px">' + s.topics.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="reader-foot">' +
           '<div class="hint">' + I.book + ' ' + (s.hasBook ? 'يفتح الملف عند أول صفحة في هذه الجلسة (' + s.pagesLabel + ') من كتاب ' + esc(C.subjects[s.subject].name) + '.' : 'الملف المربوط بهذه الجلسة.') + '</div>' +
-          (s.quiz.length ? '<button class="btn btn-secondary" id="goTest">' + I.quiz + ' انتقلي إلى اختبار اليوم</button>' : '') +
+          (s.quiz.length ? '<button class="btn btn-secondary" id="goTest">' + I.quiz + ' الانتقال إلى اختبار اليوم</button>' : '') +
         '</div>' +
       '</div>';
   }
@@ -689,7 +689,7 @@
         box.innerHTML =
           '<h3>' + esc(sm.title || '') + '</h3>' +
           '<p class="bs-about">' + esc(sm.about || '') + '</p>' +
-          (sm.for ? '<p class="bs-for"><b>لمين:</b> ' + esc(sm.for) + '</p>' : '') +
+          (sm.for ? '<p class="bs-for"><b>المستهدف:</b> ' + esc(sm.for) + '</p>' : '') +
           '<div class="bs-topics">' + (sm.topics || []).map(function (t) {
             return '<button class="bs-topic" data-page="' + t.page + '"><span>' + esc(t.name) + '</span><b>ص ' + t.page + '</b></button>';
           }).join('') + '</div>';
@@ -709,7 +709,7 @@
       if (!window.QZ_PDFSEARCH) { box.innerHTML = '<div class="book-msg">البحث غير محمّل</div>'; return; }
       if (msg) msg.textContent = '…';
       window.QZ_PDFSEARCH.search(s.pdf, q, 40).then(function (hits) {
-        if (msg) msg.textContent = hits.length ? hits.length + ' صفحة' : 'مفيش نتيجة';
+        if (msg) msg.textContent = hits.length ? hits.length + ' صفحة' : 'لا توجد نتائج';
         box.innerHTML = hits.map(function (h) {
           return '<button class="book-hit" data-page="' + h.p + '"><b>ص ' + h.p + '</b><span>' +
             esc(h.pre) + '<mark>' + esc(h.hit) + '</mark>' + esc(h.post) + '</span></button>';
@@ -736,7 +736,7 @@
     var st = state.sessions[String(s.id)] || (state.sessions[String(s.id)] = {});
     st.material = { done: true, at: new Date().toISOString() };
     saveJSON(STORE_KEY, state);
-    toast('تم تسجيل المادة كمقروءة — تحرك شريط التقدم');
+    toast('تم تسجيل المادة كمقروءة');
     render();
     if (window.QUIZORA_API && window.QUIZORA_API.markMaterial) {
       window.QUIZORA_API.markMaterial(s.id).catch(function (e) {
@@ -752,7 +752,7 @@
           '<div class="missing-panel">' +
             '<div class="missing-icon">' + I.warn + '</div>' +
             '<h2>الاختبار غير متاح الآن</h2>' +
-            '<p>هذه الجلسة ليست مفتوحة للاختبار حاليا. تفتح في يومها، أو يفتحها المدرب من لوحة المدرب.</p>' +
+            '<p>هذه الجلسة ليست مفتوحة للاختبار الآن.</p>' +
             '<a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a>' +
           '</div>' +
         '</div>';
@@ -781,12 +781,12 @@
             '<div class="rule"><b>' + s.quiz.length + '</b><span>درجة، تظهر نتيجتك فورا</span></div>' +
           '</div>' +
           (last ? '<p class="hint" style="justify-content:center;margin-bottom:14px">' + I.check + ' أفضل نتيجة سابقة: ' + last.score + ' من ' + last.total + ' (' + arDate(String(last.at).slice(0, 10)) + ')</p>' : '') +
-          '<label class="name-field">اسمك (يظهر في لوحة المدرب):' +
+          '<label class="name-field">الاسم:' +
             '<input type="text" id="traineeName" placeholder="اكتب اسمك" value="' + esc(name) + '"' + (fixed ? ' readonly' : '') + '>' +
           '</label>' +
           '' +
           '<div class="actions" style="justify-content:center">' +
-            '<button class="btn btn-primary" id="startTest">' + I.quiz + ' ابدئي الاختبار</button>' +
+            '<button class="btn btn-primary" id="startTest">' + I.quiz + ' ابدأ الاختبار</button>' +
             (s.hasFile ? '<button class="btn btn-quiet" id="backMaterial">' + I.book + ' رجوع إلى المادة</button>' : '') +
           '</div>' +
         '</div>' +
@@ -824,7 +824,7 @@
         '<div class="options" id="options">' + opts + '</div>' +
         '<div class="test-nav">' +
           '<button class="btn btn-quiet" id="prevQ"' + (activeTest.index === 0 ? ' disabled' : '') + '>السؤال السابق</button>' +
-          '<button class="btn btn-primary" id="nextQ">' + (activeTest.index === s.quiz.length - 1 ? 'أنهي الاختبار وأظهري النتيجة' : 'السؤال التالي') + '</button>' +
+          '<button class="btn btn-primary" id="nextQ">' + (activeTest.index === s.quiz.length - 1 ? 'إنهاء الاختبار وإظهار النتيجة' : 'السؤال التالي') + '</button>' +
         '</div>' +
       '</div>';
   }
@@ -1017,17 +1017,17 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1500);
-      toast('نزل ملف النتيجة — أرسله للمدرب');
+      toast('تم تنزيل ملف النتيجة، أرسله إلى المدرب');
     } catch (e) {
-      toast('لم يتم التنزيل تلقائيا. جرب متصفحا آخر.');
+      toast('لم يتم التنزيل تلقائيا. جرّب متصفحا آخر.');
     }
   }
 
   function resultPanel(s, attempt) {
     var pct = Math.round(attempt.score / attempt.total * 100);
     var ring = pct >= 80 ? '#13315c' : pct >= 50 ? '#d97706' : '#e11d48';
-    var verdict = pct === 100 ? 'درجة كاملة. أداء ممتاز.' : pct >= 80 ? 'نتيجة قوية. راجع الأسئلة اللي أخطأت فيها بس.' :
-      pct >= 50 ? 'نتيجة مقبولة. أعد قراءة صفحات الأسئلة اللي أخطأت فيها وبعدين حاول تاني.' :
+    var verdict = pct === 100 ? 'درجة كاملة. أداء ممتاز.' : pct >= 80 ? 'نتيجة قوية. راجع الأسئلة التي أخطأت فيها.' :
+      pct >= 50 ? 'نتيجة مقبولة. أعد قراءة صفحات الأسئلة التي أخطأت فيها ثم أعد المحاولة.' :
       'تحتاج مراجعة للمادة قبل إعادة المحاولة.';
     var letters = ['أ', 'ب', 'ج', 'د'];
     var review = s.quiz.map(function (q, i) {
@@ -1047,11 +1047,11 @@
           '<div class="score-ring" style="--pct:' + pct + ';--ring:' + ring + '">' +
             '<div class="score-in"><b>' + attempt.score + '/' + attempt.total + '</b><span>' + pct + '%</span></div>' +
           '</div>' +
-          '<h2>' + (pct >= 50 ? 'أنجزتي اختبار اليوم ' + s.n : 'تحتاج مراجعة') + '</h2>' +
+          '<h2>' + (pct >= 50 ? 'أنهيت اختبار اليوم ' + s.n : 'تحتاج مراجعة') + '</h2>' +
           '<p class="verdict">' + verdict + (attempt.timedOut ? ' (انتهى الوقت قبل الإنهاء)' : '') + '</p>' +
           '<p class="hint" style="justify-content:center;margin-bottom:6px">' +
             (attempt.pending ? 'جار حفظ النتيجة في قاعدة البيانات…'
-              : attempt.saved ? I.check + ' حفظت النتيجة في قاعدة البيانات ووصلت إلى لوحة المدرب.'
+              : attempt.saved ? I.check + ' تم حفظ النتيجة في قاعدة البيانات وإرسالها إلى لوحة المدرب.'
               : attempt.failed ? I.warn + ' لم تُحفظ النتيجة: ' + esc(attempt.error || '') + ' — أرسل ملف النتيجة للمدرب.'
               : '') +
           '</p>' +
@@ -1061,7 +1061,7 @@
             '<div class="rule"><b>' + L.fmtClock(attempt.seconds) + '</b><span>زمن الحل</span></div>' +
           '</div>' +
           '<div class="actions" style="justify-content:center">' +
-            '<button class="btn btn-primary" id="exportResult">' + I.download + ' صدر نتيجتي كملف</button>' +
+            '<button class="btn btn-primary" id="exportResult">' + I.download + ' تصدير النتيجة كملف</button>' +
             '<button class="btn btn-secondary" id="retryTest">إعادة الاختبار</button>' +
             '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
           '</div>' +
