@@ -415,6 +415,10 @@
     });
   }
 
+  if (el('attSeedBtn')) el('attSeedBtn').onclick = function () {
+    seedAttendance(el('attSession') ? el('attSession').value : '');
+  };
+
   if (el('attLoad')) el('attLoad').onclick = function () {
     var sel = el('attSession');
     if (!sel || !sel.value) { el('attMsg').textContent = 'اختر جلسة.'; return; }
