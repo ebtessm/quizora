@@ -70,7 +70,7 @@
   /* ------------------------------ البيانات --------------------------------- */
   function loadCatalogue() {
     return Promise.all([
-      api('groups?select=id,name&order=id'),
+      api('groups?select=id,name&archived_at=is.null&order=id'),
       api('sessions?select=id,group_id,day_no,phase,title,session_date&order=group_id.asc,day_no.asc')
     ]).then(function (res) {
       groups = res[0] || [];

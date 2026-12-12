@@ -44,6 +44,22 @@
   function trainersAll() {
     return rest('instructors?select=id,code,full_name,phone,email,is_active&order=id');
   }
+  /* توحيد الاسم: بدون ألقاب (م. / أ. / د.) ومسافات زائدة */
+  function normName(v) {
+    if (window.QZ_NAMES && window.QZ_NAMES.norm) return window.QZ_NAMES.norm(v);
+    return String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim();
+  }
+  /* عدد الجلسات المربوطة بكل مدرب من جدول sessions */
+  function sessionCounts() {
+    return rest('sessions?select=instructor').then(function (rows) {
+      var count = {};
+      (rows || []).forEach(function (s) {
+        var k = normName(s.instructor);
+        if (k) count[k] = (count[k] || 0) + 1;
+      });
+      return count;
+    }).catch(function () { return {}; });
+  }
 
   var ACTIONS = {
     whoami: function () {
@@ -89,11 +105,14 @@
     },
 
     trainers_list: function () {
-      return trainersAll().then(function (rows) {
-        return (rows || []).map(function (t) {
+      return Promise.all([trainersAll(), sessionCounts()]).then(function (res) {
+        var counts = res[1] || {};
+        return (res[0] || []).map(function (t) {
+          var name = t.full_name || t.email || '';
           return {
-            id: t.id, code: t.code || '', full_name: t.full_name || t.email || '',
-            phone: t.phone || '', email: t.email || '', is_active: t.is_active ? 1 : 0
+            id: t.id, code: t.code || '', full_name: name,
+            phone: t.phone || '', email: t.email || '', is_active: t.is_active ? 1 : 0,
+            sessions_count: counts[normName(name)] || 0
           };
         });
       });

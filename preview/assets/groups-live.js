@@ -44,7 +44,7 @@
   }
 
   function load() {
-    return get('groups?select=id,name,sort_order,start_time,duration_minutes,start_date&order=sort_order.asc')
+    return get('groups?select=id,name,sort_order,start_time,duration_minutes,start_date&archived_at=is.null&order=sort_order.asc')
       .then(function (rows) { LIST = rows || []; return LIST; });
   }
 
@@ -68,7 +68,9 @@
     });
   }
 
-  function remove(id) { return rpc('delete_group', { p_id: id }); }
+  /* الأرشفة/الحذف: مجموعة عليها نتائج مسلَّمة تُؤرشف، والفارغة تُحذف بعد التأكيد. */
+  function stats(id) { return rpc('qz_group_stats', { p_id: id }); }
+  function remove(id) { return rpc('delete_group_guarded', { p_id: id }); }
 
   window.QZ_GROUPS = {
     load: load,
@@ -76,6 +78,7 @@
     list: function () { return LIST.slice(); },
     label: label,
     create: create,
+    stats: stats,
     remove: remove
   };
 })();

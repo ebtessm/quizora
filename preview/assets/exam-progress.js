@@ -9,7 +9,7 @@
     var t = window.QUIZORA_TRAINEE;
     if (t && t.code) return t;
     try {
-      var raw = localStorage.getItem('quizora-code-v1');
+      var raw = sessionStorage.getItem('quizora-code-v1') || localStorage.getItem('quizora-code-v1');
       var o = raw ? JSON.parse(raw) : null;
       return o && o.code ? o : null;
     } catch (e) { return null; }

@@ -116,6 +116,35 @@
 
   function minutesText(m) { return m ? m + ' دقيقة' : '—'; }
 
+  /* ---------------- مطابقة أسماء المدربين ---------------- */
+  function normName(v) {
+    if (window.QZ_NAMES && window.QZ_NAMES.norm) return window.QZ_NAMES.norm(v);
+    return String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim();
+  }
+  function rowWord(n) { return n === 1 ? 'صف واحد' : (n === 2 ? 'صفان' : (n <= 10 ? n + ' صفوف' : n + ' صفًا')); }
+  function trainerDirectory() {
+    return get('instructors?select=full_name').then(function (rows) {
+      return (rows || []).map(function (r) { return normName(r.full_name); }).filter(function (x) { return x; });
+    }).catch(function () { return []; });
+  }
+  /* الاسم غير المطابق لا يُنشئ سجل مدرب، ويظهر في نتيجة الاستيراد بعدد صفوفه. */
+  function unmatchedNote(names) {
+    return trainerDirectory().then(function (known) {
+      var count = {}, order = [];
+      (names || []).forEach(function (n) {
+        var k = normName(n);
+        if (!k || known.indexOf(k) >= 0) return;
+        var label = String(n).replace(/\s+/g, ' ').trim();
+        if (!count[label]) { count[label] = 0; order.push(label); }
+        count[label]++;
+      });
+      if (!order.length) return '';
+      return 'أسماء غير مطابقة لدليل المدربين: ' + order.map(function (l) {
+        return '«' + l + '» (' + rowWord(count[l]) + ')';
+      }).join(' · ');
+    });
+  }
+
   function statusCell(it) {
     var map = {
       'new': ['st-new', 'جديدة'],
@@ -284,13 +313,19 @@
         end: (it.duration && it.duration.end) || null
       };
     });
+    var names = payload.map(function (x) { return x.instructor; });
     rpc('import_sessions', { p_group: GROUP, p_rows: payload }).then(function (r) {
       var n = (r && r.inserted) || 0;
       $('#previewCard').hidden = true;
       current = null;
       $('#fileInput').value = '';
-      say('تمت إضافة ' + n + ' جلسة.', 'ok');
-      return refresh().then(syncCodes);
+      return refresh().then(syncCodes).then(function () {
+        return unmatchedNote(names);
+      }).then(function (note) {
+        say('تمت إضافة ' + n + ' جلسة.' + (note ? ' ' + note : ''), note ? 'err' : 'ok');
+      }).catch(function (e) {
+        say('تمت إضافة ' + n + ' جلسة. ' + (e.message || ''), 'ok');
+      });
     }).catch(function (e) {
       btn.disabled = false;
       btn.textContent = 'إعادة المحاولة';
@@ -324,6 +359,44 @@
       return window.QZ_CODES.setGroup(GROUP).catch(function () {});
     }
     return Promise.resolve();
+  }
+
+  /* ---------------- حذف/أرشفة المجموعة ---------------- */
+  function doDeleteGroup() {
+    var msg = $('#delGroupMsg');
+    var btn = $('#delGroupBtn');
+    if (!window.QZ_GROUPS || !window.QZ_GROUPS.stats) return;
+    btn.disabled = true;
+    window.QZ_GROUPS.stats(GROUP).then(function (s) {
+      var sessions = Number(s && s.sessions || 0);
+      var codes = Number(s && s.codes || 0);
+      var attempts = Number(s && s.attempts || 0);
+      var counts = 'الجلسات ' + sessions + ' · الأكواد ' + codes + ' · المحاولات ' + attempts;
+      var ask = (attempts > 0 ? 'أرشفة ' + GROUP + '؟' : 'حذف ' + GROUP + '؟') + '\n' + counts +
+        (attempts > 0 ? '\nالمجموعة عليها نتائج مسلَّمة، ستُؤرشف ولن تُحذف.' : '\nالحذف نهائي.');
+      if (!window.confirm(ask)) { btn.disabled = false; return; }
+      return window.QZ_GROUPS.remove(GROUP).then(function (r) {
+        var act = r && r.action;
+        msg.hidden = false;
+        msg.className = 'imp-msg ok';
+        msg.textContent = act === 'archived' ? 'تمت أرشفة ' + GROUP + '.' : ('تم حذف ' + GROUP + '.');
+        return window.QZ_GROUPS.load().then(function () {
+          var sel = $('#groupSel');
+          window.QZ_GROUPS.fill(sel);
+          GROUP = sel.value || GROUP;
+          $('#chipGroup').textContent = GROUP;
+          $('#previewCard').hidden = true;
+          current = null;
+          btn.disabled = false;
+          return refresh().then(syncCodes);
+        });
+      });
+    }).catch(function (e) {
+      btn.disabled = false;
+      msg.hidden = false;
+      msg.className = 'imp-msg err';
+      msg.textContent = (e && e.message) ? e.message : 'تعذر التنفيذ.';
+    });
   }
 
   function doNewGroup() {
@@ -534,6 +607,8 @@
       });
       $('#ngSave').addEventListener('click', doNewGroup);
     }
+    var delBtn = $('#delGroupBtn');
+    if (delBtn) delBtn.addEventListener('click', doDeleteGroup);
 
     $('#loginBtn').addEventListener('click', function () {
       var mail = ($('#loginEmail').value || '').trim();
@@ -571,6 +646,8 @@
     file: handleFile,
     groups: function () { return window.QZ_GROUPS ? window.QZ_GROUPS.list() : []; },
     newGroup: doNewGroup,
+    deleteGroup: doDeleteGroup,
+    unmatched: unmatchedNote,
     uploadMaterial: function (id, file) { pendingMaterial = id; onMaterialFile(file); },
     materialUrl: materialUrl
   };

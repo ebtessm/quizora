@@ -47,10 +47,19 @@
     if (!v) { v = uuid(); try { localStorage.setItem(DEVICE_KEY, v); } catch (e) {} }
     return v;
   }
+  /* الجلسة محفوظة في sessionStorage: تبقى مع إعادة تحميل الصفحة (F5)، وتنتهي
+     بإغلاق التاب أو بالانتقال إلى صفحة أخرى. */
   function readCode() {
-    try { var r = localStorage.getItem(CODE_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+    try {
+      var r = sessionStorage.getItem(CODE_KEY);
+      if (!r) r = localStorage.getItem(CODE_KEY);
+      return r ? JSON.parse(r) : null;
+    } catch (e) { return null; }
   }
-  function saveCode(o) { try { localStorage.setItem(CODE_KEY, JSON.stringify(o)); } catch (e) {} }
+  function saveCode(o) {
+    try { sessionStorage.setItem(CODE_KEY, JSON.stringify(o)); } catch (e) {}
+    try { localStorage.removeItem(CODE_KEY); } catch (e) {}
+  }
   function setName(v) {
     try {
       var s = clean(v);
@@ -177,7 +186,6 @@
             return;
           }
           var holder = clean(res.trainee_name) || typed;
-          keepOnReload = true;
           saveCode({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder, sb: 1 });
           setName(holder);
           markUnlocked();
@@ -234,7 +242,10 @@
     /* حذف أي كود محفوظ من النسخة التجريبية القديمة (بلا وسم تحقق) */
     var stale = readCode();
     if (stale && !stale.sb) {
-      try { localStorage.removeItem(CODE_KEY); localStorage.removeItem(OPEN_KEY); } catch (e) {}
+      try {
+        localStorage.removeItem(CODE_KEY); localStorage.removeItem(OPEN_KEY);
+        sessionStorage.removeItem(CODE_KEY); sessionStorage.removeItem(OPEN_KEY);
+      } catch (e) {}
     }
   }
 
@@ -244,9 +255,20 @@
       localStorage.removeItem(CODE_KEY); localStorage.removeItem(NAME_KEY);
       localStorage.removeItem('quizora-course-state-v1'); localStorage.removeItem('quizora-course-settings-v1');
     } catch (e) {}
-    try { sessionStorage.removeItem(OPEN_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(CODE_KEY); sessionStorage.removeItem(OPEN_KEY); } catch (e) {}
   }
   window.QZ_GATE = { clear: function () { clearAll(); location.reload(); }, info: readCode };
+
+  /* إعادة التحميل (F5) تُبقي جلسة المتدرب، والانتقال إلى صفحة أخرى ينهيها. */
+  var NAV_TYPE = (function () {
+    try {
+      var e = performance.getEntriesByType('navigation')[0];
+      return e && e.type ? e.type : 'navigate';
+    } catch (err) { return 'navigate'; }
+  })();
+  if (NAV_TYPE !== 'reload') {
+    try { sessionStorage.removeItem(CODE_KEY); sessionStorage.removeItem(OPEN_KEY); } catch (err) {}
+  }
 
   var info = readCode();
   var grp = pathGroup();
@@ -266,22 +288,6 @@
       }).catch(function () {});
     }
   }
-  /* الجلسة تنتهي بمجرد الخروج من الصفحة */
-  var keepOnReload = false;
-  function endSession() {
-    if (keepOnReload) return;
-    try {
-      localStorage.removeItem(CODE_KEY);
-      localStorage.removeItem(NAME_KEY);
-      localStorage.removeItem('quizora-course-state-v1');
-      localStorage.removeItem('quizora-course-settings-v1');
-      localStorage.removeItem('quizora-course-test-v1');
-    } catch (e) {}
-    try { sessionStorage.removeItem(OPEN_KEY); } catch (e) {}
-  }
-  window.addEventListener('pagehide', endSession);
-  window.addEventListener('beforeunload', endSession);
-
   if (info && info.code && unlockedThisTab() && (!grp || !info.group_id || String(info.group_id).toUpperCase() === grp)) {
     /* داخل بالفعل في نفس التاب: الاسم يظل هو اسم الكود */
     if (info.full_name) setName(info.full_name);

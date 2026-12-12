@@ -76,7 +76,7 @@
     catalogue: function () {
       return Promise.all([
         rest('subjects?select=id,name&order=id'),
-        rest('groups?select=id,name&order=id')
+        rest('groups?select=id,name&archived_at=is.null&order=id')
       ]).then(function (res) { return { subjects: res[0] || [], groups: res[1] || [] }; });
     },
 
