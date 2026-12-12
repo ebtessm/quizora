@@ -56,6 +56,7 @@
       body: JSON.stringify({ email: mail, password: pass })
     }).then(function (r) {
       if (!r || !r.access_token) throw new Error('تعذر الدخول.');
+      if (window.QZ_SESSION) window.QZ_SESSION.clearTrainee();
       setSession(r.access_token, (r.user && r.user.email) || mail);
       return r.user || {};
     }, function (e) {

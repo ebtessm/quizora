@@ -237,9 +237,34 @@
     }
   }
 
+  function clearAll() {
+    if (window.QZ_SESSION && window.QZ_SESSION.clearTrainee) { window.QZ_SESSION.clearTrainee(); return; }
+    try {
+      localStorage.removeItem(CODE_KEY); localStorage.removeItem(NAME_KEY);
+      localStorage.removeItem('quizora-course-state-v1'); localStorage.removeItem('quizora-course-settings-v1');
+    } catch (e) {}
+    try { sessionStorage.removeItem(OPEN_KEY); } catch (e) {}
+  }
+  window.QZ_GATE = { clear: function () { clearAll(); location.reload(); }, info: readCode };
+
   var info = readCode();
   var grp = pathGroup();
   publish(info);
+  if (info && info.code && String((window.QUIZORA_CONFIG || {}).mode || '') === 'supabase') {
+    var cc = sbCfg();
+    if (cc.url && cc.key) {
+      fetch(cc.url + '/rest/v1/rpc/qz_code_check', {
+        method: 'POST',
+        headers: { apikey: cc.key, Authorization: 'Bearer ' + cc.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_code: info.code })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res || !res.ok) {
+          clearAll();
+          location.reload();
+        }
+      }).catch(function () {});
+    }
+  }
   if (info && info.code && unlockedThisTab() && (!grp || !info.group_id || String(info.group_id).toUpperCase() === grp)) {
     /* داخل بالفعل في نفس التاب: الاسم يظل هو اسم الكود */
     if (info.full_name) setName(info.full_name);

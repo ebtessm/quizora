@@ -66,6 +66,7 @@
       }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
           if (!res.ok || !res.j.access_token) return { error: 'بيانات الدخول غير صحيحة.' };
+          if (window.QZ_SESSION) window.QZ_SESSION.clearTrainee();
           setTok(res.j.access_token, mail);
           return { email: mail };
         });

@@ -203,15 +203,24 @@
         who.innerHTML =
           '<span class="qz-who-name">' + I.user + ' <b>' + esc(name || 'بدون اسم') + '</b>' +
             (t && t.code ? ' <span class="qz-who-code">كود ' + esc(t.code) + '</span>' : '') + '</span>' +
-          '<button type="button" class="qz-who-btn" id="qzSwitch">' + (t ? 'تغيير الكود' : 'تغيير الاسم') + '</button>';
+          '<button type="button" class="qz-who-btn" id="qzSwitch">' + (t ? 'تغيير الكود' : 'تغيير الاسم') + '</button>' +
+          (t ? '<button type="button" class="qz-who-btn" id="qzLogout" style="background:#b91c1c;border-color:#b91c1c;color:#fff">خروج</button>' : '');
         who.hidden = false;
-        var sw = document.getElementById('qzSwitch');
-        if (sw) sw.onclick = function () {
-          if (S && S.clearTrainee) S.clearTrainee();
+        var leave = function () {
+          if (window.QZ_SESSION && window.QZ_SESSION.clearTrainee) window.QZ_SESSION.clearTrainee();
+          else if (S && S.clearTrainee) S.clearTrainee();
           window.QUIZORA_TRAINEE = null;
-          try { sessionStorage.removeItem('quizora-unlocked'); } catch (e) {}
+          try {
+            sessionStorage.removeItem('quizora-unlocked');
+            localStorage.removeItem('quizora-course-state-v1');
+            localStorage.removeItem('quizora-course-settings-v1');
+          } catch (e) {}
           location.reload();
         };
+        var sw = document.getElementById('qzSwitch');
+        if (sw) sw.onclick = leave;
+        var lo = document.getElementById('qzLogout');
+        if (lo) lo.onclick = leave;
       } else {
         who.hidden = true;
       }
