@@ -105,11 +105,16 @@
   }
 
   var codeFetch = 0;
+  function signInNote(box) {
+    box.innerHTML = '<div class="imp-empty">سجّلي الدخول لعرض هذه البيانات. ' +
+      '<a href="#loginCard" onclick="var c=document.getElementById(\'loginCard\');if(c){c.hidden=false;c.scrollIntoView({block:\'start\'});}return false;">تسجيل الدخول</a></div>';
+  }
   function refreshCodes() {
     var sel = $('#codeSession'), box = $('#codeList');
     if (!sel || !box) return Promise.resolve([]);
     var sid = sel.value, group = GROUP, request = ++codeFetch;
     CODES = [];
+    if (!token()) { signInNote(box); return Promise.resolve([]); }
     if (!sid) { box.textContent = 'يجب اختيار جلسة.'; return Promise.resolve([]); }
     box.textContent = 'جارٍ تحميل الأكواد…';
     return get('session_codes?select=id,code,session_id,active,created_at,trainee_name&group_id=eq.' + enc(group) + '&session_id=eq.' + enc(sid) + '&order=created_at.desc,id.desc').then(function(rows) {
@@ -205,6 +210,7 @@
   function renderAttendance(rows) {
     var box = $('#attBody');
     if (!box) return;
+    if (!token()) { box.innerHTML = '<tr><td colspan="8"><span class="imp-empty">سجّلي الدخول لعرض الحضور. <a href="#loginCard">تسجيل الدخول</a></span></td></tr>'; return; }
     if (!rows.length) { box.innerHTML = '<tr><td colspan="8"><span class="imp-empty">لا توجد أكواد.</span></td></tr>'; return; }
     box.innerHTML = rows.map(function (r) {
       return '<tr>' +
