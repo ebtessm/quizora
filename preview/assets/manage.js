@@ -11,6 +11,7 @@
     });
   }
   function api(action, params) {
+    if (window.QZ_MANAGE && window.QZ_MANAGE.api) return window.QZ_MANAGE.api(action, params);
     var body = new URLSearchParams();
     body.set('a', action); body.set('device', (function () { try { var v = localStorage.getItem('quizora-device-v1'); if (!v) { v = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : '00000000-0000-4000-8000-000000000001'; localStorage.setItem('quizora-device-v1', v); } return v; } catch (e) { return '00000000-0000-4000-8000-000000000001'; } })());
     Object.keys(params || {}).forEach(function (k) {
@@ -42,7 +43,7 @@
     });
   }
   el('loginBtn').onclick = function () {
-    api('login', { password: el('pwd').value }).then(function (r) {
+    api('login', { password: el('pwd').value, email: el('email') ? el('email').value.trim() : '' }).then(function (r) {
       if (r && r.email) { el('loginErr').textContent = ''; gate(); }
       else { el('loginErr').textContent = 'البريد أو كلمة المرور غير صحيحة.'; }
     });
