@@ -119,7 +119,7 @@
     var answerJson = parseJson(q.answer_json, null);
     var answerText = (q.answer_text === null || q.answer_text === undefined) ? '' : String(q.answer_text);
     /* قاعدة Supabase بتخزّن إجابة أكمل الفراغ نصًّا في answer_json */
-    if (!answerText && typeof answerJson === 'string') answerText = answerJson;
+    if (!answerText && typeof q.answer_json === 'string') answerText = q.answer_json;
     var answerIndex = (q.answer_index === null || q.answer_index === undefined || q.answer_index === '')
       ? null : Number(q.answer_index);
 
