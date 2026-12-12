@@ -87,7 +87,11 @@
         ]).then(function (res) {
           var g = (res[0] || [])[0];
           if (!g) throw new Error('المجموعة ' + group + ' غير موجودة في قاعدة البيانات.');
-          return S.mapCourse(g, res[1], res[2], META);
+          var course = S.mapCourse(g, res[1], res[2], META);
+          return send('POST', 'rpc/qz_group_instructors', { p_group: group }).then(function (names) {
+            if (names && typeof names === 'string') course.meta.instructors = names;
+            return course;
+          }).catch(function () { return course; });
         });
       },
 
