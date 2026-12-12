@@ -250,12 +250,12 @@
       renderSessions();
       $('#chipGroup').textContent = GROUP;
       var tpl = $('#tplFull');
-      var full = 'templates/schedule-' + GROUP + '.xlsx';
+      var full = '../templates/schedule-' + GROUP + '.xlsx';
       tpl.href = full;
       tpl.setAttribute('download', 'schedule-' + GROUP + '.xlsx');
       fetch(full, { method: 'HEAD' }).then(function (r) {
-        if (!r.ok) tpl.href = 'templates/schedule-blank.xlsx';
-      }).catch(function () { tpl.href = 'templates/schedule-blank.xlsx'; });
+        if (!r.ok) tpl.href = '../templates/schedule-blank.xlsx';
+      }).catch(function () { tpl.href = '../templates/schedule-blank.xlsx'; });
     });
   }
 

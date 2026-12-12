@@ -35,7 +35,7 @@
     host.parentNode.insertBefore(box, host.nextSibling);
 
     var msg = box.querySelector('#qzForgotMsg');
-    function say(t, color) { msg.hidden = !t; msg.textContent = t || ''; msg.style.color = color || '#0f766e'; }
+    function say(t, color) { msg.hidden = !t; msg.textContent = t || ''; msg.style.color = color || 'var(--qz-navy, #13315c)'; }
 
     box.querySelector('#qzForgotBtn').addEventListener('click', function () {
       var v = (document.getElementById('loginEmail') || {}).value || '';
@@ -74,7 +74,7 @@
     host.appendChild(card);
 
     var msg = card.querySelector('#qzPwMsg');
-    function say(t, color) { msg.hidden = !t; msg.textContent = t || ''; msg.style.color = color || '#0f766e'; }
+    function say(t, color) { msg.hidden = !t; msg.textContent = t || ''; msg.style.color = color || 'var(--qz-navy, #13315c)'; }
 
     card.querySelector('#qzPwBtn').addEventListener('click', function () {
       var a = card.querySelector('#qzPw1').value || '';

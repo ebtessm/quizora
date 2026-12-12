@@ -43,7 +43,7 @@
     if (!el) return;
     el.hidden = !t;
     el.textContent = t || '';
-    el.style.color = ok === false ? '#b91c1c' : '#0f766e';
+    el.style.color = ok === false ? '#b91c1c' : 'var(--qz-navy, #13315c)';
   }
   function csv(rows, cols) {
     var out = [cols.join(',')];

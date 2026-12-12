@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كويزورا — جدول الجلسات</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9488'/%3E%3Cpath d='M20 18h18a6 6 0 0 1 6 6v22H26a6 6 0 0 1-6-6z' fill='%23ffffff'/%3E%3Cpath d='M26 26h12M26 33h12M26 40h8' stroke='%230d9488' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2313315c'/%3E%3Cpath d='M20 18h18a6 6 0 0 1 6 6v22H26a6 6 0 0 1-6-6z' fill='%23ffffff'/%3E%3Cpath d='M26 26h12M26 33h12M26 40h8' stroke='%2313315c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/styles.css?v=20261208-33">
 <style>
   .imp-wrap { max-width: 980px; margin: 0 auto; padding: 18px 14px 40px; }
@@ -12,15 +12,15 @@
   .imp-card h2 { margin: 0 0 6px; font-size: 18px; }
   .imp-card p { margin: 0 0 12px; color: #475569; font-size: 14px; line-height: 1.7; }
   .imp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .imp-drop { display: block; border: 2px dashed #99f6e4; border-radius: 14px; padding: 18px; text-align: center; color: #0f766e; cursor: pointer; margin-top: 12px; font-size: 14px; }
+  .imp-drop { display: block; border: 2px dashed var(--qz-navy-border); border-radius: 14px; padding: 18px; text-align: center; color: var(--qz-navy); cursor: pointer; margin-top: 12px; font-size: 14px; }
   .imp-drop input { display: none; }
   .imp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .imp-table th, .imp-table td { border-bottom: 1px solid #e2e8f0; padding: 7px 6px; text-align: center; white-space: nowrap; }
-  .imp-table th { background: #f0fdfa; color: #0f766e; font-weight: 700; }
+  .imp-table th { background: var(--qz-navy-soft); color: var(--qz-navy); font-weight: 700; }
   .imp-table td.mid { text-align: right; white-space: normal; }
   .imp-scroll { overflow-x: auto; }
   .st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-  .st-new { background: #ccfbf1; color: #115e59; }
+  .st-new { background: var(--qz-navy-tint); color: var(--qz-navy-dark); }
   .st-exists { background: #fef3c7; color: #92400e; }
   .st-dup { background: #f1f5f9; color: #475569; }
   .st-error { background: #fee2e2; color: #991b1b; }
@@ -28,24 +28,25 @@
   .imp-counts span { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 5px 10px; }
   .imp-msg { margin-top: 10px; font-size: 14px; }
   .imp-msg.err { color: #b91c1c; }
-  .imp-msg.ok { color: #0f766e; }
+  .imp-msg.ok { color: var(--qz-navy); }
   .imp-empty { color: #64748b; font-size: 14px; }
   .imp-field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
   .imp-field select, .imp-field input { font: inherit; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
   .imp-login { display: grid; gap: 10px; }
   .imp-login label { display: grid; gap: 6px; font-size: 13px; color: #334155; }
-  .imp-who { font-size: 13px; color: #0f766e; }
-  .imp-card .btn { background: #0d9488; color: #fff; border: 1px solid #0d9488; border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 13.5px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .imp-who { font-size: 13px; color: var(--qz-navy); }
+  .imp-card .btn { background: var(--qz-navy); color: #fff; border: 1px solid var(--qz-navy); border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 13.5px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .imp-card .btn:active { transform: translateY(1px); }
   .imp-card .btn:disabled { background: #cbd5e1; border-color: #cbd5e1; color: #475569; cursor: not-allowed; }
-  .imp-card .btn-ghost { background: #fff; color: #0f766e; border: 1px solid #99f6e4; }
-  .imp-card .btn-ghost:hover { background: #f0fdfa; }
+  .imp-card .btn-ghost { background: #fff; color: var(--qz-navy); border: 1px solid var(--qz-navy-border); }
+  .imp-card .btn-ghost:hover { background: var(--qz-navy-soft); }
 
   .audit-list{margin-top:6px}
   .audit-row{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#f8fafc}
   .audit-when{font-size:11.5px;color:#64748b;text-align:right;margin-bottom:4px}
   .audit-what{font-size:13px;font-weight:700;color:#0f172a;line-height:1.8}
 </style>
+<link rel="stylesheet" href="assets/theme.css?v=1">
 </head>
 <body>
 <header class="topbar">
@@ -96,11 +97,11 @@
     </div>
     <div class="imp-actions">
       <a class="btn" id="tplFull" href="#" download>تنزيل قالب الجدول</a>
-      <a class="btn btn-ghost" href="templates/schedule-blank.xlsx" download>تنزيل قالب فارغ</a>
+      <a class="btn btn-ghost" href="../templates/schedule-blank.xlsx" download>تنزيل قالب فارغ</a>
     </div>
     <label class="imp-drop">
       <input type="file" id="fileInput" accept=".xlsx,.csv">
-      <span id="dropText">اختاري ملف الجدول</span>
+      <span id="dropText">اختيار ملف الجدول</span>
     </label>
     <div class="imp-msg" id="msg" hidden></div>
   </section>
@@ -158,7 +159,7 @@
       <label class="imp-field">الجلسة<select id="codeSession"></select></label>
       <label class="imp-field">عدد الحضور<input type="number" id="attCount" min="1" max="300" value="1" style="max-width:96px"></label>
       <button class="btn" id="genBtn" type="button">توليد أكواد</button>
-      <a class="chip" href="attendance.html">الأكواد والحضور</a>
+      <a class="chip" href="manage.html#attCard">الأكواد والحضور</a>
     </div>
     <div class="imp-msg" id="genMsg" hidden></div>
     <div id="codeList"></div>
@@ -176,7 +177,7 @@
 <script src="assets/store.js?v=20261208-33"></script>
 <script src="assets/groups-live.js?v=20261208-33"></script>
 <script src="assets/schedule-import.js?v=20261208-33"></script>
-<script src="assets/import-live.js?v=20261208-33"></script>
+<script src="assets/import-live.js?v=20261212-1"></script>
 <script src="assets/codes-live.js?v=20261208-33"></script>
 </body>
 </html>
