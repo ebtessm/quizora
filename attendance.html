@@ -2,88 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>كويزورا — الأكواد والحضور</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9488'/%3E%3Cpath d='M20 18h18a6 6 0 0 1 6 6v22H26a6 6 0 0 1-6-6z' fill='%23ffffff'/%3E%3Cpath d='M26 26h12M26 33h12M26 40h8' stroke='%230d9488' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/styles.css?v=20261208-33">
-<style>
-  .imp-wrap { max-width: 1080px; margin: 0 auto; padding: 18px 14px 40px; }
-  .imp-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; margin-bottom: 16px; }
-  .imp-card h2 { margin: 0 0 12px; font-size: 18px; }
-  .imp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .imp-field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
-  .imp-field select { font: inherit; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
-  .imp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .imp-table th, .imp-table td { border-bottom: 1px solid #e2e8f0; padding: 7px 6px; text-align: center; white-space: nowrap; }
-  .imp-table th { background: #f0fdfa; color: #0f766e; font-weight: 700; }
-  .imp-table td.mid { text-align: right; white-space: normal; }
-  .imp-scroll { overflow-x: auto; }
-  .st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-  .st-new { background: #ccfbf1; color: #115e59; }
-  .st-error { background: #fee2e2; color: #991b1b; }
-  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1px; background: #0f172a; color: #e2e8f0; padding: 3px 8px; border-radius: 8px; }
-  .imp-empty { color: #64748b; font-size: 14px; }
-  .imp-card .btn { background: #0d9488; color: #fff; border: 1px solid #0d9488; border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 13.5px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-  .imp-card .btn-ghost { background: #fff; color: #0f766e; border: 1px solid #99f6e4; }
-</style>
+<meta http-equiv="refresh" content="0; url=preview/attendance.html">
+<title>كويزورا</title>
+<script>location.replace("preview/attendance.html" + location.search + location.hash);</script>
 </head>
-<body>
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="index.html">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="26" height="26"><rect width="64" height="64" rx="16" fill="currentColor" opacity=".14"/><path d="M20 16h17a7 7 0 0 1 7 7v25H27a7 7 0 0 1-7-7z" fill="currentColor"/><path d="M26 25h11M26 32h11M26 39h7" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
-      </span>
-      <span class="brand-text"><strong>كويزورا</strong><small>لوحة المدرب</small></span>
-    </a>
-    <div class="topbar-meta">
-      <a class="chip" href="index.html">البوابة</a>
-      <a class="chip" href="dashboard.html">النتائج</a>
-      <a class="chip" href="import.html">جدول الجلسات</a>
-    </div>
-  </div>
-</header>
-
-<div class="imp-wrap">
-  <section class="imp-card">
-    <h2>الأكواد والحضور</h2>
-    <div class="imp-actions" style="margin-bottom:12px">
-      <label class="imp-field">المجموعة
-        <select id="groupSel">
-          <option value="G1">G1</option>
-          <option value="G2">G2</option>
-          <option value="G3">G3</option>
-          <option value="G4">G4</option>
-          <option value="G5">G5</option>
-        </select>
-      </label>
-      <button class="btn" id="exportBtn" type="button">تنزيل إكسل</button>
-    </div>
-    <div class="imp-scroll">
-      <table class="imp-table">
-        <thead>
-          <tr>
-            <th>اليوم</th><th>الكود</th><th>الحالة</th><th>الاسم</th><th>المسمى</th>
-            <th>الإدارة</th><th>التاريخ</th><th>وقت الدخول</th>
-          </tr>
-        </thead>
-        <tbody id="attBody"></tbody>
-      </table>
-    </div>
-  </section>
-</div>
-
-<footer class="footer">
-  <div class="footer-inner">
-    <span>كويزورا · الأكواد والحضور</span>
-    <span class="footer-author">إعداد: ابتسام دسوقي (Ebtessam Desouky)</span>
-  </div>
-</footer>
-
-<script src="assets/config.js?v=20261208-33"></script>
-<script src="assets/store.js?v=20261208-33"></script>
-<script src="assets/groups-live.js?v=20261208-33"></script>
-<script src="assets/schedule-import.js?v=20261208-33"></script>
-<script src="assets/codes-live.js?v=20261208-33"></script>
-</body>
+<body style="font-family:system-ui;text-align:center;padding:40px"><p>جارٍ التحويل إلى النسخة الحالية من كويزورا…</p><p><a href="preview/attendance.html">اضغط هنا إن لم يتم التحويل تلقائيًا</a></p></body>
 </html>
