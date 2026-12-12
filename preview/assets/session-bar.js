@@ -33,9 +33,17 @@
       });
     }
   }
+  function hideDuplicates() {
+    var nodes = document.querySelectorAll('button, a');
+    Array.prototype.forEach.call(nodes, function (el) {
+      if (el.closest('#qzSessionBar')) return;
+      if (String(el.textContent || '').trim() === 'خروج') el.style.display = 'none';
+    });
+  }
   paint();
+  hideDuplicates();
   window.addEventListener('pageshow', function (ev) {
-    if (ev.persisted) { if (!tok()) location.reload(); else paint(); }
+    if (ev.persisted) { if (!tok()) location.reload(); else { paint(); hideDuplicates(); } }
   });
   window.QZ_SESSION_BAR = { refresh: paint };
 })();
