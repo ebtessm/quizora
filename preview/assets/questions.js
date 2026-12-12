@@ -344,7 +344,6 @@
   $('fSession').addEventListener('change', function () { loadQuestions(this.value); });
   $('btnLoad').addEventListener('click', function () { loadQuestions($('fSession').value); });
   $('btnCsv').addEventListener('click', exportCsv);
-  $('btnFile').addEventListener('click', function () { $('fileInput').click(); });
   $('fileInput').addEventListener('change', function () {
     var f = this.files && this.files[0];
     if (!f) return;

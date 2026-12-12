@@ -13,7 +13,8 @@
   .imp-card p { margin: 0 0 12px; color: #475569; font-size: 14px; line-height: 1.7; }
   .imp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .imp-drop { display: block; border: 2px dashed var(--qz-navy-border); border-radius: 14px; padding: 18px; text-align: center; color: var(--qz-navy); cursor: pointer; margin-top: 12px; font-size: 14px; }
-  .imp-drop input { display: none; }
+  .imp-drop input { display:block; max-width:100%; margin:6px auto 0; color:var(--qz-navy); font:inherit; }
+  input[type=file]::file-selector-button { background:var(--qz-navy); color:#fff; border:0; border-radius:8px; padding:5px 10px; font:inherit; }
   .imp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .imp-table th, .imp-table td { border-bottom: 1px solid #e2e8f0; padding: 7px 6px; text-align: center; white-space: nowrap; }
   .imp-table th { background: var(--qz-navy-soft); color: var(--qz-navy); font-weight: 700; }
@@ -100,7 +101,7 @@
       <a class="btn btn-ghost" href="../templates/schedule-blank.xlsx" download>تنزيل قالب فارغ</a>
     </div>
     <label class="imp-drop">
-      <input type="file" id="fileInput" accept=".xlsx,.csv">
+      <input type="file" id="fileInput" aria-label="ملف جدول الجلسات" accept=".xlsx,.csv">
       <span id="dropText">اختيار ملف الجدول</span>
     </label>
     <div class="imp-msg" id="msg" hidden></div>
