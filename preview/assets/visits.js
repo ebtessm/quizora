@@ -52,17 +52,36 @@
     if (n && v) n.textContent = num(v.page || 0);
   }
 
+  /* يوم الزيارة بتوقيت UTC — نفس أساس العمود day في القاعدة */
+  function today() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
+  }
+  function seenKey(page) { return 'qz_pv:' + page + ':' + today(); }
+  function alreadySeen(page) {
+    try { return localStorage.getItem(seenKey(page)) === '1'; } catch (e) { return false; }
+  }
+  function markSeen(page) {
+    try { localStorage.setItem(seenKey(page), '1'); } catch (e) {}
+  }
+
+  /* زيارة واحدة لكل جهاز في اليوم: مفيش تكرار ولا خطأ 409 */
   function record() {
     var page = pageName();
-    return fetch(BASE + '/rest/v1/page_views', {
+    if (alreadySeen(page)) return Promise.resolve(null);
+    return fetch(BASE + '/rest/v1/page_views?on_conflict=page,device_id,day', {
       method: 'POST',
       headers: {
         'apikey': ANON,
         'Authorization': 'Bearer ' + ANON,
         'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
+        'Prefer': 'resolution=ignore-duplicates,return=minimal'
       },
-      body: JSON.stringify([{ page: page, device_id: device() }])
+      body: JSON.stringify([{ page: page, device_id: device(), day: today() }])
+    }).then(function (r) {
+      if (r.ok || r.status === 409) markSeen(page);
+      return r;
     }).catch(function () {});
   }
 

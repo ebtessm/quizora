@@ -49,6 +49,18 @@
     .card > table td[colspan]{display:block;text-align:center}
     .card > table td[colspan]::before{content:none}
   }
+
+  /* جدول الجلسات: أزرار الإجراءات في صف أفقي واحد على الشاشات الكبيرة */
+  .qz-sessions-wrap { overflow-x: auto; }
+  .qz-sessions-table { min-width: 1020px; }
+  #rows td.acts { white-space: nowrap; }
+  #rows td.acts .row { flex-wrap: nowrap; gap: 6px; }
+  #rows td.acts button { padding: 6px 12px; font-size: 13.5px; }
+  @media (max-width: 900px) {
+    .qz-sessions-table { min-width: 0; }
+    #rows td.acts { white-space: normal; }
+    #rows td.acts .row { flex-wrap: wrap; }
+  }
 </style>
 <link rel="stylesheet" href="assets/theme.css?v=5">
 <link rel="stylesheet" href="assets/type.css?v=13">
@@ -86,12 +98,14 @@
   <div class="card">
     <h2>جلسات المجموعة <button class="primary" id="addSessionBtn" type="button" style="float:left;font-size:14px;padding:8px 16px">إضافة جلسة</button></h2>
     <div class="muted" id="groupMeta"></div>
-    <table>
+    <div class="table-wrap qz-sessions-wrap">
+    <table class="qz-sessions-table">
       <thead>
-        <tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>مدة اختبار قبل</th><th>مدة اختبار بعد</th><th>ملف المادة</th><th></th></tr>
+        <tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>المدرب</th><th>مدة اختبار قبل</th><th>مدة اختبار بعد</th><th>ملف المادة</th><th>إجراءات</th></tr>
       </thead>
       <tbody id="rows"><tr><td colspan="8" class="muted">جار التحميل…</td></tr></tbody>
     </table>
+    </div>
   </div>
 
 
@@ -197,7 +211,7 @@
 <script src="assets/schedule-import.js?v=20261208-33"></script>
 <script src="assets/store.js?v=12"></script>
 <script src="assets/groups-live.js?v=20261214-2"></script>
-<script src="assets/manage.js?v=23"></script>
+<script src="assets/manage.js?v=24"></script>
 <script src="assets/role-gate.js?v=2"></script>
 <script src="assets/session-bar.js?v=2"></script>
 <script src="assets/session-clear.js?v=2"></script>

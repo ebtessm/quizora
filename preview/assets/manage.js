@@ -116,7 +116,7 @@
           '<td data-l="مدة اختبار قبل">' + esc(s.pre_test_minutes != null ? s.pre_test_minutes : s.test_minutes) + ' د</td>' +
           '<td data-l="مدة اختبار بعد">' + esc(s.post_test_minutes != null ? s.post_test_minutes : s.test_minutes) + ' د</td>' +
           '<td data-l="ملف المادة">' + mat + '</td>' +
-          '<td data-l=""><div class="row">' +
+          '<td class="acts" data-l="إجراءات"><div class="row">' +
             '<button class="quiet" data-edit="' + esc(s.id) + '">تعديل</button>' +
             '<button class="quiet" data-mat="' + esc(s.id) + '">مادة</button>' +
             '<button class="quiet" data-codes="' + esc(s.id) + '">أكواد</button>' +
