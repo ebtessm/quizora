@@ -36,6 +36,9 @@
   var program = String(cfg.programName || '').replace(/\s+/g, ' ').trim();
   if (nameEl && program) { nameEl.textContent = program; nameEl.hidden = false; }
 
+  /* على استضافة ثابتة (GitHub Pages) مفيش server/api.asp، والقائمة بتيجي جاهزة في الصفحة */
+  if (String(cfg.mode || '') === 'supabase') return;
+
   var base = String(cfg.apiBase || 'server/');
   if (base.slice(-1) !== '/') base += '/';
   fetch(base + 'api.asp?a=portal_groups&device=' + encodeURIComponent(device()), { credentials: 'same-origin' })
