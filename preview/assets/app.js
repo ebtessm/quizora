@@ -586,6 +586,18 @@
 
   /* رابط الملف: رقم الصفحة + مقاس الصفحة. كروم يحتاج zoom=page-fit مع page=N
      وإلا تجاهل رقم الصفحة وفتح الملف من أوله. */
+  /* الموبايل (خصوصًا آيفون) مش بيعرض PDF جوه iframe، فبنستبدله بمعاينة أول صفحة وزر يفتح الملف */
+  function mobileReader() {
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua)) return true;
+    if (/Android/i.test(ua) && window.matchMedia && window.matchMedia('(max-width: 900px)').matches) return true;
+    return !!(window.matchMedia && window.matchMedia('(max-width: 700px)').matches);
+  }
+
+  function posterOf(s) {
+    return String(s.pdf || '').replace(/\.pdf($|[?#])/i, '-p1.jpg$1');
+  }
+
   function pdfHref(s) {
     if (!s.pdf) return '';
     var frag = [];
@@ -659,8 +671,13 @@
           '<div class="book-summary" id="bookSummary"></div>' +
         '</div>' +
         '<div class="pdf-stage">' +
-          '<iframe id="pdfFrame" src="' + pdfHref(s) + '" title="صفحات الجلسة"></iframe>' +
-          '' +
+          (mobileReader()
+            ? '<a class="pdf-poster" href="' + s.pdf + '" target="_blank" rel="noopener">' +
+                '<img src="' + posterOf(s) + '" alt="الصفحة الأولى من مادة الجلسة" loading="lazy">' +
+                '<span class="pdf-poster-cta">' + I.book + ' افتح المادة</span>' +
+              '</a>' +
+              '<div class="pdf-poster-note">المتصفح على الموبايل بيفتح ملف الـ PDF في تاب كامل بدل الإطار.</div>'
+            : '<iframe id="pdfFrame" src="' + pdfHref(s) + '" title="صفحات الجلسة"></iframe>') +
         '</div>' +
         (s.topics.length ? '<div class="topics" style="margin:14px 0 4px">' + s.topics.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="reader-foot">' +

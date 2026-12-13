@@ -649,3 +649,9 @@ p{margin:0}
   .test-tools{gap:8px}
   .sound-toggle{width:44px;height:44px;border-radius:12px}
 }
+
+/* ---------- عارض المادة على الموبايل ---------- */
+.pdf-poster{position:relative;display:block;border-radius:14px;overflow:hidden;border:1px solid #dbe3ee;background:#fff;text-decoration:none}
+.pdf-poster img{display:block;width:100%;height:auto}
+.pdf-poster-cta{position:absolute;inset-inline:0;bottom:0;display:block;text-align:center;background:#13315c;color:#fff;font-weight:700;padding:14px 10px;font-size:16px}
+.pdf-poster-note{color:#5c6b80;font-size:13px;margin-top:8px;text-align:center}
