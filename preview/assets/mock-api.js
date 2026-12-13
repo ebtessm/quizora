@@ -484,7 +484,7 @@
     return { ok: true, exists: false, id: id, phase: p.phase, date: d, minutes: mins };
   }
 
-  /* -------------------------------------------------------------- لوحة المدرب */
+  /* -------------------------------------------------------------- إدارة المواهب */
   function catalogue() {
     return {
       groups: D.groups,

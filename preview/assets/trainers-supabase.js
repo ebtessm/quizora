@@ -72,7 +72,7 @@
     login: function (p) {
       var mail = p.email || email();
       mail = /@/.test(String(mail)) ? String(mail).trim() : String(mail).trim() + '@quizora.app';
-      if (!mail) return Promise.resolve({ error: 'سجّل الدخول من لوحة المدرب أولًا.' });
+      if (!mail) return Promise.resolve({ error: 'سجّل الدخول من إدارة المواهب أولًا.' });
       return fetch(BASE + '/auth/v1/token?grant_type=password', {
         method: 'POST',
         headers: { 'apikey': ANON, 'Content-Type': 'application/json' },

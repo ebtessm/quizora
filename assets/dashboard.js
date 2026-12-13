@@ -1,5 +1,5 @@
 /* ============================================================================
-   كويزورا — لوحة المدرب (تقرأ النتائج من قاعدة البيانات مباشرة)
+   كويزورا — إدارة المواهب (تقرأ النتائج من قاعدة البيانات مباشرة)
    ============================================================================ */
 (function (root) {
   'use strict';
@@ -160,7 +160,7 @@
   function renderLogin(msg) {
     $('dashApp').innerHTML =
       '<div class="dash-login">' +
-        '<h1>لوحة المدرب</h1>' +
+        '<h1>إدارة المواهب</h1>' +
         '<p>الدخول بحساب المدرب لعرض نتائج المتدربين المسجلة في قاعدة البيانات.</p>' +
         (msg ? '<div class="dash-error">' + esc(msg) + '</div>' : '') +
         '<label>البريد الإلكتروني<input type="email" id="loginEmail" placeholder="name@example.com" autocomplete="username"></label>' +
@@ -223,7 +223,7 @@
     }).join('');
     return '' +
       '<div class="dash-head">' +
-        '<div><h1>لوحة المدرب</h1><p>نتائج المتدربين مباشرة من قاعدة البيانات · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
+        '<div><h1>إدارة المواهب</h1><p>نتائج المتدربين مباشرة من قاعدة البيانات · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
         '<div class="dash-actions">' +
           '<button class="btn btn-quiet" id="refreshBtn">تحديث</button>' +
           '<button class="btn btn-secondary" id="csvBtn">تنزيل CSV لإكسل</button>' +

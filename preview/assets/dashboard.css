@@ -1,4 +1,4 @@
-/* لوحة المدرب — أنماط إضافية فوق assets/styles.css */
+/* إدارة المواهب — أنماط إضافية فوق assets/styles.css */
 .dash-body { background: #f6f8fa; }
 .dash-app { max-width: 1180px; margin: 0 auto; padding: 22px 16px 60px; }
 
@@ -106,7 +106,7 @@
 .dash-table td.up,.dev-nums b.up{color:#13315c;font-weight:700}
 .dash-table td.down,.dev-nums b.down{color:#b91c1c;font-weight:700}
 
-/* جداول لوحة المدرب على الموبايل: كل صف كارت بلابل جوه، زي جدول المدربين */
+/* جداول إدارة المواهب على الموبايل: كل صف كارت بلابل جوه، زي جدول المدربين */
 @media(max-width:900px){
   .dash-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -128,7 +128,7 @@
   .dash-app label,.dash-app .dash-filters,.dash-app .dash-filter{max-width:100%;min-width:0}
 }
 
-/* شريط التقرير في لوحة المدرب */
+/* شريط التقرير في إدارة المواهب */
 .dash-report {
   display: flex;
   flex-wrap: wrap;

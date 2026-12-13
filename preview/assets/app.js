@@ -311,7 +311,7 @@
       var actions = '';
       if (!isOpen) {
         actions = s.openOverride === false
-          ? '<div class="locked-note">' + I.lock + ' مقفلة الآن، يفتحها المدرب من لوحة المدرب</div>'
+          ? '<div class="locked-note">' + I.lock + ' مقفلة الآن، يفتحها المدرب من إدارة المواهب</div>'
           : '<div class="locked-note">' + I.lock + ' تفتح في ' + arDate(s.date) + '</div>';
       } else if (s.missing) {
         actions = '<div class="locked-note missing-note">' + I.warn + ' لا يوجد كتاب لهذه المادة.</div>';
@@ -537,7 +537,7 @@
         '<div class="panel" style="text-align:center;padding:40px">' +
         '<div style="font-size:34px;margin-bottom:10px">' + I.lock + '</div>' +
         '<h2 style="font-size:20px;margin-bottom:8px">' + (s.openOverride === false ? 'هذه الجلسة مقفلة الآن' : 'هذه الجلسة لم تفتح بعد') + '</h2>' +
-        '<p class="hint" style="justify-content:center">' + (s.openOverride === false ? 'يفتحها المدرب من لوحة المدرب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
+        '<p class="hint" style="justify-content:center">' + (s.openOverride === false ? 'يفتحها المدرب من إدارة المواهب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
         '<p style="margin-top:18px"><a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a></p></div>';
       syncChrome();
       return;
@@ -1599,7 +1599,7 @@
           '<p class="verdict">' + verdict + (attempt.timedOut ? ' (انتهى الوقت قبل الإنهاء)' : '') + '</p>' +
           '<p class="hint" style="justify-content:center;margin-bottom:6px">' +
             (attempt.pending ? 'جار حفظ النتيجة في قاعدة البيانات…'
-              : attempt.saved ? I.check + ' تم حفظ النتيجة في قاعدة البيانات وإرسالها إلى لوحة المدرب.'
+              : attempt.saved ? I.check + ' تم حفظ النتيجة في قاعدة البيانات وإرسالها إلى إدارة المواهب.'
               : attempt.failed ? I.warn + ' لم تُحفظ النتيجة: ' + esc(attempt.error || '') + ' — أرسل ملف النتيجة للمدرب.'
               : '') +
           '</p>' +

@@ -3,7 +3,7 @@
   'use strict';
   if (/\/g\d+\//i.test(location.pathname) || /\/group\//i.test(location.pathname)) return;
   var TK = 'quizora-instructor-token', EM = 'quizora-instructor-email';
-  var TABS = [['لوحة المدرب', 'dashboard.html'], ['إدارة الجلسات', 'manage.html'], ['إدخال البيانات', 'import.html'],
+  var TABS = [['إدارة المواهب', 'dashboard.html'], ['إدارة الجلسات', 'manage.html'], ['إدخال البيانات', 'import.html'],
     ['بنك الأسئلة', 'questions.html'], ['المدربون', 'trainers.html'], ['الأدمن', 'admin.html']];
   function tok() { try { return sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } }
   function mail() { try { return sessionStorage.getItem(EM) || ''; } catch (e) { return ''; } }

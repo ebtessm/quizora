@@ -194,7 +194,7 @@
       var actions = '';
       if (!isOpen) {
         actions = s.openOverride === false
-          ? '<div class="locked-note">' + I.lock + ' مقفلة الآن — يفتحها المدرب من لوحة المدرب</div>'
+          ? '<div class="locked-note">' + I.lock + ' مقفلة الآن — يفتحها المدرب من إدارة المواهب</div>'
           : '<div class="locked-note">' + I.lock + ' تفتح في ' + arDate(s.date) + '</div>';
       } else if (s.missing) {
         actions = '<div class="locked-note missing-note">' + I.warn + ' لا يوجد كتاب لهذه المادة في الحزمة، لذلك لا مادة ولا اختبار.</div>';
@@ -266,7 +266,7 @@
         '<div class="panel" style="text-align:center;padding:40px">' +
         '<div style="font-size:34px;margin-bottom:10px">' + I.lock + '</div>' +
         '<h2 style="font-size:20px;margin-bottom:8px">' + (s.openOverride === false ? 'هذه الجلسة مقفلة الآن' : 'هذه الجلسة لم تفتح بعد') + '</h2>' +
-        '<p class="hint" style="justify-content:center">' + (s.openOverride === false ? 'يفتحها المدرب من لوحة المدرب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
+        '<p class="hint" style="justify-content:center">' + (s.openOverride === false ? 'يفتحها المدرب من إدارة المواهب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
         '<p style="margin-top:18px"><a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a></p></div>';
       syncChrome();
       return;
@@ -432,7 +432,7 @@
           '<div class="missing-panel">' +
             '<div class="missing-icon">' + I.warn + '</div>' +
             '<h2>الاختبار غير متاح الآن</h2>' +
-            '<p>هذه الجلسة ليست مفتوحة للاختبار حاليا. تفتح في يومها، أو يفتحها المدرب من لوحة المدرب.</p>' +
+            '<p>هذه الجلسة ليست مفتوحة للاختبار حاليا. تفتح في يومها، أو يفتحها المدرب من إدارة المواهب.</p>' +
             '<a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a>' +
           '</div>' +
         '</div>';
@@ -466,7 +466,7 @@
             '<div class="rule"><b>' + s.quiz.length + '</b><span>درجة، تظهر نتيجتك فورا</span></div>' +
           '</div>' +
           (last ? '<p class="hint" style="justify-content:center;margin-bottom:14px">' + I.check + ' أفضل نتيجة سابقة: ' + last.score + ' من ' + last.total + ' (' + arDate(last.at.slice(0, 10)) + ')</p>' : '') +
-          '<label class="name-field">اسمك (يظهر في لوحة المدرب):' +
+          '<label class="name-field">اسمك (يظهر في إدارة المواهب):' +
             '<input type="text" id="traineeName" placeholder="اكتب اسمك" value="' + esc(traineeName) + '">' +
           '</label>' +
           '<div class="actions" style="justify-content:center">' +
@@ -1098,7 +1098,7 @@
     }).join('');
 
     var saveLine = attempt.pending ? 'جار حفظ النتيجة في قاعدة البيانات…'
-      : attempt.saved ? I.check + ' حفظت النتيجة في قاعدة البيانات ووصلت إلى لوحة المدرب.'
+      : attempt.saved ? I.check + ' حفظت النتيجة في قاعدة البيانات ووصلت إلى إدارة المواهب.'
       : attempt.failed ? I.warn + ' لم تحفظ النتيجة: ' + esc(attempt.error || '') + ' — أرسل ملف النتيجة للمدربة.'
       : '';
 
