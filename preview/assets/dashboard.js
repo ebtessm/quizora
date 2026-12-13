@@ -337,7 +337,7 @@
       return [r.n, r.trainee, r.group, r.day, r.date, r.subject, r.title, r.score, r.total, r.pct === null ? '' : r.pct / 100, r.dur, r.submitted];
     }
     function attTotalsRow(t) {
-      return ['', 'الإجماليات', t.count + ' محاولة', '', '', 'متوسط النسبة ' + t.avgPct + '%', 'أفضل نتيجة ' + t.bestPct + '%', '', '', t.avgPct / 100, rHms(t.avgSec), 'متوسط الزمن ' + rHms(t.avgSec)];
+      return ['', 'الإجماليات', t.count + ' محاولة', '', '', '', '', '', '', t.avgPct / 100, rHms(t.avgSec), ''];
     }
 
     function reportKind() { return (($('rKind') || {}).value) || 'group'; }
