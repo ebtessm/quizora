@@ -48,7 +48,7 @@
   .audit-what{font-size:14.5px;font-weight:700;color:#0f172a;line-height:1.8}
 </style>
 <link rel="stylesheet" href="assets/theme.css?v=5">
-<link rel="stylesheet" href="assets/type.css?v=12">
+<link rel="stylesheet" href="assets/type.css?v=13">
 </head>
 <body>
 <header class="topbar">
@@ -145,7 +145,7 @@
     <div class="imp-login">
       <label>المادة<select id="edSubject"></select></label>
       <label>المدرب<input type="text" id="edInstructor" autocomplete="off"></label>
-      <label>التاريخ<input type="date" id="edDate" dir="ltr"></label>
+      <label>التاريخ<input type="text" id="edDate" dir="ltr" inputmode="numeric" maxlength="10" placeholder="يوم/شهر/سنة"></label>
       <label>المدة (دقيقة)<input type="number" id="edMinutes" min="15" max="300" step="5" dir="ltr"></label>
       <div class="imp-actions">
         <button class="btn" id="edSave" type="button">حفظ</button>
@@ -187,7 +187,7 @@
 <script src="assets/groups-live.js?v=20261214-2"></script>
 <script src="assets/names.js?v=2"></script>
 <script src="assets/schedule-import.js?v=30261212-2"></script>
-<script src="assets/import-live.js?v=20261214-5"></script>
+<script src="assets/import-live.js?v=20261214-6"></script>
 <script src="assets/manage-supabase.js?v=14"></script>
 <script src="assets/codes-live.js?v=20261213-4"></script>
 <script src="assets/session-bar.js?v=2"></script>
@@ -195,6 +195,6 @@
 <script src="assets/brand-home.js?v=1"></script>
 <script src="assets/file-ar.js?v=1"></script>
 <script src="assets/table-tools.js?v=1"></script>
-<script src="assets/site-header.js?v=11"></script>
+<script src="assets/site-header.js?v=12"></script>
 </body>
 </html>

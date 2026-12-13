@@ -37,6 +37,7 @@
         el('manageContent').hidden = false;
         el('group').disabled = false;
         state.role = r.role || '';
+        if (state.role === 'viewer') document.body.classList.add('qz-readonly');
         state.sessionIds = new Set((r.sessionIds || []).map(String));
         el('who').textContent = 'مدرب';
         el('lvAdd').disabled = !canManageLeaves();
@@ -150,6 +151,11 @@
   }
 
   /* مدة الجلسة بالدقايق من وقت البداية والنهاية */
+  function isoOf(v) {
+    var m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(String(v || '').replace(/[^0-9\/\-]/g, '').trim());
+    return m ? (m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2)) : '';
+  }
+
   function minutesBetween(a, b) {
     function m(t) { var p = String(t || '').split(':'); return (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0); }
     var d = m(b) - m(a);
@@ -642,15 +648,16 @@
     var scope = el('lvScope').value, name = el('lvName').value.trim();
     if (scope === 'individual' && !leaveNamesReady) { err.textContent = 'لا يتوفر اسم للاختيار من قائمة المتدربين.'; return; }
     if (scope === 'individual' && !name) { err.textContent = 'اسم المتدرب مطلوب للإجازة الفردية.'; return; }
-    if (!el('lvFrom').value || !el('lvTo').value) { err.textContent = 'تاريخ البداية وتاريخ النهاية مطلوبان.'; return; }
-    if (el('lvFrom').value > el('lvTo').value) { err.textContent = 'تاريخ النهاية يجب ألا يسبق تاريخ البداية.'; return; }
+    var lvFrom = isoOf(el('lvFrom').value), lvTo = isoOf(el('lvTo').value);
+    if (!lvFrom || !lvTo) { err.textContent = 'التاريخ بصيغة يوم/شهر/سنة، مثال 29/11/2026.'; return; }
+    if (lvFrom > lvTo) { err.textContent = 'تاريخ النهاية يجب ألا يسبق تاريخ البداية.'; return; }
     var btn = el('lvAdd');
     btn.disabled = true;
     api('leave_save', {
       group: state.group,
       name: scope === 'group' ? '' : name,
-      from_date: el('lvFrom').value,
-      to_date: el('lvTo').value,
+      from_date: lvFrom,
+      to_date: lvTo,
       kind: el('lvKind').value.trim(),
       note: el('lvNote').value.trim(),
       by: 'instructor'

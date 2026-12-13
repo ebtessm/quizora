@@ -150,7 +150,14 @@
 
   function auditQuery() {
     var q = 'audit_log?select=id,at,actor,actor_role,action,entity,entity_id,details&order=at.desc&limit=200';
-    var from = ($('#auFrom') || {}).value, to = ($('#auTo') || {}).value;
+    function isoDate(v) {
+      var s = String(v || '').replace(/[^0-9\/\-]/g, '').trim();
+      if (!s) return '';
+      var m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(s);
+      if (!m) return '';
+      return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    }
+    var from = isoDate(($('#auFrom') || {}).value), to = isoDate(($('#auTo') || {}).value);
     var who = (($('#auWho') || {}).value || '').trim();
     var act = (($('#auAct') || {}).value || '').trim();
     var txt = (($('#auTxt') || {}).value || '').trim();

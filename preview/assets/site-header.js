@@ -77,6 +77,7 @@
       if (sig === last) return;
       last = sig;
       paintActions(left);
+      applyRole(nav);
     }, 1200);
   }
   /* تاب الأدمن يظهر لحساب الأدمن فقط */
@@ -91,9 +92,9 @@
       body: '{}'
     }).then(function (r) { return r.json(); }).then(function (rows) {
       var role = rows && rows[0] && rows[0].staff_role;
-      if (!role || role === 'anon' || role === 'admin') return;
+      if (!role || role === 'anon') return;
       Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
-        if (a.getAttribute('href') === 'admin.html') a.style.display = 'none';
+        if (a.getAttribute('href') === 'admin.html') a.style.display = (role === 'admin') ? '' : 'none';
       });
     }).catch(function () {});
   }

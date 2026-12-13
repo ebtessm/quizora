@@ -118,3 +118,9 @@ input[type=file] { color: transparent; }
 #editPanel .row { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; }
 #editPanel .row label { flex: 0 0 auto; }
 #editPanel .row .err { flex: 1 1 100%; }
+
+/* المشاهد للقراءة فقط */
+.qz-readonly #addSessionBtn, .qz-readonly #saveBtn, .qz-readonly #genBtn,
+.qz-readonly #exportBtn, .qz-readonly #exportXlsxBtn,
+.qz-readonly [data-del], .qz-readonly [data-edit], .qz-readonly [data-codes],
+.qz-readonly [data-mat], .qz-readonly [data-exam-del], .qz-readonly [data-lvdel] { display: none !important; }

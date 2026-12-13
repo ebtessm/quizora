@@ -121,6 +121,15 @@
     if (window.QZ_NAMES && window.QZ_NAMES.norm) return window.QZ_NAMES.norm(v);
     return String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim();
   }
+  /* يوم/شهر/سنة في الحقل، وسنة-شهر-يوم في الحفظ */
+  function dmy(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+  }
+  function isoOf(v) {
+    var m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(String(v || '').replace(/[^0-9\/\-]/g, '').trim());
+    return m ? (m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2)) : '';
+  }
   function tn(v) { return (window.QZ_NAMES && window.QZ_NAMES.pick) ? window.QZ_NAMES.pick(null, v) : v; }
   function rowWord(n) { return n === 1 ? 'صف واحد' : (n === 2 ? 'صفان' : (n <= 10 ? n + ' صفوف' : n + ' صفًا')); }
   function trainerDirectory() {
@@ -509,7 +518,7 @@
       return '<option value="' + esc(k) + '"' + (k === s.subjectId ? ' selected' : '') + '>' + esc(SUBJ[k]) + '</option>';
     }).join('');
     $('#edInstructor').value = tn(s.instructor) || '';
-    $('#edDate').value = String(s.date || '').slice(0, 10);
+    $('#edDate').value = dmy(s.date);
     $('#edMinutes').value = s.minutes || 45;
     var m = $('#edMsg');
     m.hidden = true; m.textContent = '';
@@ -525,7 +534,7 @@
     var m = $('#edMsg');
     var instructor = ($('#edInstructor').value || '').trim();
     var minutes = Number($('#edMinutes').value);
-    var date = $('#edDate').value;
+    var date = isoOf($('#edDate').value);
     if (!instructor) { m.hidden = false; m.className = 'imp-msg err'; m.textContent = 'اسم المدرب مطلوب.'; return; }
     if (!(minutes >= 15 && minutes <= 300)) { m.hidden = false; m.className = 'imp-msg err'; m.textContent = 'المدة من 15 إلى 300 دقيقة.'; return; }
     btn.disabled = true;

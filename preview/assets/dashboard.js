@@ -135,6 +135,12 @@
     (cat.subjects || []).forEach(function (s) { subjectMap[s.id] = s; });
   }
 
+  /* يوم/شهر/سنة للعرض */
+  function dmyText(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+  }
+
   /* تاريخ الجلسة، وتاريخ الصف حسب الأساس المختار: التسليم (الافتراضي) أو الجلسة. */
   function sessionDateOf(r) {
     var s = sessionMap[String(r.session_id)] || {};
@@ -258,16 +264,33 @@
     });
     /* نطاق تاريخ واحد مشترك: المدخلان في الشريط الرئيسي وفي التحكم بالجلسات
        يكتبان في نفس الحالة، وأي تغيير يعيد رسم الجدول والمؤشرات وكل الجداول. */
+    /* التاريخ يوم/شهر/سنة في الحقل، وسنة-شهر-يوم في المقارنة */
+    function toIsoDate(v) {
+      var s = String(v === null || v === undefined ? '' : v).replace(/[^0-9\/\-]/g, '').trim();
+      if (!s) return '';
+      var m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(s);
+      if (!m) return null;
+      var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
+    }
+    function toDmy(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+      return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(iso || '');
+    }
     function setRange(from, to) {
-      filter.from = from || '';
-      filter.to = to || '';
+      var f = toIsoDate(from), t = toIsoDate(to);
+      if (f === null) f = filter.from;
+      if (t === null) t = filter.to;
+      filter.from = f || '';
+      filter.to = t || '';
       ['fFrom', 'ctrlFrom'].forEach(function (id) {
         var el = $(id);
-        if (el && el.value !== filter.from) el.value = filter.from;
+        if (el && el.value !== toDmy(filter.from)) el.value = toDmy(filter.from);
       });
       ['fTo', 'ctrlTo'].forEach(function (id) {
         var el = $(id);
-        if (el && el.value !== filter.to) el.value = filter.to;
+        if (el && el.value !== toDmy(filter.to)) el.value = toDmy(filter.to);
       });
       renderAll();
       loadDevStats();
@@ -307,8 +330,8 @@
       '<div class="dash-filters">' +
         '<label>المجموعة<select id="fGroup">' + opts + '</select></label>' +
         '<label>الجلسة<select id="fSession"><option value="">كل الجلسات</option></select></label>' +
-        '<label>من تاريخ<input type="date" id="fFrom"></label>' +
-        '<label>إلى تاريخ<input type="date" id="fTo"></label>' +
+        '<label>من تاريخ<input type="text" id="fFrom" dir="ltr" inputmode="numeric" maxlength="10" placeholder="يوم/شهر/سنة"></label>' +
+        '<label>إلى تاريخ<input type="text" id="fTo" dir="ltr" inputmode="numeric" maxlength="10" placeholder="يوم/شهر/سنة"></label>' +
         '<label>الأساس<select id="fBasis"><option value="submitted">حسب تاريخ التسليم</option><option value="session">حسب تاريخ الجلسة</option></select></label>' +
         '<div class="dash-filter-actions">' +
           '<button class="btn btn-quiet" id="fClear">إلغاء الفلتر</button>' +
@@ -330,8 +353,8 @@
           '<div id="tblCodes" class="table-wrap"></div></section>' +
         '<section class="dash-card"><h2>التحكم في الجلسات</h2>' +
           '<div class="dash-filters dash-filters-inline">' +
-            '<label>من تاريخ<input type="date" id="ctrlFrom"></label>' +
-            '<label>إلى تاريخ<input type="date" id="ctrlTo"></label>' +
+            '<label>من تاريخ<input type="text" id="ctrlFrom" dir="ltr" inputmode="numeric" maxlength="10" placeholder="يوم/شهر/سنة"></label>' +
+            '<label>إلى تاريخ<input type="text" id="ctrlTo" dir="ltr" inputmode="numeric" maxlength="10" placeholder="يوم/شهر/سنة"></label>' +
             '<button class="btn btn-quiet" id="ctrlClear">إلغاء الفلتر</button>' +
             '<span class="dash-hint" id="ctrlCount"></span>' +
           '</div>' +
@@ -597,7 +620,7 @@
         '<td data-l="النسبة"><b>' + fmtPct(pct(r.score, r.total)) + '</b></td>' +
         '<td data-l="الزمن">' + fmtClock(r.duration_seconds) + '</td>' +
         '<td data-l="وقت التسليم">' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
-        '<td data-l="تاريخ الجلسة">' + (sessionDateOf(r) || '—') + '</td>' +
+        '<td data-l="تاريخ الجلسة">' + (dmyText(sessionDateOf(r)) || '—') + '</td>' +
         '<td data-l="">' + (!staffScope || ['admin','supervisor'].includes(staffScope.staff_role) ? '<button class="linklike del" data-id="' + esc(r.id) + '">حذف</button>' : '') + '</td>' +
         '</tr>';
     });
@@ -676,7 +699,7 @@
       html += '<tr>' +
         '<td data-l="المجموعة"><span class="tag">' + esc(s.group_id) + '</span></td>' +
         '<td>اليوم ' + esc(s.day_no) + ' · ' + esc(s.title) + '</td>' +
-        '<td>' + esc(String(s.session_date || '').slice(0, 10)) + '</td>' +
+        '<td>' + esc(toDmy(String(s.session_date || '').slice(0, 10))) + '</td>' +
         '<td>' + esc(state) + ' <button class="linklike" data-open="' + esc(s.id) + '" data-val="1">فتح</button> ' +
           '<button class="linklike" data-open="' + esc(s.id) + '" data-val="0">قفل</button> ' +
           '<button class="linklike" data-open="' + esc(s.id) + '" data-val="auto">تلقائي</button></td>' +
