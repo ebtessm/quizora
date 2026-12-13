@@ -87,23 +87,18 @@
     var base = String(cfg.supabaseUrl || '').replace(/\/+$/, '');
     var anon = String(cfg.supabaseAnonKey || '');
     if (!tok() || !base || !anon) return;
-    fetch(base + '/rest/v1/rpc/qz_staff_scope', {
+    fetch(base + '/rest/v1/rpc/qz_role', {
       method: 'POST',
       headers: { apikey: anon, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' },
       body: '{}'
-    }).then(function (r) { return r.json(); }).then(function (rows) {
-      var role = rows && rows[0] && rows[0].staff_role;
-      if (!role || role === 'anon') return;
-      var allow = {
-        admin: ['dashboard.html', 'manage.html', 'import.html', 'questions.html', 'trainers.html', 'admin.html'],
-        supervisor: ['dashboard.html', 'manage.html', 'import.html', 'questions.html', 'trainers.html'],
-        trainer: ['dashboard.html'],
-        data_entry: ['manage.html', 'import.html', 'questions.html'],
-        viewer: ['dashboard.html', 'manage.html', 'import.html', 'questions.html', 'trainers.html']
-      }[role] || [];
+    }).then(function (r) { return r.json(); }).then(function (role) {
+      role = role ? String(role).replace(/"/g, '') : '';
+      if (!role) return;
+      var roles = window.QZ_ROLES;
       Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
         var href = a.getAttribute('href');
-        a.style.display = (allow.indexOf(href) >= 0) ? '' : 'none';
+        var ok = roles ? roles.canOpen(role, roles.pageOf(href)) : true;
+        a.style.display = ok ? '' : 'none';
       });
     }).catch(function () {});
   }

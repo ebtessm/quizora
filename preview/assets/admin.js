@@ -111,7 +111,7 @@
     var body = $('#reqRows');
     return Promise.all([
       rest('password_requests?select=id,user_ref,requested_at,status,handled_by,handled_at&status=eq.open&order=requested_at.desc&limit=100'),
-      rest('instructors?select=email,full_name,is_admin,must_change_password&order=added_at.asc')
+      rest('instructors?select=email,full_name,role,is_admin,must_change_password&order=added_at.asc')
     ]).then(function (res) {
       var reqs = res[0] || [], trs = res[1] || [];
       $('#reqCount').textContent = reqs.length ? ('الطلبات المفتوحة: ' + reqs.length) : 'لا توجد طلبات مفتوحة.';
@@ -123,7 +123,7 @@
       var box = $('#trRows');
       box.innerHTML = trs.map(function (t) {
         return '<tr><td dir="ltr">' + esc(t.email) + '</td><td>' + esc(t.full_name || '—') + '</td>' +
-          '<td>' + (t.is_admin ? 'أدمن' : 'مدرب') + '</td>' +
+          '<td>' + esc(roleAr(t.role)) + '</td>' +
           '<td>' + (t.must_change_password ? 'مطلوب تغيير' : '—') + '</td>' +
           '<td><button class="btn-sm" data-set="' + esc(t.email) + '">تعيين كلمة سر مؤقتة</button></td></tr>';
       }).join('');
@@ -204,16 +204,21 @@
     });
   }
 
+  var ROLE_AR = { admin: 'أدمن', supervisor: 'مشرف', trainer: 'مدرب', data_entry: 'مدخل بيانات', viewer: 'مشاهد' };
+  function roleAr(r) { return ROLE_AR[r] || (r || '—'); }
+
   function loadAccounts() {
     var box = document.getElementById('accRows');
     return rest('instructors?select=email,full_name,role,is_active,must_change_password&order=added_at.asc').then(function (rows) {
       var roles = ['admin','supervisor','trainer','data_entry','viewer'];
       box.innerHTML = (rows || []).map(function (a) {
         var opts = roles.map(function (r) {
-          return '<option value="' + r + '"' + (a.role === r ? ' selected' : '') + '>' + r + '</option>';
+          return '<option value="' + r + '"' + (a.role === r ? ' selected' : '') + '>' + roleAr(r) + '</option>';
         }).join('');
         return '<tr><td dir="ltr">' + esc(a.email) + '</td><td>' + esc(a.full_name || '—') + '</td>' +
-          '<td><select data-role="' + esc(a.email) + '">' + opts + '</select></td>' +
+          '<td><span class="role-now">' + esc(roleAr(a.role)) + '</span> ' +
+          '<button class="btn-sm role-chg" type="button" data-chg="1">تغيير</button>' +
+          '<select class="role-edit" hidden data-role="' + esc(a.email) + '">' + opts + '</select></td>' +
           '<td>' + (a.is_active ? 'مفعّل' : 'موقوف') + '</td><td>—</td>' +
           '<td><button class="btn-sm" data-act="' + esc(a.email) + '" data-on="' + (a.is_active ? '0' : '1') + '">' +
           (a.is_active ? 'إيقاف' : 'تفعيل') + '</button> ' +
@@ -283,6 +288,11 @@
       return;
     }
     if (t.id === 'inbGo') { loadInbox(); return; }
+    if (t.getAttribute && t.getAttribute('data-chg')) {
+      var sel = t.parentNode && t.parentNode.querySelector('select[data-role]');
+      if (sel) { sel.hidden = !sel.hidden; if (!sel.hidden) sel.focus(); }
+      return;
+    }
     if (t.getAttribute && t.getAttribute('data-read')) {
       rest('admin_inbox?id=eq.' + t.getAttribute('data-read'), {
         method: 'PATCH', body: JSON.stringify({ read_at: new Date().toISOString() })

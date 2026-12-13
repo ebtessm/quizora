@@ -66,11 +66,11 @@
     try { localStorage.setItem(seenKey(page), '1'); } catch (e) {}
   }
 
-  /* زيارة واحدة لكل جهاز في اليوم: مفيش تكرار ولا خطأ 409 */
+  /* زيارة واحدة لكل جهاز في اليوم عبر qz_visit: upsert آمن داخل القاعدة، مفيش 409 */
   function record() {
     var page = pageName();
     if (alreadySeen(page)) return Promise.resolve(null);
-    return fetch(BASE + '/rest/v1/page_views', {
+    return fetch(BASE + '/rest/v1/rpc/qz_visit', {
       method: 'POST',
       headers: {
         'apikey': ANON,
@@ -78,9 +78,9 @@
         'Content-Type': 'application/json',
         'Prefer': 'return=minimal'
       },
-      body: JSON.stringify([{ page: page, device_id: device(), day: today() }])
+      body: JSON.stringify({ p_page: page, p_device: device() })
     }).then(function (r) {
-      if (r.ok || r.status === 409) markSeen(page);
+      if (r.ok) markSeen(page);
       return r;
     }).catch(function () {});
   }
