@@ -21,15 +21,19 @@
 
     var right = document.createElement('div');
     right.className = 'qz-hdr-right';
-    right.innerHTML = '<a class="qz-brand-link" href="index.html" aria-label="كويزورا — الصفحة الرئيسية">' +
-      '<span style="width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(140deg,#13315c,#3b6ea8);color:#fff;font-weight:700">ك</span>' +
-      '<span>كويزورا</span></a>';
+    right.innerHTML = '<a class="qz-brand-link" href="index.html" aria-label="مواهب — الصفحة الرئيسية">' +
+      '<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true" style="flex:0 0 auto">' +
+        '<defs><linearGradient id="qzMarkH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13315c"/><stop offset="1" stop-color="#3b6ea8"/></linearGradient></defs>' +
+        '<rect width="64" height="64" rx="16" fill="url(#qzMarkH)"/>' +
+        '<path d="M15 18h34v7.5H15z" fill="#ffffff"/><path d="M28.5 25.5h7V46h-7z" fill="#ffffff"/>' +
+        '<circle cx="47.5" cy="20.5" r="3.6" fill="#ffd166"/></svg>' +
+      '<span>مواهب</span></a>';
 
     var mid = document.createElement('div');
     mid.className = 'qz-hdr-mid';
     var title = document.createElement('span');
     title.className = 'qz-hdr-title';
-    title.textContent = (document.title || '').replace(/^كويزورا\s*—\s*/, '');
+    title.textContent = (document.title || '').replace(/^مواهب\s*—\s*/, '');
     mid.appendChild(title);
     var nav = document.createElement('nav');
     nav.className = 'qz-hdr-tabs';

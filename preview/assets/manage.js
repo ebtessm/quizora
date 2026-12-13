@@ -1,4 +1,4 @@
-/* كويزورا — إدارة الجلسات (وضع سيرفر العمل: IIS + SQL Server) */
+/* مواهب — إدارة الجلسات (وضع سيرفر العمل: IIS + SQL Server) */
 (function () {
   'use strict';
   var API = 'server/api.asp';

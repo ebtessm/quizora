@@ -1,4 +1,4 @@
-/* اسم كويزورا في الهيدر يعمل كرابط للصفحة الرئيسية */
+/* اسم مواهب في الهيدر يعمل كرابط للصفحة الرئيسية */
 (function () {
   'use strict';
   function isHome() {
@@ -15,7 +15,7 @@
     var a = document.createElement('a');
     a.className = 'qz-brand-link';
     a.href = homeHref();
-    a.setAttribute('aria-label', 'كويزورا — الصفحة الرئيسية');
+    a.setAttribute('aria-label', 'مواهب — الصفحة الرئيسية');
     a.style.cssText = 'display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;cursor:pointer;border-radius:12px;padding:2px 6px;transition:background .15s';
     a.addEventListener('mouseenter', function () { a.style.background = 'rgba(19,49,92,.06)'; });
     a.addEventListener('mouseleave', function () { a.style.background = 'transparent'; });

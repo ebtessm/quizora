@@ -1,4 +1,4 @@
--- Quizora rebuild pack, step 1 of 8: sequences.
+-- Talents rebuild pack, step 1 of 8: sequences.
 -- Run as the database owner on an empty public schema.
 
 create sequence if not exists public.admin_inbox_id_seq;

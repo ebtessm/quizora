@@ -1,4 +1,4 @@
--- Quizora rebuild pack, step 4 of 8: indexes.
+-- Talents rebuild pack, step 4 of 8: indexes.
 -- Run after 12-constraints.sql.
 
 CREATE UNIQUE INDEX admin_inbox_pkey ON public.admin_inbox USING btree (id);

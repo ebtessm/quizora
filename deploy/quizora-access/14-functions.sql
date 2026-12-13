@@ -1,4 +1,4 @@
--- Quizora rebuild pack, step 5 of 8: every function in public (60 functions).
+-- Talents rebuild pack, step 5 of 8: every function in public (60 functions).
 -- These carry the permission matrix (qz_require_role and the delete/create guards),
 -- trainer name lookup (qz_trainer_names), staff scoping (qz_staff_scope) and the
 -- session delete fix that clears codes and questions first.

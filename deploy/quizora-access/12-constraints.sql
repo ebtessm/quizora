@@ -1,4 +1,4 @@
--- Quizora rebuild pack, step 3 of 8: primary keys, foreign keys, unique and check constraints.
+-- Talents rebuild pack, step 3 of 8: primary keys, foreign keys, unique and check constraints.
 -- Run after 11-tables.sql.
 
 alter table admin_inbox add constraint admin_inbox_pkey PRIMARY KEY (id);

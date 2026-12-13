@@ -1,4 +1,4 @@
--- Quizora rebuild pack, step 2 of 8: tables.
+-- Talents rebuild pack, step 2 of 8: tables.
 -- Column types, defaults and NOT NULL as they are in production today.
 
 create table if not exists public.admin_inbox (id bigint not null default nextval('admin_inbox_id_seq'::regclass), at timestamp with time zone not null default now(), kind text not null, title text not null, body text, link text, severity text not null default 'info'::text, read_at timestamp with time zone);

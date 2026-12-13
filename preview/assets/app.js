@@ -1,4 +1,4 @@
-/* كويزورا — بوابة المتدربين: نظرة عامة، جدولي، المواد، إجازاتي، المادة والاختبار */
+/* مواهب — بوابة المتدربين: نظرة عامة، جدولي، المواد، إجازاتي، المادة والاختبار */
 (function () {
   'use strict';
 
@@ -1529,7 +1529,7 @@
     var pct = Math.round(attempt.score / attempt.total * 100);
     var when = new Date(attempt.at);
     var lines = [];
-    lines.push('كويزورا — نتيجة اختبار');
+    lines.push('مواهب — نتيجة اختبار');
     lines.push('========================');
     lines.push('المجموعة: ' + C.group);
     lines.push('المتدرب: ' + (attempt.name ? attempt.name : 'غير مذكور'));

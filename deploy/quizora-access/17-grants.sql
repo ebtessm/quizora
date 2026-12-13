@@ -1,4 +1,4 @@
--- Quizora rebuild pack, step 8 of 8: table grants for the anon and authenticated roles.
+-- Talents rebuild pack, step 8 of 8: table grants for the anon and authenticated roles.
 -- Run after the tables exist. Row level security still decides what each role can actually read or write.
 
 grant REFERENCES, TRIGGER, TRUNCATE on public.admin_inbox to anon;

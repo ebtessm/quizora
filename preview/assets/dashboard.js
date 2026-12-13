@@ -1,5 +1,5 @@
 /* ============================================================================
-   كويزورا — إدارة المواهب (تقرأ النتائج من قاعدة البيانات مباشرة)
+   مواهب — إدارة المواهب (تقرأ النتائج من قاعدة البيانات مباشرة)
    ============================================================================ */
 (function (root) {
   'use strict';
@@ -475,7 +475,7 @@
       var sheets = rep.sections.map(function (sec) {
         return {
           sheetName: sec.sheetName,
-          title: 'كويزورا — ' + sec.title,
+          title: 'مواهب — ' + sec.title,
           meta: rep.meta,
           issuedLabel: 'تاريخ الإصدار: ' + rep.issued,
           logo: window.QZ_LOGO || null,
@@ -550,9 +550,9 @@
         return titleHtml + '<table><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody>' + foot + '</table>';
       }
 
-      var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير نتائج — كويزورا</title><style>' + css + '</style></head><body>' +
-        '<div class="top"><div class="brand">' + (window.QZ_LOGO ? '<img src="' + window.QZ_LOGO + '" alt="كويزورا">' : '') +
-        '<div><b>كويزورا</b><small>بوابة التدريب</small></div></div>' +
+      var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير نتائج — مواهب</title><style>' + css + '</style></head><body>' +
+        '<div class="top"><div class="brand">' + (window.QZ_LOGO ? '<img src="' + window.QZ_LOGO + '" alt="مواهب">' : '') +
+        '<div><b>مواهب</b><small>بوابة التدريب</small></div></div>' +
         '<div style="margin-inline-start:auto;text-align:left;color:#5c6b80">تقرير نتائج المدرب<br>تاريخ الإصدار: <span dir="ltr">' + rep.issued + '</span></div></div>' +
         '<h1>' + esc(rep.heading) + '</h1>' +
         '<div class="meta">' + esc(rep.meta) + '</div>' +
@@ -565,7 +565,7 @@
         rep.sections.map(function (sec) {
           return tableFor(sec, rep.sections.length > 1 ? sec.title : null);
         }).join('') +
-        '<div class="foot"><span>كويزورا — تقرير آلي من قاعدة البيانات</span><span>أُصدر في <span dir="ltr">' + rep.issued + '</span></span></div>' +
+        '<div class="foot"><span>مواهب — تقرير آلي من قاعدة البيانات</span><span>أُصدر في <span dir="ltr">' + rep.issued + '</span></span></div>' +
         '</body></html>';
 
       var w = window.open('', '_blank');

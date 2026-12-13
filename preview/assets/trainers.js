@@ -1,4 +1,4 @@
-/* كويزورا — إدخال البيانات: المدربون (dbo.instructors) والمقررات (dbo.subjects)
+/* مواهب — إدخال البيانات: المدربون (dbo.instructors) والمقررات (dbo.subjects)
    وربط المدرب بالمقررات اللي بيدرّسها (dbo.instructor_subjects، متعدد لمتعدد). */
 (function () {
   'use strict';
@@ -67,8 +67,8 @@
     el('tabT').classList.toggle('on', which === 't');
     el('tabC').classList.toggle('on', which === 'c');
     var h1 = document.querySelector('.qz-hdr-mid h1') || document.querySelector('header h1');
-    if (h1) h1.textContent = which === 't' ? 'كويزورا — المدربون' : 'كويزورا — المقررات';
-    document.title = which === 't' ? 'كويزورا — المدربون' : 'كويزورا — المقررات';
+    if (h1) h1.textContent = which === 't' ? 'مواهب — المدربون' : 'مواهب — المقررات';
+    document.title = which === 't' ? 'مواهب — المدربون' : 'مواهب — المقررات';
   }
   el('tabT').onclick = function () { showTab('t'); };
   el('tabC').onclick = function () { showTab('c'); };

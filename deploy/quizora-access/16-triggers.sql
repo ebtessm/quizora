@@ -1,4 +1,4 @@
--- Quizora rebuild pack, step 7 of 8: triggers.
+-- Talents rebuild pack, step 7 of 8: triggers.
 -- Run after 14-functions.sql, since every trigger calls one of its functions.
 -- On a database that already has these triggers, drop them first or expect 'already exists'.
 

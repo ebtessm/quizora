@@ -2,12 +2,12 @@
 -- modify a row. In production, 23 existing attempts are all in the two demo sessions.
 create temporary table qz_fixture_accounts on commit drop as
 select lower(u.email) email,u.id, i.role from auth.users u join public.instructors i on lower(i.email)=lower(u.email)
-where lower(u.email) in ('admin@quizora.app','supervisor@quizora.app','trainer@quizora.app','entry@quizora.app','viewer@quizora.app');
+where lower(u.email) in ('admin@talents.app','supervisor@talents.app','trainer@talents.app','entry@talents.app','viewer@talents.app');
 do $$
 begin
   if (select count(*) from qz_fixture_accounts where (email,role) in (
-    ('admin@quizora.app','admin'),('supervisor@quizora.app','supervisor'),('trainer@quizora.app','trainer'),
-    ('entry@quizora.app','data_entry'),('viewer@quizora.app','viewer'))) <> 5 then
+    ('admin@talents.app','admin'),('supervisor@talents.app','supervisor'),('trainer@talents.app','trainer'),
+    ('entry@talents.app','data_entry'),('viewer@talents.app','viewer'))) <> 5 then
     raise exception 'Fixture account roles do not match the live test plan';
   end if;
 end $$;

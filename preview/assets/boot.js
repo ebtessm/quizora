@@ -1,5 +1,5 @@
 /* ============================================================================
-   كويزورا — الإقلاع
+   مواهب — الإقلاع
    يجلب بيانات المجموعة وتقدم هذا الجهاز من قاعدة البيانات، ثم يحمل واجهة
    البوابة (logic.js ثم app.js) بنفس الشكل الذي بنيت به النسخة المعتمدة.
    ============================================================================ */
@@ -84,7 +84,7 @@
         localStorage.setItem(SETTINGS_KEY, JSON.stringify({ timer: settings.timer }));
       } catch (e) {}
 
-      document.title = 'كويزورا — بوابة المتدربين | ' + (course.groupName || course.group);
+      document.title = 'مواهب — بوابة المتدربين | ' + (course.groupName || course.group);
       var chip = document.getElementById('groupCode');
       if (chip) chip.textContent = course.group;
       var gname = document.getElementById('groupName');
@@ -96,7 +96,7 @@
       if (countChip) countChip.textContent = used.length + ' مواد · ' + course.sessions.length + ' جلسة';
       var footLine = document.getElementById('footerLine');
       if (footLine) {
-        footLine.textContent = 'كويزورا · نسخة قاعدة البيانات — ' + (course.groupName || course.group) +
+        footLine.textContent = 'مواهب · نسخة قاعدة البيانات — ' + (course.groupName || course.group) +
           ' · ' + used.length + ' مواد · ' + course.sessions.length + ' جلسة';
       }
 

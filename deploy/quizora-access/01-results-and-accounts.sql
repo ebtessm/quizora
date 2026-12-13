@@ -1,4 +1,4 @@
--- Quizora GitHub Pages / Supabase. Run in one transaction as the database owner.
+-- Talents GitHub Pages / Supabase. Run in one transaction as the database owner.
 -- Verify the demo session mapping and review linked UI changes before deployment.
 begin;
 set local lock_timeout = '5s';
@@ -12,7 +12,7 @@ declare v_trainer uuid; v_sessions integer;
 begin
   select u.id into strict v_trainer
   from auth.users u join public.instructors i on lower(i.email)=lower(u.email)
-  where lower(u.email)='trainer@quizora.app' and i.role='trainer' and i.is_active is true;
+  where lower(u.email)='trainer@talents.app' and i.role='trainer' and i.is_active is true;
   select count(*) into v_sessions from public.sessions s where s.group_id='G1'
     and ((s.id=1 and s.session_date=date '2026-11-30') or (s.id=2 and s.session_date=date '2026-12-01'))
     and (s.trainer_id is null or s.trainer_id=v_trainer);

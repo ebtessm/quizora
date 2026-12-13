@@ -1,4 +1,4 @@
-# Quizora staff permissions
+# Talents staff permissions
 
 Deploy the SQL migration and the matching Preview assets together. The verification file is a read-only acceptance check bundled inside the migration transaction immediately before its final `commit;`. If any assertion fails, stop the transaction and do not publish the Preview assets. Recheck that both the result policy and the UI are live before reporting completion.
 

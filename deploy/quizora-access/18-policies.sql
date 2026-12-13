@@ -1,4 +1,4 @@
--- Quizora rebuild pack, last step: row level security policies.
+-- Talents rebuild pack, last step: row level security policies.
 -- Run after 17-grants.sql. Every table above already has RLS enabled by the project defaults;
 -- if a table shows RLS off, enable it with: alter table public.<name> enable row level security;
 

@@ -1,5 +1,5 @@
 -- 20 — سدّ ثغرة الكتابة: سياسات كانت بتسمح لأي حساب مسجّل (حتى المشاهد) يعدّل بنك الأسئلة
--- الاختبار أثبت إن حساب viewer@quizora.app قدر يعدّل نص سؤال عبر الـ API مباشرة رغم إن الزر مخفي في الواجهة.
+-- الاختبار أثبت إن حساب viewer@talents.app قدر يعدّل نص سؤال عبر الـ API مباشرة رغم إن الزر مخفي في الواجهة.
 
 drop policy if exists questions_insert_instructor on public.questions;
 drop policy if exists questions_update_instructor on public.questions;

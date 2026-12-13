@@ -1,4 +1,4 @@
--- Quizora rebuild pack, step 6 of 8: views (attendance_view feeds the attendance table and export).
+-- Talents rebuild pack, step 6 of 8: views (attendance_view feeds the attendance table and export).
 -- Run after 14-functions.sql.
 
 create or replace view public.attendance_view as  SELECT c.id AS code_id,

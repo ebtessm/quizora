@@ -50,12 +50,12 @@ insert into audit_log values (1);
 const roles=['admin','supervisor','trainer','data_entry','viewer'];
 const ident=r=>r==='data_entry'?'entry':r;
 const uid=i=>`70b2b7a9-41df-4ebb-85f9-00000000000${i+1}`;
-for (const [i,r] of roles.entries()) { await db.query('insert into auth.users values ($1,$2)',[uid(i),ident(r)+'@quizora.app']);await db.query('insert into instructors(email,role,is_active) values ($1,$2,true)',[ident(r)+'@quizora.app',r]); }
+for (const [i,r] of roles.entries()) { await db.query('insert into auth.users values ($1,$2)',[uid(i),ident(r)+'@talents.app']);await db.query('insert into instructors(email,role,is_active) values ($1,$2,true)',[ident(r)+'@talents.app',r]); }
 await db.exec(readFileSync('deploy/quizora-access/01-results-and-accounts.sql','utf8'));
 const expected={admin:[3,3,2,1,1,true,true,true],supervisor:[3,3,2,0,1,true,true,true],trainer:[2,2,1,0,0,false,true,false],data_entry:[0,3,2,0,0,true,true,true],viewer:[0,3,2,0,0,false,false,false]};
 for (const [i,r] of roles.entries()) {
  await db.exec('begin; set local role authenticated;');
- await db.query('select set_config($1,$2,true)',['request.jwt.claims',JSON.stringify({role:'authenticated',sub:uid(i),email:ident(r)+'@quizora.app'})]);
+ await db.query('select set_config($1,$2,true)',['request.jwt.claims',JSON.stringify({role:'authenticated',sub:uid(i),email:ident(r)+'@talents.app'})]);
  const result=(await db.query(`select (select count(*)::int from attempts) attempts, (select count(*)::int from session_attendance) attendance,(select count(*)::int from trainee_leaves) leaves,(select count(*)::int from password_requests) reset,(select count(*)::int from audit_log) audit,has_column_privilege(current_user,'instructors','full_name','UPDATE') and qz_role() in ('admin','supervisor','data_entry') dirwrite, qz_can_write_material('G1/s1.pdf') write_own_material,qz_can_write_material('G2/s3.pdf') write_other_material,has_column_privilege(current_user,'instructors','role','UPDATE') can_direct_role_update,has_table_privilege(current_user,'attempts','DELETE') can_direct_delete`)).rows[0];
  assert.deepEqual(Object.values(result),[...expected[r],false,false]);
  assert.equal((await db.query('update session_attendance set id=id returning id')).rows.length, {admin:3,supervisor:3,trainer:2,data_entry:3,viewer:0}[r]);

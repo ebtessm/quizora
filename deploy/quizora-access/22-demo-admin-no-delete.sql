@@ -1,4 +1,4 @@
--- 22 — حساب العرض admin@quizora.app: منع الحذف نهائيًا على مستوى القاعدة
+-- 22 — حساب العرض admin@talents.app: منع الحذف نهائيًا على مستوى القاعدة
 -- الحساب بيفضل أدمن كامل في الإضافة والتعديل والقراءة، لكن أي حذف (محاولة، جلسة، مجموعة، حساب) يترفض.
 -- الحماية على مستويين: دالة الحذف نفسها، وتريجر على الجدول يمنع أي مسار تاني (API مباشر أو دالة جديدة).
 
@@ -7,7 +7,7 @@ returns boolean
 language sql
 stable
 as $$
-  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email', '') = 'admin@quizora.app';
+  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email', '') = 'admin@talents.app';
 $$;
 
 create or replace function public.qz_block_demo_delete()

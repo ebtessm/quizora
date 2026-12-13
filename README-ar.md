@@ -1,9 +1,9 @@
-# كويزورا — نسخة GitHub + Supabase
+# مواهب — نسخة GitHub + Supabase
 
 ٥ مجموعات (G1–G5) · ٧٥ جلسة · ٧٥٠ سؤال · النتائج في Supabase · لوحة مدرب تقرأها من قاعدة البيانات.
 
 ## الخطوات
-1. اقرئي `deploy/خطوات-نسخة-GitHub-كويزورا.pdf` (ثلاث صفحات).
+1. اقرئي `deploy/خطوات-نسخة-GitHub-مواهب.pdf` (ثلاث صفحات).
 2. مشروع Supabase جديد، ثم `db/postgres/01-schema.sql` ثم `db/postgres/02-seed.sql` من SQL Editor.
    قاعدة أنشئت بنسخة سابقة: شغلي `db/postgres/03-question-types.sql` قبل `02-seed.sql`.
 3. حساب المدربة في Authentication، ثم إضافته إلى جدول `instructors`.
