@@ -254,42 +254,48 @@
     });
     if ($('pdfBtn')) $('pdfBtn').addEventListener('click', exportReportPdf);
     if ($('xlsxBtn')) $('xlsxBtn').addEventListener('click', exportReportXlsx);
+    if ($('rKind')) $('rKind').addEventListener('change', syncReportBar);
 
     /* -------------------------- تقرير النتائج (PDF / Excel) ------------------ */
     var REPORT_MAX_SECONDS = 4 * 3600;
-    function rHms(sec) {
-      var s = Math.max(0, Math.round(Number(sec) || 0));
-      var p = function (n) { return (n < 10 ? '0' : '') + n; };
-      return p(Math.floor(s / 3600)) + ':' + p(Math.floor((s % 3600) / 60)) + ':' + p(s % 60);
-    }
 
+    function rHms(sec) {
+      var v = Math.max(0, Math.round(Number(sec) || 0));
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return p(Math.floor(v / 3600)) + ':' + p(Math.floor((v % 3600) / 60)) + ':' + p(v % 60);
+    }
     function reportPeriod() {
       if (!filter.from && !filter.to) return 'كل الفترات';
       return 'من ' + (dmyText(filter.from) || 'البداية') + ' إلى ' + (dmyText(filter.to) || 'الآن');
     }
-    function reportRows() {
-      return sorted(filtered()).map(function (r, i) {
-        var se = sessionMap[String(r.session_id)] || {};
-        var sub = subjectMap[se.subject_id] || {};
-        var sec = Math.min(Number(r.duration_seconds) || 0, REPORT_MAX_SECONDS);
-        return {
-          n: i + 1,
-          trainee: (r.trainee_name || '').trim() || 'بدون اسم',
-          group: r.group_id || '',
-          day: se.day_no || '',
-          date: dmyText(se.session_date),
-          subject: sub.name || se.subject_id || '',
-          title: se.title || '',
-          score: r.score,
-          total: r.total,
-          pct: pct(r.score, r.total),
-          sec: sec,
-          dur: rHms(sec),
-          submitted: fmtDate(r.submitted_at)
-        };
-      });
+    function reportIssued() {
+      var d = new Date();
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
     }
-    function reportTotals(rows) {
+    function traineeName(r) { return (r.trainee_name || '').trim() || 'بدون اسم'; }
+
+    function attRow(r, i) {
+      var se = sessionMap[String(r.session_id)] || {};
+      var sub = subjectMap[se.subject_id] || {};
+      var sec = Math.min(Number(r.duration_seconds) || 0, REPORT_MAX_SECONDS);
+      return {
+        n: i + 1,
+        trainee: traineeName(r),
+        group: r.group_id || '',
+        day: se.day_no || '',
+        date: dmyText(se.session_date),
+        subject: sub.name || se.subject_id || '',
+        title: se.title || '',
+        score: r.score,
+        total: r.total,
+        pct: pct(r.score, r.total),
+        sec: sec,
+        dur: rHms(sec),
+        submitted: fmtDate(r.submitted_at)
+      };
+    }
+    function totalsOf(rows) {
       var n = rows.length;
       var pcts = rows.map(function (r) { return r.pct; }).filter(function (v) { return v !== null && v !== undefined; });
       var times = rows.map(function (r) { return r.sec; });
@@ -300,54 +306,135 @@
         avgSec: n ? Math.round(times.reduce(function (a, b) { return a + b; }, 0) / n) : 0
       };
     }
-    function reportMeta() {
-      var se = filter.session ? (sessionMap[String(filter.session)] || {}) : null;
-      var g = (cat.groups || []).filter(function (x) { return x.id === filter.group; })[0];
-      var sub = se && se.subject_id ? (subjectMap[se.subject_id] || {}) : null;
-      var parts = [];
-      parts.push('المجموعة: ' + (g ? g.name : 'كل المجموعات'));
-      parts.push('الجلسة: ' + (se ? ('اليوم ' + se.day_no + ' — ' + (se.title || '')) : 'كل الجلسات'));
-      if (sub) parts.push('المادة: ' + (sub.name || se.subject_id));
-      if (se && se.session_date) parts.push('تاريخ الجلسة: ' + dmyText(se.session_date));
-      parts.push('الفترة: ' + reportPeriod());
-      return parts.join('   ·   ');
+    var ATT_COLS = [
+      { label: '#', width: 6 },
+      { label: 'المتدرب', width: 22, align: 'right' },
+      { label: 'المجموعة', width: 14 },
+      { label: 'اليوم', width: 7 },
+      { label: 'تاريخ الجلسة', width: 13 },
+      { label: 'المادة', width: 14, align: 'right' },
+      { label: 'عنوان الجلسة', width: 34, align: 'right' },
+      { label: 'الدرجة', width: 8 },
+      { label: 'من', width: 7 },
+      { label: 'النسبة', width: 9, type: 'percent' },
+      { label: 'الزمن', width: 11 },
+      { label: 'وقت التسليم', width: 18 }
+    ];
+    var SES_COLS = [
+      { label: '#', width: 6 },
+      { label: 'المجموعة', width: 14 },
+      { label: 'اليوم', width: 7 },
+      { label: 'تاريخ الجلسة', width: 13 },
+      { label: 'المادة', width: 14, align: 'right' },
+      { label: 'عنوان الجلسة', width: 34, align: 'right' },
+      { label: 'عدد المحاولات', width: 12 },
+      { label: 'أفضل نسبة', width: 11, type: 'percent' },
+      { label: 'متوسط النسبة', width: 12, type: 'percent' },
+      { label: 'متوسط الزمن', width: 12 }
+    ];
+
+    function attCells(r) {
+      return [r.n, r.trainee, r.group, r.day, r.date, r.subject, r.title, r.score, r.total, r.pct === null ? '' : r.pct / 100, r.dur, r.submitted];
     }
-    function reportIssued() {
-      var d = new Date();
-      var p = function (n) { return (n < 10 ? '0' : '') + n; };
-      return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    function attTotalsRow(t) {
+      return ['', 'الإجماليات', t.count + ' محاولة', '', '', 'متوسط النسبة ' + t.avgPct + '%', 'أفضل نتيجة ' + t.bestPct + '%', '', '', t.avgPct / 100, rHms(t.avgSec), 'متوسط الزمن ' + rHms(t.avgSec)];
+    }
+
+    function reportKind() { return (($('rKind') || {}).value) || 'group'; }
+    function reportTraineeValue() { return (($('rTrainee') || {}).value) || ''; }
+
+    function buildReport() {
+      var list = sorted(filtered());
+      var kind = reportKind();
+      var period = reportPeriod();
+      var issued = reportIssued();
+      var sections = [], overall = null, heading = '', meta = '';
+
+      if (kind === 'trainee') {
+        var wanted = reportTraineeValue();
+        if (!wanted && list.length) wanted = traineeName(list[0]);
+        var mine = list.filter(function (r) { return traineeName(r) === wanted; });
+        var trows = mine.map(attRow);
+        overall = totalsOf(trows);
+        heading = 'تقرير المتدرب: ' + (wanted || '—');
+        meta = 'المتدرب: ' + (wanted || '—') + '   ·   ' + period + '   ·   عدد المحاولات: ' + trows.length;
+        var bySes = {};
+        mine.forEach(function (r) {
+          var k = String(r.session_id);
+          bySes[k] = bySes[k] || { rows: [] };
+          bySes[k].rows.push(r);
+        });
+        var sesRows = Object.keys(bySes).map(function (k, i) {
+          var se = sessionMap[k] || {};
+          var sub = subjectMap[se.subject_id] || {};
+          var rr = bySes[k].rows.map(attRow);
+          var tt = totalsOf(rr);
+          return {
+            n: i + 1, group: se.group_id || '', day: se.day_no || '', date: dmyText(se.session_date),
+            subject: sub.name || se.subject_id || '', title: se.title || '',
+            count: tt.count, best: tt.bestPct / 100, avgPct: tt.avgPct / 100, avgDur: rHms(tt.avgSec)
+          };
+        }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+        sections.push({ sheetName: 'محاولات المتدرب', title: 'محاولات المتدرب', columns: ATT_COLS, rows: trows.map(function (r) { return { cells: attCells(r) }; }), totals: attTotalsRow(overall) });
+        sections.push({
+          sheetName: 'تفصيل الجلسات', title: 'تفصيل جلسة جلسة', columns: SES_COLS,
+          rows: sesRows.map(function (r) { return { cells: [r.n, r.group, r.day, r.date, r.subject, r.title, r.count, r.best, r.avgPct, r.avgDur] }; }),
+          totals: null
+        });
+      } else if (kind === 'all') {
+        var arows = list.map(attRow);
+        overall = totalsOf(arows);
+        heading = 'تقرير كل المجموعات';
+        meta = 'كل المجموعات   ·   ' + period + '   ·   عدد المحاولات: ' + arows.length;
+        sections.push({ sheetName: 'الإجمالي', title: 'إجمالي كل المجموعات', columns: ATT_COLS, rows: arows.map(function (r) { return { cells: attCells(r) }; }), totals: attTotalsRow(overall) });
+        var gids = [];
+        arows.forEach(function (r) { if (gids.indexOf(r.group) < 0) gids.push(r.group); });
+        gids.forEach(function (g) {
+          var gr = arows.filter(function (r) { return r.group === g; });
+          var gt = totalsOf(gr);
+          var gname = ((cat.groups || []).filter(function (x) { return x.id === g; })[0] || {}).name || g;
+          sections.push({
+            sheetName: 'مجموعة ' + g, title: 'المجموعة: ' + gname, columns: ATT_COLS,
+            rows: gr.map(function (r, i) { var c = attCells(r); c[0] = i + 1; return { cells: c }; }),
+            totals: attTotalsRow(gt)
+          });
+        });
+      } else {
+        var grows = list.map(attRow);
+        overall = totalsOf(grows);
+        var se0 = filter.session ? (sessionMap[String(filter.session)] || {}) : null;
+        var g0 = (cat.groups || []).filter(function (x) { return x.id === filter.group; })[0];
+        var sub0 = se0 && se0.subject_id ? (subjectMap[se0.subject_id] || {}) : null;
+        var parts = [];
+        parts.push('المجموعة: ' + (g0 ? g0.name : 'كل المجموعات'));
+        parts.push('الجلسة: ' + (se0 ? ('اليوم ' + se0.day_no + ' — ' + (se0.title || '')) : 'كل الجلسات'));
+        if (sub0) parts.push('المادة: ' + (sub0.name || se0.subject_id));
+        if (se0 && se0.session_date) parts.push('تاريخ الجلسة: ' + dmyText(se0.session_date));
+        parts.push('الفترة: ' + period);
+        heading = 'تقرير نتائج الجلسة';
+        meta = parts.join('   ·   ');
+        sections.push({ sheetName: 'نتائج الجلسة', title: 'تقرير نتائج الجلسة', columns: ATT_COLS, rows: grows.map(function (r) { return { cells: attCells(r) }; }), totals: attTotalsRow(overall) });
+      }
+
+      return { kind: kind, heading: heading, meta: meta, issued: issued, overall: overall, sections: sections };
     }
 
     function exportReportXlsx() {
-      var rows = reportRows();
-      if (!rows.length) { toast('لا توجد نتائج لتصديرها'); return; }
-      var t = reportTotals(rows);
-      var spec = {
-        sheetName: 'نتائج الجلسة',
-        title: 'كويزورا — تقرير نتائج الجلسة',
-        meta: reportMeta(),
-        issuedLabel: 'تاريخ الإصدار: ' + reportIssued(),
-        logo: window.QZ_LOGO || null,
-        columns: [
-          { label: '#', width: 6 },
-          { label: 'المتدرب', width: 22, align: 'right' },
-          { label: 'المجموعة', width: 14 },
-          { label: 'اليوم', width: 7 },
-          { label: 'تاريخ الجلسة', width: 13 },
-          { label: 'المادة', width: 14, align: 'right' },
-          { label: 'عنوان الجلسة', width: 34, align: 'right' },
-          { label: 'الدرجة', width: 8 },
-          { label: 'من', width: 7 },
-          { label: 'النسبة', width: 9, type: 'percent' },
-          { label: 'الزمن', width: 11 },
-          { label: 'وقت التسليم', width: 18 }
-        ],
-        rows: rows.map(function (r) {
-          return { cells: [r.n, r.trainee, r.group, r.day, r.date, r.subject, r.title, r.score, r.total, r.pct === null ? '' : r.pct / 100, r.dur, r.submitted] };
-        }),
-        totals: ['', 'الإجماليات', t.count + ' محاولة', '', '', 'متوسط النسبة ' + t.avgPct + '%', 'أفضل نتيجة ' + t.bestPct + '%', '', '', t.avgPct / 100, rHms(t.avgSec), 'متوسط الزمن ' + rHms(t.avgSec)]
-      };
-      var blob = window.QZ_REPORT.build(spec);
+      var rep = buildReport();
+      if (!rep.overall.count) { toast('لا توجد نتائج لتصديرها'); return; }
+      var sheets = rep.sections.map(function (sec) {
+        return {
+          sheetName: sec.sheetName,
+          title: 'كويزورا — ' + sec.title,
+          meta: rep.meta,
+          issuedLabel: 'تاريخ الإصدار: ' + rep.issued,
+          logo: window.QZ_LOGO || null,
+          columns: sec.columns,
+          rows: sec.rows,
+          totals: sec.totals
+        };
+      });
+      var blob = window.QZ_REPORT.build({ sheets: sheets });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
@@ -359,14 +446,10 @@
     }
 
     function exportReportPdf() {
-      var rows = reportRows();
-      if (!rows.length) { toast('لا توجد نتائج لتصديرها'); return; }
-      var t = reportTotals(rows);
-      var issued = reportIssued();
-      var esc2 = esc;
-      var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير نتائج — كويزورا</title>' +
-        '<style>' +
-        '@page{size:A4;margin:14mm 12mm 16mm}' +
+      var rep = buildReport();
+      if (!rep.overall.count) { toast('لا توجد نتائج لتصديرها'); return; }
+      var t = rep.overall;
+      var css = '@page{size:A4;margin:12mm 10mm 14mm}' +
         '*{box-sizing:border-box}' +
         'body{font-family:"Noto Sans Arabic","Segoe UI",sans-serif;color:#1b2430;margin:0;font-size:10px}' +
         '.top{display:flex;align-items:center;gap:10px;border-bottom:3px solid #13315c;padding-bottom:10px}' +
@@ -374,42 +457,87 @@
         '.brand b{font-size:20px;color:#13315c;display:block;line-height:1.1}' +
         '.brand small{display:block;color:#5c6b80;font-size:10px}' +
         'h1{font-size:15px;color:#13315c;margin:10px 0 6px}' +
-        '.meta{display:flex;flex-wrap:wrap;gap:4px 16px;background:#f2f5fa;border:1px solid #dbe3ee;border-radius:6px;padding:6px 9px;margin-bottom:8px}' +
-        'table{width:100%;border-collapse:collapse;font-size:9px}' +
+        'h2{font-size:12px;color:#13315c;margin:14px 0 5px}' +
+        '.meta{background:#f2f5fa;border:1px solid #dbe3ee;border-radius:6px;padding:6px 9px;margin-bottom:8px}' +
+        'table{width:100%;border-collapse:collapse;font-size:9px;margin-bottom:4px}' +
         'thead th{background:#13315c;color:#fff;font-weight:600;padding:4px 3px;border:1px solid #13315c}' +
-        'tbody td{padding:3px;border:1px solid #dbe3ee}' +
-        'tbody tr:nth-child(even) td{background:#f7f9fc}' +
+        'tbody td{padding:3px;border:1px solid #dbe3ee}tbody tr:nth-child(even) td{background:#f7f9fc}' +
         '.num{text-align:center}' +
         'tfoot td{background:#e8eef6;font-weight:600;border:1px solid #b9c6da;padding:6px 5px}' +
-        '.totals{display:flex;gap:8px;margin-top:10px}' +
+        '.totals{display:flex;gap:8px;margin:8px 0 4px}' +
         '.card{flex:1;border:1px solid #dbe3ee;border-radius:6px;padding:8px;text-align:center}' +
         '.card b{display:block;color:#13315c;font-size:15px}.card span{color:#5c6b80;font-size:9px}' +
         '.foot{margin-top:14px;border-top:1px solid #dbe3ee;padding-top:6px;color:#5c6b80;font-size:9px;display:flex;justify-content:space-between}' +
-        '</style></head><body>' +
+        'thead{display:table-header-group}tr{page-break-inside:avoid}';
+
+      function tableFor(sec) {
+        if (!sec.rows.length) return '<p style="color:#5c6b80">لا توجد صفوف.</p>';
+        var head = sec.columns.map(function (c) { return '<th' + (c.align === 'right' ? '' : ' class="num"') + '>' + esc(c.label) + '</th>'; }).join('');
+        var body = sec.rows.map(function (row) {
+          return '<tr>' + row.cells.map(function (v, ci) {
+            var c = sec.columns[ci] || {};
+            var val = (typeof v === 'number' && c.type === 'percent') ? (Math.round(v * 1000) / 10 + '%') : (v === null || v === undefined ? '' : v);
+            var cls = c.align === 'right' ? '' : ' class="num"';
+            var inner = (ci === sec.columns.length - 1 && typeof v === 'string') ? '<span dir="ltr">' + esc(val) + '</span>' : esc(val);
+            return '<td' + cls + '>' + inner + '</td>';
+          }).join('') + '</tr>';
+        }).join('');
+        var foot = sec.totals ? '<tfoot><tr>' + sec.totals.map(function (v, ci) {
+          var c = sec.columns[ci] || {};
+          var val = (typeof v === 'number' && c.type === 'percent') ? (Math.round(v * 1000) / 10 + '%') : (v === null || v === undefined ? '' : v);
+          return '<td class="num">' + esc(val) + '</td>';
+        }).join('') + '</tr></tfoot>' : '';
+        return '<table><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody>' + foot + '</table>';
+      }
+
+      var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير نتائج — كويزورا</title><style>' + css + '</style></head><body>' +
         '<div class="top"><div class="brand">' + (window.QZ_LOGO ? '<img src="' + window.QZ_LOGO + '" alt="كويزورا">' : '') +
         '<div><b>كويزورا</b><small>بوابة التدريب</small></div></div>' +
-        '<div style="margin-inline-start:auto;text-align:left;color:#5c6b80">تقرير نتائج المدرب<br>تاريخ الإصدار: <span dir="ltr">' + issued + '</span></div></div>' +
-        '<h1>تقرير نتائج الجلسة</h1>' +
-        '<div class="meta">' + esc2(reportMeta()) + '</div>' +
-        '<table><thead><tr><th class="num">#</th><th>المتدرب</th><th>المجموعة</th><th class="num">اليوم</th><th class="num">تاريخ الجلسة</th><th>المادة</th><th>عنوان الجلسة</th><th class="num">الدرجة</th><th class="num">من</th><th class="num">النسبة</th><th class="num">الزمن</th><th class="num">وقت التسليم</th></tr></thead><tbody>' +
-        rows.map(function (r) {
-          return '<tr><td class="num">' + r.n + '</td><td>' + esc2(r.trainee) + '</td><td>' + esc2(r.group) + '</td><td class="num">' + esc2(r.day) + '</td><td class="num">' + esc2(r.date) + '</td><td>' + esc2(r.subject) + '</td><td>' + esc2(r.title) + '</td><td class="num">' + r.score + '</td><td class="num">' + r.total + '</td><td class="num">' + (r.pct === null ? '' : r.pct + '%') + '</td><td class="num">' + r.dur + '</td><td class="num"><span dir="ltr">' + esc2(r.submitted) + '</span></td></tr>';
-        }).join('') +
-        '</tbody><tfoot><tr><td colspan="7">الإجماليات (' + t.count + ' محاولة)</td><td colspan="5">متوسط النسبة ' + t.avgPct + '% · أفضل نتيجة ' + t.bestPct + '% · متوسط الزمن ' + rHms(t.avgSec) + '</td></tr></tfoot></table>' +
+        '<div style="margin-inline-start:auto;text-align:left;color:#5c6b80">تقرير نتائج المدرب<br>تاريخ الإصدار: <span dir="ltr">' + rep.issued + '</span></div></div>' +
+        '<h1>' + esc(rep.heading) + '</h1>' +
+        '<div class="meta">' + esc(rep.meta) + '</div>' +
         '<div class="totals">' +
         '<div class="card"><b>' + t.count + '</b><span>عدد المحاولات</span></div>' +
         '<div class="card"><b>' + t.avgPct + '%</b><span>متوسط النسبة</span></div>' +
         '<div class="card"><b>' + t.bestPct + '%</b><span>أفضل نتيجة</span></div>' +
         '<div class="card"><b>' + rHms(t.avgSec) + '</b><span>متوسط الزمن</span></div>' +
         '</div>' +
-        '<div class="foot"><span>كويزورا — تقرير آلي من قاعدة البيانات</span><span>أُصدر في <span dir="ltr">' + issued + '</span></span></div>' +
+        rep.sections.map(function (sec, i) {
+          return (rep.sections.length > 1 ? '<h2>' + esc(sec.title) + '</h2>' : '') + tableFor(sec);
+        }).join('') +
+        '<div class="foot"><span>كويزورا — تقرير آلي من قاعدة البيانات</span><span>أُصدر في <span dir="ltr">' + rep.issued + '</span></span></div>' +
         '</body></html>';
+
       var w = window.open('', '_blank');
       if (!w) { toast('المتصفح منع فتح نافذة التقرير'); return; }
       w.document.open();
       w.document.write(html);
       w.document.close();
       setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 400);
+    }
+
+    function fillReportTrainees() {
+      var sel = $('rTrainee');
+      if (!sel) return;
+      var seen = {}, names = [];
+      sorted(filtered()).forEach(function (r) {
+        var n = traineeName(r);
+        if (!seen[n]) { seen[n] = 1; names.push(n); }
+      });
+      names.sort();
+      var cur = sel.value;
+      sel.innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') || '<option value="">لا يوجد متدربون</option>';
+      if (cur && names.indexOf(cur) >= 0) sel.value = cur;
+    }
+    function syncReportBar() {
+      var kind = reportKind();
+      if ($('rTraineeWrap')) $('rTraineeWrap').style.display = kind === 'trainee' ? '' : 'none';
+      if (kind === 'trainee') fillReportTrainees();
+      if ($('reportHint')) {
+        $('reportHint').textContent = kind === 'all'
+          ? 'إجمالي عام ثم تفصيل لكل مجموعة'
+          : (kind === 'trainee' ? 'محاولات المتدرب وتفصيل جلسة جلسة' : 'نتائج المجموعة في الفلترة المختارة');
+      }
     }
 
     $('fGroup').addEventListener('change', function () {
@@ -484,8 +612,6 @@
         '<div><h1>لوحة المدرب</h1><p>نتائج المتدربين · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
         '<div class="dash-actions">' +
           '<button class="btn btn-quiet" id="refreshBtn">تحديث</button>' +
-          '<button class="btn btn-primary" id="pdfBtn">تقرير PDF</button>' +
-          '<button class="btn btn-secondary" id="xlsxBtn">إكسل منسّق</button>' +
           '<button class="btn btn-quiet" id="csvBtn">تنزيل CSV</button>' +
         '</div>' +
       '</div>' +
@@ -499,6 +625,17 @@
           '<button class="btn btn-quiet" id="fClear">إلغاء الفلتر</button>' +
           '<span class="dash-hint" id="dashCount"></span>' +
         '</div>' +
+      '</div>' +
+      '<div class="dash-report">' +
+        '<label>نوع التقرير<select id="rKind">' +
+          '<option value="group">مجموعة واحدة</option>' +
+          '<option value="all">كل المجموعات</option>' +
+          '<option value="trainee">متدرب واحد</option>' +
+        '</select></label>' +
+        '<label id="rTraineeWrap">المتدرب<select id="rTrainee"></select></label>' +
+        '<button class="btn btn-primary" id="pdfBtn">تقرير PDF</button>' +
+        '<button class="btn btn-secondary" id="xlsxBtn">إكسل منسّق</button>' +
+        '<span class="dash-hint" id="reportHint"></span>' +
       '</div>' +
       '<div class="kpis" id="kpis"></div>' +
       '<div class="dash-grid">' +
@@ -583,6 +720,7 @@
     }
     var cnt = $('dashCount');
     if (cnt) cnt.textContent = list.length + ' محاولة' + (filter.group ? ' · ' + filter.group : '') + (filter.session ? ' · جلسة محددة' : '') + rangeLabel();
+    if (typeof syncReportBar === 'function') syncReportBar();
 
     renderResults(list);
     renderSessionAverages(list);

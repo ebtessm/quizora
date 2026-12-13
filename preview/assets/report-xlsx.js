@@ -123,112 +123,147 @@
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
     '</styleSheet>';
 
-  /* spec: { sheetName, title, meta, columns:[{label,width,type}], rows:[{cells:[...]}],
-             totals:[...], logo: dataURL أو null, fileName } */
-  function build(spec) {
+  /* sheet spec: { sheetName, title, meta, issuedLabel, logo, columns, rows, totals } */
+  function sheetXml(spec, hasLogo) {
     var nCols = spec.columns.length;
     var lastCol = colName(nCols);
-    var sheet = [];
-    sheet.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
-    sheet.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">');
-    sheet.push('<sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>');
-    sheet.push('<sheetFormatPr defaultRowHeight="18"/>');
-    sheet.push('<cols>');
+    var x = [];
+    x.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
+    x.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">');
+    x.push('<sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>');
+    x.push('<sheetFormatPr defaultRowHeight="18"/>');
+    x.push('<cols>');
     spec.columns.forEach(function (c, i) {
-      sheet.push('<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (c.width || 12) + '" customWidth="1"/>');
+      x.push('<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (c.width || 12) + '" customWidth="1"/>');
     });
-    sheet.push('</cols>');
-    sheet.push('<sheetData>');
+    x.push('</cols><sheetData>');
 
-    // صف 1: اللوجو + العنوان + تاريخ الإصدار
-    sheet.push('<row r="1" ht="28" customHeight="1">');
-    sheet.push('<c r="A1" s="0" t="inlineStr"><is><t></t></is></c>');
-    sheet.push('<c r="C1" s="1" t="inlineStr"><is><t>' + esc(spec.title) + '</t></is></c>');
-    for (var k = 4; k <= Math.min(8, nCols); k++) sheet.push('<c r="' + colName(k) + '1" s="1"/>');
+    x.push('<row r="1" ht="28" customHeight="1">');
+    x.push('<c r="A1" s="0"/>');
+    x.push('<c r="B1" s="1" t="inlineStr"><is><t>' + esc(spec.title) + '</t></is></c>');
+    for (var k = 3; k <= Math.min(8, nCols); k++) x.push('<c r="' + colName(k) + '1" s="1"/>');
     if (nCols >= 9) {
-      sheet.push('<c r="I1" s="11" t="inlineStr"><is><t>' + esc(spec.issuedLabel || '') + '</t></is></c>');
-      for (var k2 = 10; k2 <= nCols; k2++) sheet.push('<c r="' + colName(k2) + '1" s="11"/>');
+      x.push('<c r="I1" s="11" t="inlineStr"><is><t>' + esc(spec.issuedLabel || '') + '</t></is></c>');
+      for (var k2 = 10; k2 <= nCols; k2++) x.push('<c r="' + colName(k2) + '1" s="11"/>');
     }
-    sheet.push('</row>');
+    x.push('</row>');
 
-    // صف 2: بيانات التقرير
-    sheet.push('<row r="2" ht="20" customHeight="1">');
-    sheet.push('<c r="A2" s="2" t="inlineStr"><is><t>' + esc(spec.meta) + '</t></is></c>');
-    for (var m = 2; m <= nCols; m++) sheet.push('<c r="' + colName(m) + '2" s="2"/>');
-    sheet.push('</row>');
+    x.push('<row r="2" ht="20" customHeight="1">');
+    x.push('<c r="A2" s="2" t="inlineStr"><is><t>' + esc(spec.meta) + '</t></is></c>');
+    for (var m = 2; m <= nCols; m++) x.push('<c r="' + colName(m) + '2" s="2"/>');
+    x.push('</row>');
 
-    // صف 3: فراغ رفيع
-    sheet.push('<row r="3" ht="6" customHeight="1"/>');
+    x.push('<row r="3" ht="6" customHeight="1"/>');
 
-    // صف 4: الرؤوس
-    sheet.push('<row r="4" ht="26" customHeight="1">');
+    x.push('<row r="4" ht="26" customHeight="1">');
     spec.columns.forEach(function (c, i) {
-      sheet.push('<c r="' + colName(i + 1) + '4" s="3" t="inlineStr"><is><t>' + esc(c.label) + '</t></is></c>');
+      x.push('<c r="' + colName(i + 1) + '4" s="3" t="inlineStr"><is><t>' + esc(c.label) + '</t></is></c>');
     });
-    sheet.push('</row>');
+    x.push('</row>');
 
-    // صفوف البيانات
     var r0 = 5;
     spec.rows.forEach(function (row, ri) {
       var zebra = ri % 2 === 1;
       var rn = r0 + ri;
-      sheet.push('<row r="' + rn + '" ht="19" customHeight="1">');
+      x.push('<row r="' + rn + '" ht="19" customHeight="1">');
       spec.columns.forEach(function (c, ci) {
         var v = row.cells[ci];
         var ref = colName(ci + 1) + rn;
         var style = c.type === 'percent' ? (zebra ? 9 : 6) : (c.align === 'right' ? (zebra ? 7 : 4) : (zebra ? 8 : 5));
-        if (v === null || v === undefined || v === '') {
-          sheet.push('<c r="' + ref + '" s="' + style + '"/>');
-        } else if (typeof v === 'number') {
-          sheet.push('<c r="' + ref + '" s="' + style + '"><v>' + v + '</v></c>');
-        } else {
-          sheet.push('<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>');
-        }
+        if (v === null || v === undefined || v === '') x.push('<c r="' + ref + '" s="' + style + '"/>');
+        else if (typeof v === 'number') x.push('<c r="' + ref + '" s="' + style + '"><v>' + v + '</v></c>');
+        else x.push('<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>');
       });
-      sheet.push('</row>');
+      x.push('</row>');
     });
 
-    // صف الإجماليات
     if (spec.totals) {
       var rt = r0 + spec.rows.length;
-      sheet.push('<row r="' + rt + '" ht="24" customHeight="1">');
+      x.push('<row r="' + rt + '" ht="24" customHeight="1">');
       spec.totals.forEach(function (v, ci) {
         var ref = colName(ci + 1) + rt;
-        var isPct = spec.columns[ci] && spec.columns[ci].type === 'percent';
-        if (v === null || v === undefined || v === '') sheet.push('<c r="' + ref + '" s="10"/>');
-        else if (typeof v === 'number') sheet.push('<c r="' + ref + '" s="' + (isPct ? 10 : 10) + '"' + (isPct ? '' : '') + '><v>' + v + '</v></c>');
-        else sheet.push('<c r="' + ref + '" s="10" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>');
+        if (v === null || v === undefined || v === '') x.push('<c r="' + ref + '" s="10"/>');
+        else if (typeof v === 'number') x.push('<c r="' + ref + '" s="10"><v>' + v + '</v></c>');
+        else x.push('<c r="' + ref + '" s="10" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>');
       });
-      sheet.push('</row>');
+      x.push('</row>');
     }
 
-    sheet.push('</sheetData>');
+    x.push('</sheetData>');
     var lastDataRow = r0 + spec.rows.length - 1;
-    sheet.push('<autoFilter ref="A4:' + lastCol + lastDataRow + '"/>');
-    sheet.push('<mergeCells count="' + (nCols >= 9 ? 3 : 2) + '">');
-    sheet.push('<mergeCell ref="C1:' + colName(Math.min(8, nCols)) + '1"/>');
-    if (nCols >= 9) sheet.push('<mergeCell ref="I1:' + lastCol + '1"/>');
-    sheet.push('<mergeCell ref="A2:' + lastCol + '2"/>');
-    sheet.push('</mergeCells>');
-    sheet.push('<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>');
-    if (spec.logo) {
-      sheet.push('<drawing r:id="rId1"/>');
-    }
-    sheet.push('</worksheet>');
+    x.push('<autoFilter ref="A4:' + lastCol + lastDataRow + '"/>');
+    x.push('<mergeCells count="' + (nCols >= 9 ? 3 : 2) + '">');
+    x.push('<mergeCell ref="B1:' + colName(Math.min(8, nCols)) + '1"/>');
+    if (nCols >= 9) x.push('<mergeCell ref="I1:' + lastCol + '1"/>');
+    x.push('<mergeCell ref="A2:' + lastCol + '2"/>');
+    x.push('</mergeCells>');
+    x.push('<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>');
+    if (hasLogo) x.push('<drawing r:id="rId1"/>');
+    x.push('</worksheet>');
+    return x.join('');
+  }
 
+  function build(one) {
+    var sheets = one.sheets && one.sheets.length ? one.sheets : [one];
     var files = [];
     function add(name, str) { files.push({ name: name, data: typeof str === 'string' ? utf8(str) : str }); }
+
+    var ctOverrides = '', wbSheets = '', wbRels = '', i;
+    var logoOnce = null;
+
+    for (i = 0; i < sheets.length; i++) {
+      var sp = sheets[i];
+      var hasLogo = !!sp.logo && !logoOnce;
+      if (hasLogo) logoOnce = sp.logo;
+      add('xl/worksheets/sheet' + (i + 1) + '.xml', sheetXml(sp, hasLogo));
+      ctOverrides += '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+      wbSheets += '<sheet name="' + esc((sp.sheetName || ('التقرير ' + (i + 1))).slice(0, 31)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
+      wbRels += '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>';
+      if (hasLogo) {
+        add('xl/worksheets/_rels/sheet' + (i + 1) + '.xml.rels',
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>' +
+          '</Relationships>');
+      }
+    }
+    var stylesRid = 'rId' + (sheets.length + 1);
+    wbRels += '<Relationship Id="' + stylesRid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
+
+    var drawingCt = '', drawingParts = false;
+    if (logoOnce) {
+      drawingParts = true;
+      drawingCt = '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+      add('xl/drawings/drawing1.xml',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+        '<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>' +
+        '<xdr:ext cx="300000" cy="300000"/>' +
+        '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="logo"/><xdr:cNvPicPr/></xdr:nvPicPr>' +
+        '<xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+        '<xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>' +
+        '</xdr:wsDr>');
+      add('xl/drawings/_rels/drawing1.xml.rels',
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo.png"/>' +
+        '</Relationships>');
+      var b64 = String(logoOnce).replace(/^data:image\/png;base64,/, '');
+      var bin = atob(b64), arr = new Uint8Array(bin.length);
+      for (var j = 0; j < bin.length; j++) arr[j] = bin.charCodeAt(j);
+      files.push({ name: 'xl/media/logo.png', data: arr });
+    }
 
     add('[Content_Types].xml',
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
-      (spec.logo ? '<Default Extension="png" ContentType="image/png"/>' : '') +
+      (drawingParts ? '<Default Extension="png" ContentType="image/png"/>' : '') +
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      ctOverrides +
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
-      (spec.logo ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '') +
+      drawingCt +
       '</Types>');
 
     add('_rels/.rels',
@@ -240,49 +275,17 @@
     add('xl/workbook.xml',
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      '<sheets><sheet name="' + esc(spec.sheetName || 'التقرير') + '" sheetId="1" r:id="rId1"/></sheets>' +
+      '<sheets>' + wbSheets + '</sheets>' +
       '<bookViews><workbookView rightToLeft="1"/></bookViews>' +
       '</workbook>');
 
     add('xl/_rels/workbook.xml.rels',
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      wbRels +
       '</Relationships>');
 
     add('xl/styles.xml', STYLES);
-    add('xl/worksheets/sheet1.xml', sheet.join(''));
-
-    if (spec.logo) {
-      add('xl/worksheets/_rels/sheet1.xml.rels',
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>' +
-        '</Relationships>');
-
-      add('xl/drawings/drawing1.xml',
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
-        '<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>' +
-        '<xdr:ext cx="540000" cy="540000"/>' +
-        '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="logo"/><xdr:cNvPicPr/></xdr:nvPicPr>' +
-        '<xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
-        '<xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>' +
-        '</xdr:wsDr>');
-
-      add('xl/drawings/_rels/drawing1.xml.rels',
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo.png"/>' +
-        '</Relationships>');
-
-      var b64 = String(spec.logo).replace(/^data:image\/png;base64,/, '');
-      var bin = atob(b64), arr = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      files.push({ name: 'xl/media/logo.png', data: arr });
-    }
-
     return zipStore(files);
   }
 
