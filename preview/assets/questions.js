@@ -52,7 +52,7 @@
   }
 
   function signIn(email, pass) {
-    email = /@/.test(String(email)) ? String(email).trim() : String(email).trim() + '@quizora.app';
+    email = /@/.test(String(email)) ? String(email).trim() : String(email).trim() + '@talents.app';
     return fetch(BASE + '/auth/v1/token?grant_type=password', {
       method: 'POST',
       headers: { 'apikey': ANON, 'Content-Type': 'application/json' },

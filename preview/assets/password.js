@@ -12,7 +12,7 @@
   if (!BASE || !ANON) return;
 
   function tok() { try { return sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } }
-  function mail(v) { v = String(v || '').trim(); return v.indexOf('@') > -1 ? v : v + '@quizora.app'; }
+  function mail(v) { v = String(v || '').trim(); return v.indexOf('@') > -1 ? v : v + '@talents.app'; }
   function hdr(json) {
     var h = { 'apikey': ANON, 'Authorization': 'Bearer ' + (tok() || ANON) };
     if (json) h['Content-Type'] = 'application/json';

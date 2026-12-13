@@ -127,11 +127,11 @@
   var sort = { key: 'submitted_at', dir: 'desc' };
   var user = null;
 
-  /* حساب العرض admin@quizora.app: أزرار الحذف متخفية عنه لأن القاعدة بترفض الحذف منه */
+  /* حساب العرض admin@talents.app: أزرار الحذف متخفية عنه لأن القاعدة بترفض الحذف منه */
   function demoAdmin() {
     var e = (user && user.email) || '';
     if (!e) { try { e = sessionStorage.getItem('quizora-instructor-email') || ''; } catch (err) {} }
-    return String(e).toLowerCase() === 'admin@quizora.app';
+    return String(e).toLowerCase() === 'admin@talents.app';
   }
 
 

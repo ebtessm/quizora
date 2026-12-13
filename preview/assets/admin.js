@@ -11,7 +11,7 @@
   var $ = function (s) { return document.querySelector(s); };
 
   function tok() { try { return sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } }
-  function mail(v) { v = String(v || '').trim(); return v.indexOf('@') > -1 ? v : v + '@quizora.app'; }
+  function mail(v) { v = String(v || '').trim(); return v.indexOf('@') > -1 ? v : v + '@talents.app'; }
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
