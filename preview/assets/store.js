@@ -203,11 +203,40 @@
     return appRoot() + enc;
   }
 
+  /* مفتاح مقارنة نص السؤال: يتجاهل التشكيل وفروق أ/إ/آ وى/ي وة/ه
+     والمسافات وعلامات الترقيم، عشان التكرار الحقيقي يتكشف مهما اختلف الرسم. */
+  function qKey(text) {
+    return String(text === null || text === undefined ? '' : text)
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\w\u0600-\u06FF]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* سؤال واحد بس لكل نص داخل الاختبار: بعض الجلسات فيها نفس السؤال مرتين
+     (نسخة أصلية ونسخة مستوردة)، فنحذف التكرار ونبقي أول نسخة بالترتيب.
+     المحاولات القديمة ما تتأثرش، ده بيخص الأسئلة اللي بتتعرض في الاختبار. */
+  function uniqueQuiz(list) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var k = qKey(list[i] && list[i].body);
+      if (!k) { out.push(list[i]); continue; }
+      if (seen[k]) continue;
+      seen[k] = true;
+      out.push(list[i]);
+    }
+    return out;
+  }
+
   /* صفوف sessions من قاعدة البيانات (snake_case) → الشكل الذي تستخدمه الواجهة */
   function mapSessions(rows, subjects, meta) {
     return (rows || []).map(function (r) {
       var sub = subjects[r.subject_id] || {};
-      var quiz = (r.questions || []).slice().sort(function (a, b) { return a.position - b.position; }).map(mapQuestion);
+      var quiz = uniqueQuiz((r.questions || []).slice().sort(function (a, b) { return a.position - b.position; }).map(mapQuestion));
       var topics = r.topics_json;
       if (typeof topics === 'string') { try { topics = JSON.parse(topics); } catch (e) { topics = []; } }
 
