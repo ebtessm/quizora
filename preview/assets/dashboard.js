@@ -29,6 +29,18 @@
     return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
+  /* زمن المحاولة: أقصى ٤ ساعات. أي زمن أكبر من كده بيتعرض «—» ويتحسب بالسقف. */
+  var MAX_ATTEMPT_SECONDS = 4 * 60 * 60;
+  function cappedSeconds(sec) {
+    var v = Number(sec) || 0;
+    if (v < 0) v = 0;
+    return v > MAX_ATTEMPT_SECONDS ? MAX_ATTEMPT_SECONDS : v;
+  }
+  function durationCell(sec) {
+    var v = Number(sec) || 0;
+    return v > MAX_ATTEMPT_SECONDS ? '—' : fmtClock(v);
+  }
+
   function summarizeSessions(rows, sessionMap) {
     var by = {};
     rows.forEach(function (r) {
@@ -37,7 +49,7 @@
       by[k].count++;
       var p = pct(r.score, r.total);
       if (p !== null) by[k].pcts.push(p);
-      by[k].times.push(r.duration_seconds || 0);
+      by[k].times.push(cappedSeconds(r.duration_seconds));
       by[k].scores += r.score || 0;
       by[k].totals += r.total || 0;
     });
@@ -65,7 +77,7 @@
       by[name].count++;
       var p = pct(r.score, r.total);
       if (p !== null) by[name].pcts.push(p);
-      by[name].times.push(r.duration_seconds || 0);
+      by[name].times.push(cappedSeconds(r.duration_seconds));
       by[name].sessions[String(r.session_id)] = Math.max(by[name].sessions[String(r.session_id)] || 0, p || 0);
     });
     return Object.keys(by).map(function (k) {
@@ -90,7 +102,7 @@
       lines.push([
         r.trainee_name, r.group_id, s.day_no, s.session_date ? String(s.session_date).slice(0, 10) : '',
         sub.name || s.subject_id || '', s.title || '', r.score, r.total, fmtPct(pct(r.score, r.total)),
-        fmtClock(r.duration_seconds), r.duration_seconds, fmtDate(r.submitted_at), r.timed_out ? 'نعم' : 'لا'
+        durationCell(r.duration_seconds), cappedSeconds(r.duration_seconds), fmtDate(r.submitted_at), r.timed_out ? 'نعم' : 'لا'
       ].map(q).join(','));
     });
     return '\ufeff' + lines.join('\r\n') + '\r\n';
@@ -278,7 +290,9 @@
     function attRow(r, i) {
       var se = sessionMap[String(r.session_id)] || {};
       var sub = subjectMap[se.subject_id] || {};
-      var sec = Math.min(Number(r.duration_seconds) || 0, REPORT_MAX_SECONDS);
+      var raw = Number(r.duration_seconds) || 0;
+      var sec = Math.min(raw, REPORT_MAX_SECONDS);
+      var badTime = raw > REPORT_MAX_SECONDS;
       return {
         n: i + 1,
         trainee: traineeName(r),
@@ -291,7 +305,7 @@
         total: r.total,
         pct: pct(r.score, r.total),
         sec: sec,
-        dur: rHms(sec),
+        dur: badTime ? '—' : rHms(sec),
         submitted: fmtDate(r.submitted_at)
       };
     }
@@ -714,7 +728,7 @@
         card('المحاولات', list.length),
         card('المتدربون', Object.keys(names).length),
         card('متوسط النسبة', fmtPct(avg(pcts))),
-        card('متوسط الزمن', fmtClock(avg(list.map(function (r) { return r.duration_seconds; })))),
+        card('متوسط الزمن', fmtClock(avg(list.map(function (r) { return cappedSeconds(r.duration_seconds); })))),
         card('أفضل نتيجة', list.length ? Math.max.apply(null, list.map(function (r) { return pct(r.score, r.total) || 0; })) + '%' : '—')
       ].join('');
     }
@@ -918,7 +932,7 @@
         '<td data-l="الجلسة"><span class="tag">' + esc(r.group_id) + '</span> اليوم ' + esc(s.day_no || '?') + ' · ' + esc(sub.short_name || s.subject_id || '') + '</td>' +
         '<td data-l="الدرجة">' + esc(r.score) + ' / ' + esc(r.total) + '</td>' +
         '<td data-l="النسبة"><b>' + fmtPct(pct(r.score, r.total)) + '</b></td>' +
-        '<td data-l="الزمن">' + fmtClock(r.duration_seconds) + '</td>' +
+        '<td data-l="الزمن">' + durationCell(r.duration_seconds) + '</td>' +
         '<td data-l="وقت التسليم">' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
         '<td data-l="تاريخ الجلسة">' + (dmyText(sessionDateOf(r)) || '—') + '</td>' +
         '<td data-l="">' + (!staffScope || ['admin','supervisor'].includes(staffScope.staff_role) ? '<button class="linklike del" data-id="' + esc(r.id) + '">حذف</button>' : '') + '</td>' +
