@@ -42,7 +42,7 @@
         el('lvAdd').disabled = !canManageLeaves();
         loadLeaveTrainees();
         loadSubjects();
-        loadSessions();
+        loadGroups().then(function () { loadSessions(); });
         loadTrainers();
         loadLeaves();
         loadExams();
@@ -63,6 +63,16 @@
   };
 
   /* ---------------- data ---------------- */
+  function loadGroups() {
+    if (!window.QZ_GROUPS) return Promise.resolve();
+    return window.QZ_GROUPS.load().then(function () {
+      var sel = el('group');
+      var prev = state.group || sel.value || 'G1';
+      window.QZ_GROUPS.fill(sel, prev);
+      state.group = sel.value || prev;
+    }).catch(function () {});
+  }
+
   function loadSubjects() {
     api('catalogue').then(function (r) {
       state.subjects = (r && r.subjects) || [];

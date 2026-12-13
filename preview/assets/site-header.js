@@ -51,6 +51,7 @@
       mid.appendChild(n);
     });
     mid.appendChild(nav);
+    applyRole(nav);
 
     var left = document.createElement('div');
     left.className = 'qz-hdr-actions';
@@ -77,6 +78,24 @@
       last = sig;
       paintActions(left);
     }, 1200);
+  }
+  /* تاب الأدمن يظهر لحساب الأدمن فقط */
+  function applyRole(nav) {
+    var cfg = window.QUIZORA_CONFIG || {};
+    var base = String(cfg.supabaseUrl || '').replace(/\/+$/, '');
+    var anon = String(cfg.supabaseAnonKey || '');
+    if (!tok() || !base || !anon) return;
+    fetch(base + '/rest/v1/rpc/qz_staff_scope', {
+      method: 'POST',
+      headers: { apikey: anon, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' },
+      body: '{}'
+    }).then(function (r) { return r.json(); }).then(function (rows) {
+      var role = rows && rows[0] && rows[0].staff_role;
+      if (!role || role === 'anon' || role === 'admin') return;
+      Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
+        if (a.getAttribute('href') === 'admin.html') a.style.display = 'none';
+      });
+    }).catch(function () {});
   }
   function adminLocked() {
     if (location.pathname.indexOf('admin') === -1) return false;
