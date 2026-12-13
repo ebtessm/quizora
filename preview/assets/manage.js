@@ -381,7 +381,7 @@
     var s = findSession(id);
     if (!s) return;
     state.current = s;
-    el('codesTitle').textContent = '— ' + s.day_no + ' · ' + s.session_date;
+    el('codesTitle').textContent = '— ' + s.day_no + ' · ' + dmy(s.session_date);
     el('codesPanel').style.display = 'block';
     loadCodes(id);
     el('codesPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
