@@ -106,7 +106,7 @@
       '<border><left style="thin"><color rgb="FFB9C6DA"/></left><right style="thin"><color rgb="FFB9C6DA"/></right><top style="medium"><color rgb="FF13315C"/></top><bottom style="medium"><color rgb="FF13315C"/></bottom><diagonal/></border>' +
     '</borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="12">' +
+    '<cellXfs count="13">' +
       '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
       '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment horizontal="right" vertical="center"/></xf>' +
       '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment horizontal="right" vertical="center"/></xf>' +
@@ -119,6 +119,7 @@
       '<xf numFmtId="164" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>' +
       '<xf numFmtId="0" fontId="4" fillId="3" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>' +
       '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment horizontal="left" vertical="center"/></xf>' +
+      '<xf numFmtId="164" fontId="4" fillId="3" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>' +
     '</cellXfs>' +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
     '</styleSheet>';
@@ -182,9 +183,10 @@
       x.push('<row r="' + rt + '" ht="24" customHeight="1">');
       spec.totals.forEach(function (v, ci) {
         var ref = colName(ci + 1) + rt;
-        if (v === null || v === undefined || v === '') x.push('<c r="' + ref + '" s="10"/>');
-        else if (typeof v === 'number') x.push('<c r="' + ref + '" s="10"><v>' + v + '</v></c>');
-        else x.push('<c r="' + ref + '" s="10" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>');
+        var st = (spec.columns[ci] && spec.columns[ci].type === 'percent') ? 12 : 10;
+        if (v === null || v === undefined || v === '') x.push('<c r="' + ref + '" s="' + st + '"/>');
+        else if (typeof v === 'number') x.push('<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>');
+        else x.push('<c r="' + ref + '" s="' + st + '" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>');
       });
       x.push('</row>');
     }
@@ -276,7 +278,7 @@
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
       '<sheets>' + wbSheets + '</sheets>' +
-      '<bookViews><workbookView rightToLeft="1"/></bookViews>' +
+      '<bookViews><workbookView/></bookViews>' +
       '</workbook>');
 
     add('xl/_rels/workbook.xml.rels',

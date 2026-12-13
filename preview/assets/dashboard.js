@@ -152,6 +152,11 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
     return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
   }
+  /* نفس التحويل لكن بيرجّع النص الأصلي لو مش تاريخ ISO (يستخدمه جدول التحكم) */
+  function toDmy(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(iso || '');
+  }
 
   /* تاريخ الجلسة، وتاريخ الصف حسب الأساس المختار: التسليم (الافتراضي) أو الجلسة. */
   function sessionDateOf(r) {
@@ -416,7 +421,6 @@
         overall = totalsOf(arows);
         heading = 'تقرير كل المجموعات';
         meta = 'كل المجموعات   ·   ' + period + '   ·   عدد المحاولات: ' + arows.length;
-        sections.push({ sheetName: 'الإجمالي', title: 'إجمالي كل المجموعات', columns: ATT_COLS, rows: arows.map(function (r) { return { cells: attCells(r) }; }), totals: attTotalsRow(overall) });
         var gids = [];
         (cat.groups || []).forEach(function (g) { gids.push(g.id); });
         arows.forEach(function (r) { if (r.gid && gids.indexOf(r.gid) < 0) gids.push(r.gid); });
@@ -509,6 +513,7 @@
         'thead{display:table-header-group}tr{page-break-inside:avoid}';
 
       function tableFor(sec, chunkTitle) {
+        var titleHtml = chunkTitle ? '<h2>' + esc(chunkTitle) + '</h2>' : '';
         if (sec.rows.length > 25) {
           var out = [], start = 0, part = 1;
           while (start < sec.rows.length) {
@@ -518,7 +523,7 @@
           }
           return out.join('');
         }
-        if (!sec.rows.length) return '<p style="color:#5c6b80">لا توجد صفوف.</p>';
+        if (!sec.rows.length) return titleHtml + '<p style="color:#5c6b80">لا توجد صفوف.</p>';
         var head = sec.columns.map(function (c) { return '<th' + (c.align === 'right' ? '' : ' class="num"') + '>' + esc(c.label) + '</th>'; }).join('');
         var body = sec.rows.map(function (row) {
           return '<tr>' + row.cells.map(function (v, ci) {
@@ -534,7 +539,7 @@
           var val = (typeof v === 'number' && c.type === 'percent') ? (Math.round(v * 1000) / 10 + '%') : (v === null || v === undefined ? '' : v);
           return '<td class="num">' + esc(val) + '</td>';
         }).join('') + '</tr></tfoot>' : '';
-        return '<table><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody>' + foot + '</table>';
+        return titleHtml + '<table><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody>' + foot + '</table>';
       }
 
       var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير نتائج — كويزورا</title><style>' + css + '</style></head><body>' +
@@ -608,10 +613,6 @@
       var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
       if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
       return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
-    }
-    function toDmy(iso) {
-      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
-      return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(iso || '');
     }
     function setRange(from, to) {
       var f = toIsoDate(from), t = toIsoDate(to);
