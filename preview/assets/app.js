@@ -1211,11 +1211,23 @@
 
     function reveal() {
       if (!activeTest.revealed) activeTest.revealed = [];
-      activeTest.revealed[activeTest.index] = true;
-      saveJSON(TEST_KEY, activeTest);
-      /* كل الأنواع الستة تمر من هنا عند كشف الإجابة */
-      playFeedback(L.isCorrect(s.quiz[activeTest.index], activeTest.answers[activeTest.index]));
-      render();
+      var q = s.quiz[activeTest.index];
+      var i = activeTest.index;
+      function show() {
+        activeTest.revealed[i] = true;
+        saveJSON(TEST_KEY, activeTest);
+        /* كل الأنواع الستة تمر من هنا عند كشف الإجابة */
+        playFeedback(L.isCorrect(s.quiz[i], activeTest.answers[i]));
+        render();
+      }
+      if (q && q.answer === undefined && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
+        window.QUIZORA_API.revealAnswer(q.id).then(function (r) {
+          if (r) q.answer = r.answer;
+          show();
+        }, function () { show(); });
+        return;
+      }
+      show();
     }
     function setAnswer(v) {
       activeTest.answers[activeTest.index] = v;
@@ -1465,7 +1477,7 @@
       answers: s.quiz.map(function (q, i) { return L.answerPayload(q, answers[i]); })
     };
     var attempt = {
-      score: L.scoreQuiz(s.quiz, answers),
+      score: null,
       total: s.quiz.length,
       at: new Date().toISOString(),
       seconds: payload.seconds,
@@ -1570,30 +1582,19 @@
   }
 
   function resultPanel(s, attempt) {
-    var pct = Math.round(attempt.score / attempt.total * 100);
+    var scored = typeof attempt.score === 'number' && attempt.total;
+    var pct = scored ? Math.round(attempt.score / attempt.total * 100) : 0;
     var ring = pct >= 80 ? '#13315c' : pct >= 50 ? '#d97706' : '#e11d48';
     var verdict = pct === 100 ? 'درجة كاملة. أداء ممتاز.' : pct >= 80 ? 'نتيجة قوية. راجع الأسئلة التي أخطأت فيها.' :
       pct >= 50 ? 'نتيجة مقبولة. أعد قراءة صفحات الأسئلة التي أخطأت فيها ثم أعد المحاولة.' :
       'تحتاج مراجعة للمادة قبل إعادة المحاولة.';
-    var review = s.quiz.map(function (q, i) {
-      var chosen = attempt.answers[i];
-      var ok = L.isCorrect(q, chosen);
-      return '<div class="review-item">' +
-        '<div class="rq"><span class="badge ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'صحيحة' : 'خطأ') + '</span>' +
-          '<span>' + (i + 1) + '. ' + esc(q.q) + '</span>' +
-          '<span class="qtype-chip small">' + esc(L.QTYPE_NAMES[L.qType(q)]) + '</span></div>' +
-        '<div class="ans">إجابتك: ' + esc(L.answerText(q, chosen)) + '</div>' +
-        (!ok ? '<div class="ans">الإجابة الصحيحة: <b>' + esc(L.correctText(q)) + '</b></div>' : '') +
-        (q.type === 'drag' && !ok ? dragBreakdown(q, chosen) : '') +
-        '<div class="why">' + esc(q.note) + ' <span style="opacity:.75">(' + esc(q.page) + ')</span></div>' +
-      '</div>';
-    }).join('');
+    var review = '<p class="hint" style="justify-content:center">التصحيح بيحصل في قاعدة البيانات، والدرجة اللي فوق هي الرسمية. الإجابات الصحيحة مش بتنزل على الجهاز؛ راجع الأسئلة اللي أخطأت فيها مع المدرب.</p>';
 
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
         '<div class="result">' +
           '<div class="score-ring" style="--pct:' + pct + ';--ring:' + ring + '">' +
-            '<div class="score-in"><b>' + attempt.score + '/' + attempt.total + '</b><span>' + pct + '%</span></div>' +
+            '<div class="score-in"><b>' + (scored ? attempt.score : '—') + '/' + attempt.total + '</b><span>' + (scored ? pct + '%' : '') + '</span></div>' +
           '</div>' +
           '<h2>' + (pct >= 50 ? 'أنهيت اختبار اليوم ' + s.n : 'تحتاج مراجعة') + '</h2>' +
           '<p class="verdict">' + verdict + (attempt.timedOut ? ' (انتهى الوقت قبل الإنهاء)' : '') + '</p>' +
@@ -1604,8 +1605,8 @@
               : '') +
           '</p>' +
           '<div class="rules" style="margin-bottom:18px">' +
-            '<div class="rule"><b>' + attempt.score + '</b><span>إجابات صحيحة</span></div>' +
-            '<div class="rule"><b>' + (attempt.total - attempt.score) + '</b><span>إجابات خاطئة</span></div>' +
+            '<div class="rule"><b>' + (scored ? attempt.score : '—') + '</b><span>إجابات صحيحة</span></div>' +
+            '<div class="rule"><b>' + (scored ? (attempt.total - attempt.score) : '—') + '</b><span>إجابات خاطئة</span></div>' +
             '<div class="rule"><b>' + L.fmtClock(attempt.seconds) + '</b><span>زمن الحل</span></div>' +
           '</div>' +
           '<div class="actions" style="justify-content:center">' +

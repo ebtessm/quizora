@@ -17,7 +17,7 @@
     'id', 'group_id', 'day_no', 'session_date', 'weekday', 'start_time', 'end_time',
     'subject_id', 'instructor', 'title', 'summary', 'topics_json', 'page_from', 'page_to',
     'pdf_path', 'pdf_page', 'material_available', 'test_minutes', 'timer_enabled', 'open_override', 'allow_retake',
-    'questions(id,position,body,choices_json,qtype,answer_index,answer_json,accepted,page_label,note)'
+    'questions(id,position,body,choices_json,qtype,accepted,page_label,note)'
   ].join(',');
 
   var TOKEN_KEY = 'quizora-instructor-token';
@@ -120,6 +120,16 @@
           if (!r) throw new Error('لم يصل تأكيد الحفظ من قاعدة البيانات.');
           return { id: r.id, score: r.score, total: r.total, at: r.submitted_at, seconds: r.duration_seconds };
         });
+      },
+
+      /* الإجابة الصحيحة تُطلب لسؤال واحد عند الكشف فقط، مش بتنزل مع قائمة الأسئلة. */
+      revealAnswer: function (questionId) {
+        return send('POST', 'rpc/qz_reveal_answer', { p_question_id: questionId })
+          .then(function (rows) {
+            var r = Array.isArray(rows) ? rows[0] : rows;
+            if (!r) return null;
+            return { answer: (r.answer_json === null || r.answer_json === undefined) ? r.answer_index : r.answer_json };
+          });
       },
 
       markMaterial: function (sessionId) {

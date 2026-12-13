@@ -937,7 +937,7 @@
       answers: s.quiz.map(function (q, i) { return answerPayload(q, answers[i]); })
     };
     var attempt = {
-      score: L.scoreQuiz(s.quiz, answers),
+      score: null,
       total: s.quiz.length,
       at: new Date().toISOString(),
       seconds: payload.seconds,
@@ -1079,23 +1079,15 @@
   }
 
   function resultPanel(s, attempt) {
-    var pct = Math.round(attempt.score / attempt.total * 100);
+    var scored = typeof attempt.score === 'number' && attempt.total;
+    var pct = scored ? Math.round(attempt.score / attempt.total * 100) : 0;
     var pass = pct >= MASTERY;
     var color = pass ? '#0f9d6b' : '#e11d48';
     var best = L.bestScore(state, s.id);
     var bestPct = best && best.total ? Math.round(best.score / best.total * 100) : pct;
     var testName = 'اختبار اليوم ' + arNum(s.n) + ' — ' + s.title;
 
-    var review = s.quiz.map(function (q, i) {
-      var chosen = attempt.answers[i];
-      var ok = L.isCorrect(q, chosen);
-      return '<div class="review-item">' +
-        '<div class="rq"><span class="badge ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'صحيحة' : 'خطأ') + '</span><span>' + (i + 1) + '. ' + esc(q.q) + '</span></div>' +
-        '<div class="ans">إجابتك: ' + esc(answerText(q, chosen)) + '</div>' +
-        (!ok ? '<div class="ans">الإجابة الصحيحة: <b>' + esc(correctText(q)) + '</b></div>' : '') +
-        '<div class="why">' + esc(q.note) + ' <span style="opacity:.75">(' + esc(q.page) + ')</span></div>' +
-      '</div>';
-    }).join('');
+    var review = '<p class="hint" style="justify-content:center">التصحيح بيحصل في قاعدة البيانات، والدرجة اللي فوق هي الرسمية. الإجابات الصحيحة مش بتنزل على الجهاز؛ راجع الأسئلة اللي أخطأت فيها مع المدرب.</p>';
 
     var saveLine = attempt.pending ? 'جار حفظ النتيجة في قاعدة البيانات…'
       : attempt.saved ? I.check + ' حفظت النتيجة في قاعدة البيانات ووصلت إلى إدارة المواهب.'
