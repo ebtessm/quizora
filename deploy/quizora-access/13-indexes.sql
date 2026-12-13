@@ -1,0 +1,41 @@
+-- Quizora rebuild pack, step 4 of 8: indexes.
+-- Run after 12-constraints.sql.
+
+CREATE UNIQUE INDEX admin_inbox_pkey ON public.admin_inbox USING btree (id);
+CREATE UNIQUE INDEX answers_pkey ON public.answers USING btree (id);
+CREATE INDEX ix_answers_attempt ON public.answers USING btree (attempt_id);
+CREATE UNIQUE INDEX attempt_drafts_code_session_id_key ON public.attempt_drafts USING btree (code, session_id);
+CREATE UNIQUE INDEX attempt_drafts_pkey ON public.attempt_drafts USING btree (id);
+CREATE UNIQUE INDEX attempts_pkey ON public.attempts USING btree (id);
+CREATE INDEX ix_attempts_device ON public.attempts USING btree (device_id);
+CREATE INDEX ix_attempts_session ON public.attempts USING btree (group_id, session_id);
+CREATE UNIQUE INDEX audit_log_pkey ON public.audit_log USING btree (id);
+CREATE UNIQUE INDEX code_attempts_pkey ON public.code_attempts USING btree (id);
+CREATE INDEX code_entries_code_idx ON public.code_entries USING btree (code_id, entered_at DESC);
+CREATE UNIQUE INDEX code_entries_pkey ON public.code_entries USING btree (id);
+CREATE UNIQUE INDEX groups_pkey ON public.groups USING btree (id);
+CREATE UNIQUE INDEX instructor_alias_pkey ON public.instructor_alias USING btree (alias);
+CREATE UNIQUE INDEX pk_instructor_subjects ON public.instructor_subjects USING btree (instructor_email, subject_id);
+CREATE UNIQUE INDEX instructors_pkey ON public.instructors USING btree (email);
+CREATE UNIQUE INDEX ux_instructors_email ON public.instructors USING btree (lower(email));
+CREATE UNIQUE INDEX material_marks_pkey ON public.material_marks USING btree (device_id, session_id);
+CREATE UNIQUE INDEX page_views_pkey ON public.page_views USING btree (id);
+CREATE UNIQUE INDEX uq_page_views ON public.page_views USING btree (page, device_id, day);
+CREATE UNIQUE INDEX password_requests_pkey ON public.password_requests USING btree (id);
+CREATE INDEX ix_questions_session ON public.questions USING btree (session_id, "position");
+CREATE UNIQUE INDEX questions_pkey ON public.questions USING btree (id);
+CREATE UNIQUE INDEX pk_session_attendance ON public.session_attendance USING btree (session_id, code);
+CREATE UNIQUE INDEX session_audit_pkey ON public.session_audit USING btree (id);
+CREATE INDEX session_audit_session_idx ON public.session_audit USING btree (session_id, changed_at DESC);
+CREATE UNIQUE INDEX session_codes_code_key ON public.session_codes USING btree (code);
+CREATE UNIQUE INDEX session_codes_pkey ON public.session_codes USING btree (id);
+CREATE INDEX session_codes_session_idx ON public.session_codes USING btree (session_id);
+CREATE UNIQUE INDEX session_grants_pkey ON public.session_grants USING btree (device_id, session_id);
+CREATE INDEX ix_sessions_group ON public.sessions USING btree (group_id, day_no);
+CREATE INDEX qz_sessions_trainer_idx ON public.sessions USING btree (trainer_id) WHERE (trainer_id IS NOT NULL);
+CREATE UNIQUE INDEX sessions_group_id_day_no_key ON public.sessions USING btree (group_id, day_no);
+CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (id);
+CREATE UNIQUE INDEX settings_pkey ON public.settings USING btree (id);
+CREATE UNIQUE INDEX subjects_pkey ON public.subjects USING btree (id);
+CREATE INDEX ix_trainee_leaves_group ON public.trainee_leaves USING btree (group_id, from_date);
+CREATE UNIQUE INDEX trainee_leaves_pkey ON public.trainee_leaves USING btree (id);

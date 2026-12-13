@@ -1,0 +1,48 @@
+-- Quizora rebuild pack, step 8 of 8: table grants for the anon and authenticated roles.
+-- Run after the tables exist. Row level security still decides what each role can actually read or write.
+
+grant REFERENCES, TRIGGER, TRUNCATE on public.admin_inbox to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on public.admin_inbox to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.answers to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.attempt_drafts to anon;
+grant REFERENCES, TRIGGER, TRUNCATE on public.attempt_drafts to authenticated;
+grant INSERT, SELECT on public.attempts to anon;
+grant INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE on public.attempts to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.attendance_view to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.attendance_view to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.audit_log to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.audit_log to authenticated;
+grant INSERT, REFERENCES, TRIGGER, TRUNCATE on public.code_attempts to anon;
+grant INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE on public.code_attempts to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.code_entries to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.code_entries to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.groups to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.groups to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.instructor_alias to anon;
+grant REFERENCES, TRIGGER, TRUNCATE on public.instructor_alias to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.instructor_subjects to anon;
+grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE on public.instructor_subjects to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.instructors to authenticated;
+grant INSERT, SELECT on public.material_marks to anon;
+grant INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE on public.material_marks to authenticated;
+grant INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE on public.page_views to anon;
+grant INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE on public.page_views to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.password_requests to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on public.password_requests to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.questions to anon;
+grant INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on public.questions to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.session_attendance to anon;
+grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on public.session_attendance to authenticated;
+grant INSERT, SELECT on public.session_audit to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.session_codes to anon;
+grant INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on public.session_codes to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.session_grants to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.session_grants to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.sessions to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on public.sessions to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.settings to anon;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.settings to authenticated;
+grant REFERENCES, SELECT, TRIGGER, TRUNCATE on public.subjects to anon;
+grant INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on public.subjects to authenticated;
+grant REFERENCES, TRIGGER, TRUNCATE on public.trainee_leaves to anon;
+grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on public.trainee_leaves to authenticated;
