@@ -73,7 +73,8 @@
       return;
     }
 
-    Promise.all([api.bootstrap(), api.progress(), api.settings()]).then(function (res) {
+    var names = (window.QZ_NAMES && window.QZ_NAMES.load) ? window.QZ_NAMES.load() : Promise.resolve({});
+    Promise.all([api.bootstrap(), api.progress(), api.settings(), names]).then(function (res) {
       var course = res[0], state = res[1], settings = res[2];
 
       window.COURSE = course;

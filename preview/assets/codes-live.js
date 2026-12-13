@@ -9,6 +9,8 @@
   var cfg = window.QUIZORA_CONFIG || {};
   var base = String(cfg.supabaseUrl || '').replace(/\/+$/, '');
   var anon = String(cfg.supabaseAnonKey || '');
+  function tn(v) { return (window.QZ_NAMES && window.QZ_NAMES.pick) ? window.QZ_NAMES.pick(null, v) : v; }
+  if (window.QZ_NAMES && window.QZ_NAMES.load) { try { window.QZ_NAMES.load(); } catch (e) {} }
   var TOKEN_KEY = 'quizora-instructor-token';
   var EMAIL_KEY = 'quizora-instructor-email';
 
@@ -233,7 +235,7 @@
       return [
         r.day_no, r.code, r.active ? 'نشط' : 'موقوف', r.name || '', r.job_title || '',
         r.department || '', r.session_date || '', hhmm(r.entered_at), r.entries || 0,
-        SUBJ[r.subject_id] || '', r.instructor || ''
+        SUBJ[r.subject_id] || '', tn(r.instructor)
       ];
     }));
     var blob = IMP.writeXlsx(data, { sheetName: 'الأكواد' });
@@ -290,7 +292,7 @@
             card.hidden = false;
             card.innerHTML = '<div class="imp-card">' +
               '<h2>اليوم ' + esc(s ? s.day_no : '') + '</h2>' +
-              '<p style="margin:0;font-size:14px">' + esc(SUBJ[s ? s.subject_id : ''] || '') + ' · ' + esc(s ? s.session_date : '') + ' · ' + esc(s ? s.instructor : '') + '</p>' +
+              '<p style="margin:0;font-size:14px">' + esc(SUBJ[s ? s.subject_id : ''] || '') + ' · ' + esc(s ? s.session_date : '') + ' · ' + esc(tn(s ? s.instructor : '')) + '</p>' +
               '</div>';
             $('#gateForm').hidden = true;
             msg.hidden = true;

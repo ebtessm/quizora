@@ -121,6 +121,7 @@
     if (window.QZ_NAMES && window.QZ_NAMES.norm) return window.QZ_NAMES.norm(v);
     return String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim();
   }
+  function tn(v) { return (window.QZ_NAMES && window.QZ_NAMES.pick) ? window.QZ_NAMES.pick(null, v) : v; }
   function rowWord(n) { return n === 1 ? 'صف واحد' : (n === 2 ? 'صفان' : (n <= 10 ? n + ' صفوف' : n + ' صفًا')); }
   function trainerDirectory() {
     return get('instructors?select=full_name').then(function (rows) {
@@ -184,7 +185,7 @@
         '<td>' + esc(it.day) + '</td>' +
         '<td dir="ltr">' + esc(it.date || '') + '</td>' +
         '<td dir="ltr">' + esc(it.material) + '</td>' +
-        '<td class="mid">' + esc(it.instructor) + '</td>' +
+        '<td class="mid">' + esc(tn(it.instructor)) + '</td>' +
         '<td>' + minutesText(it.duration && it.duration.minutes) + '</td></tr>';
     }).join('');
     $('#previewTable').innerHTML = head + '<tbody>' + body + '</tbody>';
@@ -272,7 +273,7 @@
       return '<tr><td>' + s.dayNo + '</td>' +
         '<td dir="ltr">' + esc(s.date) + '</td>' +
         '<td dir="ltr">' + esc(s.material) + '</td>' +
-        '<td class="mid">' + esc(s.instructor) + '</td>' +
+        '<td class="mid">' + esc(tn(s.instructor)) + '</td>' +
         '<td>' + minutesText(s.minutes) + '</td>' +
         '<td>' + state + '</td>' +
         '<td><button class="btn btn-ghost mat-btn" type="button" data-mat="' + esc(s.id) + '">' +
@@ -347,7 +348,8 @@
       var sel = $('#groupSel');
       if (sel) { window.QZ_GROUPS.fill(sel, GROUP); GROUP = sel.value || GROUP; }
     }).catch(function () {}) : Promise.resolve();
-    return ready.then(loadSubjects).then(refresh).then(function () {
+    var names = (window.QZ_NAMES && window.QZ_NAMES.load) ? window.QZ_NAMES.load() : Promise.resolve({});
+    return Promise.all([ready, names]).then(function () { return loadSubjects(); }).then(refresh).then(function () {
       if (window.QZ_CODES && window.QZ_CODES.initCodes) return window.QZ_CODES.initCodes();
     }).catch(function (e) {
       say(e.message || 'تعذر تحميل الجلسات.', 'err');
@@ -506,7 +508,7 @@
     sel.innerHTML = Object.keys(SUBJ).map(function (k) {
       return '<option value="' + esc(k) + '"' + (k === s.subjectId ? ' selected' : '') + '>' + esc(SUBJ[k]) + '</option>';
     }).join('');
-    $('#edInstructor').value = s.instructor || '';
+    $('#edInstructor').value = tn(s.instructor) || '';
     $('#edDate').value = String(s.date || '').slice(0, 10);
     $('#edMinutes').value = s.minutes || 45;
     var m = $('#edMsg');

@@ -7,6 +7,9 @@
   var S = window.QUIZORA_STORE;
   var STORE_KEY = 'quizora-course-state-v1';
   var TEST_KEY = 'quizora-course-test-v1';
+
+  /* اسم المدرب الرسمي من دليل المدربين */
+  function tn(v) { return (window.QZ_NAMES && window.QZ_NAMES.pick) ? window.QZ_NAMES.pick(null, v) : v; }
   var PREVIEW_KEY = 'quizora-course-preview-v1';
   var SETTINGS_KEY = 'quizora-course-settings-v1';
 
@@ -331,7 +334,7 @@
         '<div>' + I.calendar + ' <span>' + s.weekday + ' ' + arDate(s.date) + '</span></div>' +
         '<div>' + I.clock + ' <span>' + s.time + '</span></div>' +
         '<div>' + I.book + ' <span>' + esc(C.subjects[s.subject].name) + (s.pagesLabel ? ' · ' + s.pagesLabel : (s.hasFile ? ' · ملف كامل' : ' · بدون كتاب')) + '</span></div>' +
-        '<div>' + I.user + ' <span>' + esc(s.instructor) + '</span></div>';
+        '<div>' + I.user + ' <span>' + esc(tn(s.instructor)) + '</span></div>';
 
       return '' +
         '<article class="card' + (isOpen ? '' : ' is-locked') + (s.missing ? ' is-missing' : '') + '" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
@@ -426,7 +429,7 @@
         '<td>' + s.weekday + ' ' + arDate(s.date) + '</td>' +
         '<td>' + esc(s.time) + '</td>' +
         '<td>' + esc(s.subjectName) + '</td>' +
-        '<td>' + esc(s.instructor) + '</td>' +
+        '<td>' + esc(tn(s.instructor)) + '</td>' +
         '<td>' + stateCell + '</td>' +
         '<td>' + (isOpen && !s.missing && s.hasFile ? '<a class="btn btn-quiet btn-sm" href="#/session/' + s.id + '/material">المادة</a>' : '') + '</td>' +
       '</tr>';
@@ -562,7 +565,7 @@
           (s.hasBook ? '<span>' + I.book + ' صفحات الكتاب ' + s.pagesLabel + ' · ' + s.pageCount + ' صفحة</span>'
             : s.hasFile ? '<span>' + I.book + ' ملف المادة كامل</span>'
             : '<span>' + I.warn + ' لا يوجد ملف مادة لهذه الجلسة</span>') +
-          '<span>' + I.user + ' ' + esc(s.instructor) + '</span>' +
+          '<span>' + I.user + ' ' + esc(tn(s.instructor)) + '</span>' +
           (p.best ? '<span>' + I.check + ' أفضل نتيجة ' + p.best.score + '/' + p.best.total + '</span>' : '') +
         '</div>' +
       '</section>';

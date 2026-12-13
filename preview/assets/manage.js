@@ -5,6 +5,8 @@
   var state = { group: 'G1', sessions: [], subjects: [], current: null, codes: [] };
 
   function el(id) { return document.getElementById(id); }
+  /* اسم المدرب الرسمي من دليل المدربين */
+  function tn(v) { return (window.QZ_NAMES && window.QZ_NAMES.pick) ? window.QZ_NAMES.pick(null, v) : v; }
   function esc(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -74,7 +76,9 @@
   function loadSessions() {
     el('rows').innerHTML = '<tr><td colspan="8" class="muted">جار التحميل…</td></tr>';
     var group = state.group;
-    api('manage_sessions', { group: group }).then(function (r) {
+    var names = (window.QZ_NAMES && window.QZ_NAMES.load) ? window.QZ_NAMES.load() : Promise.resolve({});
+    Promise.all([api('manage_sessions', { group: group }), names]).then(function (res) {
+      var r = res[0];
       if (group !== state.group) return;
       if (!Array.isArray(r)) {
         el('rows').innerHTML = '<tr><td colspan="8" class="err">' + esc((r && r.error) || 'تعذر التحميل') + '</td></tr>';
@@ -92,7 +96,7 @@
           '<td data-l="اليوم">' + esc(s.day_no) + ' · ' + esc(s.weekday || '') + '</td>' +
           '<td data-l="التاريخ">' + esc(toDmy(s.session_date)) + '<div class="muted">' + esc(String(s.start_time || '').slice(0, 5)) + ' – ' + esc(String(s.end_time || '').slice(0, 5)) + '</div></td>' +
           '<td data-l="المادة">' + esc(s.subject_name) + '</td>' +
-          '<td data-l="المدرب">' + esc(s.instructor) + '</td>' +
+          '<td data-l="المدرب">' + esc(tn(s.instructor)) + '</td>' +
           '<td data-l="مدة اختبار قبل">' + esc(s.pre_test_minutes != null ? s.pre_test_minutes : s.test_minutes) + ' د</td>' +
           '<td data-l="مدة اختبار بعد">' + esc(s.post_test_minutes != null ? s.post_test_minutes : s.test_minutes) + ' د</td>' +
           '<td data-l="ملف المادة">' + mat + '</td>' +
@@ -163,7 +167,7 @@
     if (hd && hd.firstChild) hd.firstChild.nodeValue = 'تعديل الجلسة ';
     el('editTitle').textContent = '— ' + s.day_no + ' · ' + s.session_date;
     el('fSubject').value = s.subject_id;
-    el('fInstructor').value = s.instructor || '';
+    el('fInstructor').value = tn(s.instructor) || '';
     el('fDate').value = toDmy(s.session_date);
     el('fPre').value = s.pre_test_minutes != null ? s.pre_test_minutes : (s.test_minutes || 10);
     el('fPost').value = s.post_test_minutes != null ? s.post_test_minutes : (s.test_minutes || 10);
