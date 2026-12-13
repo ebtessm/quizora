@@ -347,6 +347,15 @@
       { label: 'متوسط الزمن', width: 12 }
     ];
 
+    var SUM_COLS = [
+      { label: '#', width: 6 },
+      { label: 'المجموعة', width: 22, align: 'right' },
+      { label: 'عدد المحاولات', width: 13 },
+      { label: 'متوسط النسبة', width: 13, type: 'percent' },
+      { label: 'أفضل نتيجة', width: 12, type: 'percent' },
+      { label: 'متوسط الزمن', width: 13 }
+    ];
+
     function attCells(r) {
       return [r.n, r.trainee, r.group, r.day, r.date, r.subject, r.title, r.score, r.total, r.pct === null ? '' : r.pct / 100, r.dur, r.submitted];
     }
@@ -389,12 +398,12 @@
             count: tt.count, best: tt.bestPct / 100, avgPct: tt.avgPct / 100, avgDur: rHms(tt.avgSec)
           };
         }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
-        sections.push({ sheetName: 'محاولات المتدرب', title: 'محاولات المتدرب', columns: ATT_COLS, rows: trows.map(function (r) { return { cells: attCells(r) }; }), totals: attTotalsRow(overall) });
         sections.push({
-          sheetName: 'تفصيل الجلسات', title: 'تفصيل جلسة جلسة', columns: SES_COLS,
+          sheetName: 'ملخص الجلسات', title: 'ملخص جلسات المتدرب', columns: SES_COLS,
           rows: sesRows.map(function (r) { return { cells: [r.n, r.group, r.day, r.date, r.subject, r.title, r.count, r.best, r.avgPct, r.avgDur] }; }),
           totals: null
         });
+        sections.push({ sheetName: 'محاولات المتدرب', title: 'تفصيل محاولات المتدرب', columns: ATT_COLS, rows: trows.map(function (r) { return { cells: attCells(r) }; }), totals: attTotalsRow(overall) });
       } else if (kind === 'all') {
         var arows = list.map(attRow);
         overall = totalsOf(arows);
@@ -403,12 +412,22 @@
         sections.push({ sheetName: 'الإجمالي', title: 'إجمالي كل المجموعات', columns: ATT_COLS, rows: arows.map(function (r) { return { cells: attCells(r) }; }), totals: attTotalsRow(overall) });
         var gids = [];
         arows.forEach(function (r) { if (gids.indexOf(r.group) < 0) gids.push(r.group); });
-        gids.forEach(function (g) {
+        (cat.groups || []).forEach(function (g) { if (gids.indexOf(g.id) < 0) gids.push(g.id); });
+        gids.sort();
+        var sumRows = gids.map(function (g, i) {
           var gr = arows.filter(function (r) { return r.group === g; });
           var gt = totalsOf(gr);
           var gname = ((cat.groups || []).filter(function (x) { return x.id === g; })[0] || {}).name || g;
+          return { cells: [i + 1, gname + ' (' + g + ')', gt.count, gt.count ? gt.avgPct / 100 : 0, gt.count ? gt.bestPct / 100 : 0, gt.count ? rHms(gt.avgSec) : '00:00:00'] };
+        });
+        sections.push({ sheetName: 'ملخص المجموعات', title: 'ملخص المجموعات', columns: SUM_COLS, rows: sumRows, totals: null });
+        gids.forEach(function (g) {
+          var gr = arows.filter(function (r) { return r.group === g; });
+          if (!gr.length) return;
+          var gt = totalsOf(gr);
+          var gname = ((cat.groups || []).filter(function (x) { return x.id === g; })[0] || {}).name || g;
           sections.push({
-            sheetName: 'مجموعة ' + g, title: 'المجموعة: ' + gname, columns: ATT_COLS,
+            sheetName: 'تفصيل ' + g, title: 'تفصيل محاولات: ' + gname, columns: ATT_COLS,
             rows: gr.map(function (r, i) { var c = attCells(r); c[0] = i + 1; return { cells: c }; }),
             totals: attTotalsRow(gt)
           });
@@ -484,7 +503,16 @@
         '.foot{margin-top:14px;border-top:1px solid #dbe3ee;padding-top:6px;color:#5c6b80;font-size:9px;display:flex;justify-content:space-between}' +
         'thead{display:table-header-group}tr{page-break-inside:avoid}';
 
-      function tableFor(sec) {
+      function tableFor(sec, chunkTitle) {
+        if (sec.rows.length > 25) {
+          var out = [], start = 0, part = 1;
+          while (start < sec.rows.length) {
+            var piece = { columns: sec.columns, rows: sec.rows.slice(start, start + 25), totals: null };
+            out.push('<h2>' + esc(part === 1 ? (chunkTitle || sec.title) : ((chunkTitle || sec.title) + ' — تابع')) + '</h2>' + tableFor(piece));
+            start += 25; part++;
+          }
+          return out.join('');
+        }
         if (!sec.rows.length) return '<p style="color:#5c6b80">لا توجد صفوف.</p>';
         var head = sec.columns.map(function (c) { return '<th' + (c.align === 'right' ? '' : ' class="num"') + '>' + esc(c.label) + '</th>'; }).join('');
         var body = sec.rows.map(function (row) {
@@ -516,8 +544,8 @@
         '<div class="card"><b>' + t.bestPct + '%</b><span>أفضل نتيجة</span></div>' +
         '<div class="card"><b>' + rHms(t.avgSec) + '</b><span>متوسط الزمن</span></div>' +
         '</div>' +
-        rep.sections.map(function (sec, i) {
-          return (rep.sections.length > 1 ? '<h2>' + esc(sec.title) + '</h2>' : '') + tableFor(sec);
+        rep.sections.map(function (sec) {
+          return tableFor(sec, rep.sections.length > 1 ? sec.title : null);
         }).join('') +
         '<div class="foot"><span>كويزورا — تقرير آلي من قاعدة البيانات</span><span>أُصدر في <span dir="ltr">' + rep.issued + '</span></span></div>' +
         '</body></html>';
