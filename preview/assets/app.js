@@ -1238,7 +1238,7 @@
         playFeedback(L.isCorrect(s.quiz[i], activeTest.answers[i]));
         render();
       }
-      if (q && q.answer === undefined && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
+      if (q && (q.answer === undefined || q.answer === null) && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
         window.QUIZORA_API.revealAnswer(q.id).then(function (r) {
           if (r) q.answer = r.answer;
           show();
