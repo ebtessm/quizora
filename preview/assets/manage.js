@@ -43,7 +43,7 @@
         el('lvAdd').disabled = !canManageLeaves();
         loadLeaveTrainees();
         loadSubjects();
-        loadGroups().then(function () { loadSessions(); });
+        safeLoadGroups().then(function () { loadSessions(); });
         loadTrainers();
         loadLeaves();
         loadExams();
@@ -65,13 +65,18 @@
 
   /* ---------------- data ---------------- */
   function loadGroups() {
-    if (!window.QZ_GROUPS) return Promise.resolve();
+    try {
+      if (!window.QZ_GROUPS || !window.QZ_GROUPS.load) return Promise.resolve();
+    } catch (e) { return Promise.resolve(); }
     return window.QZ_GROUPS.load().then(function () {
       var sel = el('group');
       var prev = state.group || sel.value || 'G1';
       window.QZ_GROUPS.fill(sel, prev);
       state.group = sel.value || prev;
     }).catch(function () {});
+  }
+  function safeLoadGroups() {
+    try { return loadGroups(); } catch (e) { return Promise.resolve(); }
   }
 
   function loadSubjects() {
