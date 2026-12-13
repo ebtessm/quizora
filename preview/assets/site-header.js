@@ -60,6 +60,7 @@
         '<a href="index.html" style="font-size:14.5px;font-weight:700;padding:9px 20px;border-radius:10px;border:1px solid #13315c;color:#13315c;text-decoration:none">تسجيل الدخول</a>';
     } else if (tok()) {
       left.innerHTML = '<span class="qz-who">الحساب: <b>' + esc(mail() || 'مسجل') + '</b></span>' +
+        '<button type="button" id="qzHdrPw">تغيير كلمة المرور</button>' +
         '<button type="button" id="qzHdrOut">خروج</button>';
     } else {
       left.innerHTML = '<span class="qz-who">غير مسجل</span>' +
@@ -119,6 +120,7 @@
     }
     if (tok()) {
       left.innerHTML = '<span class="qz-who">الحساب: <b>' + esc(mail() || 'مسجل') + '</b></span>' +
+        '<button type="button" id="qzHdrPw">تغيير كلمة المرور</button>' +
         '<button type="button" id="qzHdrOut">خروج</button>';
     } else {
       left.innerHTML = '<span class="qz-who">غير مسجل</span>' +
@@ -131,6 +133,85 @@
     if (out) out.addEventListener('click', function () {
       try { sessionStorage.removeItem(TK); sessionStorage.removeItem(EM); } catch (e) {}
       location.replace('index.html');
+    });
+    var pw = left.querySelector('#qzHdrPw');
+    if (pw) pw.addEventListener('click', openChangePassword);
+  }
+
+  /* ------------------------- تغيير كلمة المرور ------------------------- */
+  function cfg() {
+    var c = window.QUIZORA_CONFIG || {};
+    return { base: String(c.supabaseUrl || '').replace(/\/+$/, ''), anon: String(c.supabaseAnonKey || '') };
+  }
+  function closeDialog() {
+    var ov = document.getElementById('qzPwOverlay');
+    if (ov) ov.parentNode.removeChild(ov);
+  }
+  function openChangePassword() {
+    if (document.getElementById('qzPwOverlay')) return;
+    var ov = document.createElement('div');
+    ov.id = 'qzPwOverlay';
+    ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(19,49,92,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px');
+    ov.innerHTML =
+      '<div role="dialog" aria-modal="true" aria-labelledby="qzPwTitle" style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;box-shadow:0 24px 60px rgba(19,49,92,.28);font-family:inherit" dir="rtl">' +
+        '<h2 id="qzPwTitle" style="margin:0 0 4px;font-size:19px;color:#13315c">تغيير كلمة المرور</h2>' +
+        '<p style="margin:0 0 14px;color:#5c6b80;font-size:13px">الحساب: <b>' + esc(mail() || '') + '</b></p>' +
+        '<label style="display:block;margin-bottom:10px;font-size:13px;color:#31405a">كلمة المرور الحالية' +
+          '<input type="password" id="qzPwCur" autocomplete="current-password" style="display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid #dbe3ee;border-radius:10px;font:inherit" dir="ltr"></label>' +
+        '<label style="display:block;margin-bottom:10px;font-size:13px;color:#31405a">كلمة المرور الجديدة' +
+          '<input type="password" id="qzPwNew" autocomplete="new-password" style="display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid #dbe3ee;border-radius:10px;font:inherit" dir="ltr"></label>' +
+        '<label style="display:block;margin-bottom:10px;font-size:13px;color:#31405a">تأكيد كلمة المرور الجديدة' +
+          '<input type="password" id="qzPwNew2" autocomplete="new-password" style="display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid #dbe3ee;border-radius:10px;font:inherit" dir="ltr"></label>' +
+        '<div id="qzPwMsg" style="min-height:20px;font-size:13px;margin:4px 0 10px"></div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-start">' +
+          '<button type="button" id="qzPwSave" style="background:#13315c;color:#fff;border:0;border-radius:10px;padding:11px 22px;font:inherit;font-weight:700;cursor:pointer">حفظ</button>' +
+          '<button type="button" id="qzPwCancel" style="background:#f2f5fa;color:#31405a;border:1px solid #dbe3ee;border-radius:10px;padding:11px 18px;font:inherit;cursor:pointer">إلغاء</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var msg = ov.querySelector('#qzPwMsg');
+    function say(text, color) { msg.textContent = text; msg.style.color = color || '#ed313e'; }
+    ov.querySelector('#qzPwCancel').addEventListener('click', closeDialog);
+    ov.addEventListener('click', function (e) { if (e.target === ov) closeDialog(); });
+    var cur = ov.querySelector('#qzPwCur');
+    cur.focus();
+
+    ov.querySelector('#qzPwSave').addEventListener('click', function () {
+      var btn = this;
+      var c = cfg();
+      var oldPass = cur.value;
+      var p1 = ov.querySelector('#qzPwNew').value;
+      var p2 = ov.querySelector('#qzPwNew2').value;
+      if (!oldPass) { say('اكتب كلمة المرور الحالية.'); return; }
+      if (p1.length < 8) { say('كلمة المرور الجديدة لازم ٨ حروف على الأقل.'); return; }
+      if (p1 !== p2) { say('كلمة المرور الجديدة وتأكيدها مش متطابقين.'); return; }
+      if (p1 === oldPass) { say('كلمة المرور الجديدة لازم تختلف عن الحالية.'); return; }
+      if (!c.base || !c.anon) { say('تعذّر الاتصال بقاعدة البيانات.'); return; }
+      say('جارٍ التحقق…', '#5c6b80');
+      btn.disabled = true;
+      var email = mail();
+      fetch(c.base + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: c.anon, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: oldPass })
+      }).then(function (r) {
+        if (!r.ok) throw new Error('current');
+        return r.json();
+      }).then(function () {
+        return fetch(c.base + '/auth/v1/user', {
+          method: 'PUT',
+          headers: { apikey: c.anon, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: p1 })
+        });
+      }).then(function (r) {
+        if (!r.ok) throw new Error('update');
+        say('تم تغيير كلمة المرور بنجاح.', '#0f766e');
+        setTimeout(closeDialog, 1400);
+      }).catch(function (e) {
+        btn.disabled = false;
+        if (e && e.message === 'current') say('كلمة المرور الحالية غير صحيحة.');
+        else say('تعذّر تغيير كلمة المرور. جرّب تاني.');
+      });
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
