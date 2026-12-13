@@ -128,6 +128,12 @@
       if (p.start !== undefined && /^\d{1,2}:\d{2}$/.test(String(p.start).trim())) {
         var hm = String(p.start).trim().split(':');
         body.start_time = ('0' + hm[0]).slice(-2) + ':' + hm[1] + ':00';
+        /* وقت النهاية يتحرك مع وقت البداية بنفس المدة */
+        var mins = Number(p.minutes);
+        if (mins > 0) {
+          var total = (Number(hm[0]) * 60 + Number(hm[1]) + mins) % (24 * 60);
+          body.end_time = ('0' + Math.floor(total / 60)).slice(-2) + ':' + ('0' + (total % 60)).slice(-2) + ':00';
+        }
       }
       if (p.pre_minutes !== undefined && p.pre_minutes !== '') body.pre_test_minutes = Number(p.pre_minutes);
       if (p.post_minutes !== undefined && p.post_minutes !== '') body.post_test_minutes = Number(p.post_minutes);

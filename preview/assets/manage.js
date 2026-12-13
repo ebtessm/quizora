@@ -139,6 +139,13 @@
     });
   }
 
+  /* مدة الجلسة بالدقايق من وقت البداية والنهاية */
+  function minutesBetween(a, b) {
+    function m(t) { var p = String(t || '').split(':'); return (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0); }
+    var d = m(b) - m(a);
+    return d > 0 ? d : null;
+  }
+
   function toIso(v) {
     var t = String(v || '').trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
@@ -229,7 +236,7 @@
       if (!el('fSubject').value) { el('editErr').textContent = 'المادة مطلوبة.'; return; }
       api('session_create', {
         group: state.group, subject: el('fSubject').value, instructor: el('fInstructor').value,
-        date: iso, start: (state.groupRow && state.groupRow.start_time) || null,
+        date: iso, start: (el('fStart').value || (state.groupRow && state.groupRow.start_time) || null),
         minutes: (state.groupRow && state.groupRow.duration_minutes) || 45
       }).then(function (r) {
         if (r && r.error) { el('editErr').textContent = r.error; return; }
@@ -245,6 +252,7 @@
       instructor: el('fInstructor').value,
       date: toIso(el('fDate').value),
       start: el('fStart').value,
+      minutes: minutesBetween(s.start_time, s.end_time),
       pre_minutes: el('fPre').value,
       post_minutes: el('fPost').value,
       by: 'instructor'
