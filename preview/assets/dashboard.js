@@ -302,6 +302,7 @@
       return {
         n: i + 1,
         trainee: traineeName(r),
+        gid: se.group_id || r.group_id || '',
         group: groupLabel(se.group_id || r.group_id || ''),
         day: se.day_no || '',
         date: dmyText(se.session_date),
@@ -417,23 +418,21 @@
         meta = 'كل المجموعات   ·   ' + period + '   ·   عدد المحاولات: ' + arows.length;
         sections.push({ sheetName: 'الإجمالي', title: 'إجمالي كل المجموعات', columns: ATT_COLS, rows: arows.map(function (r) { return { cells: attCells(r) }; }), totals: attTotalsRow(overall) });
         var gids = [];
-        arows.forEach(function (r) { if (gids.indexOf(r.group) < 0) gids.push(r.group); });
-        (cat.groups || []).forEach(function (g) { if (gids.indexOf(g.id) < 0) gids.push(g.id); });
+        (cat.groups || []).forEach(function (g) { gids.push(g.id); });
+        arows.forEach(function (r) { if (r.gid && gids.indexOf(r.gid) < 0) gids.push(r.gid); });
         gids.sort();
         var sumRows = gids.map(function (g, i) {
-          var gr = arows.filter(function (r) { return r.group === g; });
+          var gr = arows.filter(function (r) { return r.gid === g; });
           var gt = totalsOf(gr);
-          var gname = ((cat.groups || []).filter(function (x) { return x.id === g; })[0] || {}).name || g;
-          return { cells: [i + 1, gname + ' (' + g + ')', gt.count, gt.count ? gt.avgPct / 100 : 0, gt.count ? gt.bestPct / 100 : 0, gt.count ? rHms(gt.avgSec) : '00:00:00'] };
+          return { cells: [i + 1, groupLabel(g), gt.count, gt.count ? gt.avgPct / 100 : 0, gt.count ? gt.bestPct / 100 : 0, gt.count ? rHms(gt.avgSec) : '00:00:00'] };
         });
         sections.push({ sheetName: 'ملخص المجموعات', title: 'ملخص المجموعات', columns: SUM_COLS, rows: sumRows, totals: null });
         gids.forEach(function (g) {
-          var gr = arows.filter(function (r) { return r.group === g; });
+          var gr = arows.filter(function (r) { return r.gid === g; });
           if (!gr.length) return;
           var gt = totalsOf(gr);
-          var gname = ((cat.groups || []).filter(function (x) { return x.id === g; })[0] || {}).name || g;
           sections.push({
-            sheetName: 'تفصيل ' + g, title: 'تفصيل محاولات: ' + gname, columns: ATT_COLS,
+            sheetName: 'تفصيل ' + g, title: 'تفصيل محاولات: ' + groupLabel(g), columns: ATT_COLS,
             rows: gr.map(function (r, i) { var c = attCells(r); c[0] = i + 1; return { cells: c }; }),
             totals: attTotalsRow(gt)
           });
