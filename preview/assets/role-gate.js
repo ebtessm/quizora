@@ -20,13 +20,19 @@
 
   var ROLE = null;
 
+  var HOME = { data_entry: 'manage.html', trainer: 'dashboard.html', viewer: 'dashboard.html' };
+
   function blockPage(role) {
+    var home = HOME[role] || 'dashboard.html';
+    var here = window.QZ_ROLES ? window.QZ_ROLES.pageOf(location.pathname) : '';
+    if (here === 'dashboard.html' && home !== 'dashboard.html') { location.replace(home); return; }
+
     var main = document.querySelector('main') || document.body;
     main.innerHTML =
       '<div style="max-width:560px;margin:60px auto;padding:28px;border:1px solid #dbe3ee;border-radius:16px;background:#fff;text-align:center;font-family:inherit" dir="rtl">' +
         '<h1 style="margin:0 0 10px;font-size:22px;color:#13315c">غير مصرح لك بالدخول لهذه الصفحة</h1>' +
         '<p style="color:#5c6b80;margin:0 0 18px">الحساب: <b>' + (mail() || '') + '</b> · الدور: <b>' + (role || 'غير معروف') + '</b></p>' +
-        '<a href="dashboard.html" style="display:inline-block;background:#13315c;color:#fff;text-decoration:none;padding:11px 22px;border-radius:10px;font-weight:700">الرجوع إلى لوحة المدرب</a>' +
+        '<a href="' + home + '" style="display:inline-block;background:#13315c;color:#fff;text-decoration:none;padding:11px 22px;border-radius:10px;font-weight:700">الرجوع إلى الصفحة المسموحة</a>' +
       '</div>';
   }
 
