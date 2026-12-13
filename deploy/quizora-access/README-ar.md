@@ -20,6 +20,7 @@
 | ١٠ | `19-portal-anon-fix.sql` | إصلاح بوابة المتدرب للزائر: سياسات كانت بترجع 401، ودالة `qz_visit` لتسجيل الزيارة بدون 409 |
 | ١١ | `20-write-permissions.sql` | سدّ ثغرة الكتابة: تعديل بنك الأسئلة بقى للأدمن والمشرف ومدخل البيانات بس |
 | ١٢ | `21-rls-enable.sql` | تشغيل RLS على ٨ جداول كانت مفتوحة: answers · attempt_drafts · audit_log · code_entries · groups · settings · instructor_alias · session_grants |
+| ١٣ | `22-demo-admin-no-delete.sql` | حساب العرض `admin@quizora.app`: منع الحذف نهائيًا (محاولات · جلسات · مجموعات · حسابات) على مستوى الدوال والتريجرز، مع بقاء الإضافة والتعديل والقراءة |
 
 ## ملاحظات مهمة
 
