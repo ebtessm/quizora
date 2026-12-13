@@ -205,6 +205,15 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
+
+  function dmy(v) {
+    if (!v) return '';
+    var s = String(v);
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[3] + '/' + m[2] + '/' + m[1];
+    return s;
+  }
+
   function attendanceRows() {
     return get('attendance_view?select=*&group_id=eq.' + enc(GROUP) + '&order=session_date.asc,code.asc')
       .then(function (rows) { return rows || []; });
@@ -223,7 +232,7 @@
         '<td class="mid">' + esc(r.name || '') + '</td>' +
         '<td class="mid">' + esc(r.job_title || '') + '</td>' +
         '<td class="mid">' + esc(r.department || '') + '</td>' +
-        '<td dir="ltr">' + esc(r.session_date || '') + '</td>' +
+        '<td dir="ltr">' + esc(dmy(r.session_date)) + '</td>' +
         '<td dir="ltr">' + esc(hhmm(r.entered_at)) + '</td>' +
         '</tr>';
     }).join('');
@@ -234,7 +243,7 @@
     var data = [head].concat(rows.map(function (r) {
       return [
         r.day_no, r.code, r.active ? 'نشط' : 'موقوف', r.name || '', r.job_title || '',
-        r.department || '', r.session_date || '', hhmm(r.entered_at), r.entries || 0,
+        r.department || '', dmy(r.session_date), hhmm(r.entered_at), r.entries || 0,
         SUBJ[r.subject_id] || '', tn(r.instructor)
       ];
     }));

@@ -453,6 +453,24 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
 
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function dmy(v) {
+    if (!v) return '';
+    var s = String(v);
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[3] + '/' + m[2] + '/' + m[1];
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return s;
+    return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function hhmmOf(v) {
+    if (!v) return '';
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return String(v);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
   function csvTable(rows) {
     return new Blob(['\ufeff' + rows.map(function (row) {
       return row.map(function (v) {
@@ -470,7 +488,7 @@
       if (!Array.isArray(r)) { el('codesErr').textContent = 'تعذّر تصدير الأكواد.'; return; }
       if (!r.length) { el('codesErr').textContent = 'لا توجد أكواد للتصدير.'; return; }
       var data = [['الكود', 'الاسم', 'المسمى الوظيفي', 'الإدارة', 'الحالة', 'وقت الدخول', 'اليوم', 'التاريخ', 'رمز المادة']];
-      r.forEach(function (c) { data.push([c.code, c.full_name, c.job_title, c.department, c.state, c.entered_at, c.day_no, c.session_date, c.subject_id]); });
+      r.forEach(function (c) { data.push([c.code, c.full_name, c.job_title, c.department, c.state, hhmmOf(c.entered_at), c.day_no, dmy(c.session_date), c.subject_id]); });
       var blob = format === 'xlsx' ? window.QUIZORA_IMPORT.writeXlsx(data, { sheetName: 'الأكواد' }) : csvTable(data);
       downloadTable(blob, 'quizora-codes-' + group + '.' + format);
     }).catch(function () { el('codesErr').textContent = 'تعذّر تصدير الأكواد.'; });

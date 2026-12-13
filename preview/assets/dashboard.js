@@ -154,7 +154,7 @@
   function basisLabel() { return filter.basis === 'session' ? 'حسب الجلسة' : 'حسب التسليم'; }
   function rangeLabel() {
     if (!filter.from && !filter.to) return '';
-    return ' · ' + basisLabel() + ' · من ' + (filter.from || 'البداية') + ' إلى ' + (filter.to || 'الآن');
+    return ' · ' + basisLabel() + ' · من ' + (dmyText(filter.from) || 'البداية') + ' إلى ' + (dmyText(filter.to) || 'الآن');
   }
 
   function filtered() {
