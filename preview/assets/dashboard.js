@@ -115,6 +115,85 @@
   root.QUIZORA_DASH = PURE;
   if (typeof module !== 'undefined' && module.exports) module.exports = PURE;
 
+
+  /* ============================ تقرير PDF ====================================
+     الأنماط والدالة على مستوى الملف حتى تُختبر من صفحة مستقلة:
+     رأس الجدول يتكرر في أول كل صفحة، والصف لا يُقطع بين صفحتين،
+     ولا يوجد أي تقسيم يدوي للصفوف (كل قسم جدول واحد). */
+  var REPORT_CSS = '@page{size:A4;margin:12mm 10mm 14mm}' +
+    '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'html,body{margin:0;padding:0}' +
+    'body{font-family:"Noto Sans Arabic","Segoe UI",sans-serif;color:#1b2430;font-size:9.6px}' +
+    '.top{display:flex;align-items:center;gap:10px;border-bottom:3px solid #13315c;padding-bottom:10px}' +
+    '.brand{display:flex;align-items:center;gap:8px}.brand img{width:44px;height:44px;display:block}' +
+    '.brand b{font-size:20px;color:#13315c;display:block;line-height:1.1}' +
+    '.brand small{display:block;color:#5c6b80;font-size:10px}' +
+    'h1{font-size:15px;color:#13315c;margin:10px 0 6px}' +
+    'h2{font-size:12px;color:#13315c;margin:14px 0 5px;page-break-after:avoid;break-after:avoid}' +
+    '.meta{background:#f2f5fa;border:1px solid #dbe3ee;border-radius:6px;padding:6px 9px;margin-bottom:8px}' +
+    '.totals{display:flex;gap:8px;margin:8px 0 4px}' +
+    '.card{flex:1;border:1px solid #dbe3ee;border-radius:6px;padding:8px;text-align:center}' +
+    '.card b{display:block;color:#13315c;font-size:15px}.card span{color:#5c6b80;font-size:9px}' +
+    '.foot{margin-top:14px;border-top:1px solid #dbe3ee;padding-top:6px;color:#5c6b80;font-size:9px;display:flex;justify-content:space-between}' +
+    '.sec{page-break-inside:auto;break-inside:auto}' +
+    'table{width:100%;border-collapse:collapse;font-size:9px;margin:0 0 6px}' +
+    'thead{display:table-header-group}' +
+    'tfoot{display:table-row-group}' +
+    'thead th{background:#13315c;color:#fff;font-weight:600;padding:4px 3px;border:1px solid #13315c}' +
+    'thead tr.secrow th{background:#fff;color:#13315c;text-align:right;font-size:11px;padding:5px 6px}' +
+    'tbody td{padding:3px;border:1px solid #dbe3ee}tbody tr:nth-child(even) td{background:#f7f9fc}' +
+    'tfoot td{background:#e8eef6;font-weight:600;border:1px solid #b9c6da;padding:5px}' +
+    'tr,td,th{page-break-inside:avoid;break-inside:avoid}' +
+    '.num{text-align:center}';
+
+  function rHmsReport(sec) {
+    var v = Math.max(0, Math.round(Number(sec) || 0));
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(Math.floor(v / 3600)) + ':' + p(Math.floor((v % 3600) / 60)) + ':' + p(v % 60);
+  }
+
+  function reportHtml(rep) {
+    var t = rep.overall || { count: 0, avgPct: 0, bestPct: 0, avgSec: 0 };
+    function tableFor(sec, title) {
+      var titleHtml = title ? '<h2>' + esc(title) + '</h2>' : '';
+      if (!sec.rows.length) return titleHtml + '<p style="color:#5c6b80">لا توجد صفوف.</p>';
+      var head = sec.columns.map(function (c) { return '<th' + (c.align === 'right' ? '' : ' class="num"') + '>' + esc(c.label) + '</th>'; }).join('');
+      var body = sec.rows.map(function (row) {
+        return '<tr>' + row.cells.map(function (v, ci) {
+          var c = sec.columns[ci] || {};
+          var val = (typeof v === 'number' && c.type === 'percent') ? (Math.round(v * 1000) / 10 + '%') : (v === null || v === undefined ? '' : v);
+          var cls = c.align === 'right' ? '' : ' class="num"';
+          var inner = (ci === sec.columns.length - 1 && typeof v === 'string') ? '<span dir="ltr">' + esc(val) + '</span>' : esc(val);
+          return '<td' + cls + '>' + inner + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      var foot = sec.totals ? '<tfoot><tr>' + sec.totals.map(function (v, ci) {
+        var c = sec.columns[ci] || {};
+        var val = (typeof v === 'number' && c.type === 'percent') ? (Math.round(v * 1000) / 10 + '%') : (v === null || v === undefined ? '' : v);
+        return '<td class="num">' + esc(val) + '</td>';
+      }).join('') + '</tr></tfoot>' : '';
+      var titleRow = title ? '<tr class="secrow"><th colspan="' + sec.columns.length + '">' + esc(title) + '</th></tr>' : '';
+      return '<div class="sec">' + (title ? '' : titleHtml) + '<table><thead>' + titleRow + '<tr>' + head + '</tr></thead><tbody>' + body + '</tbody>' + foot + '</table></div>';
+    }
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير نتائج — مواهب</title><style>' + REPORT_CSS + '</style></head><body>' +
+      '<div class="top"><div class="brand">' + (root.QZ_LOGO ? '<img src="' + root.QZ_LOGO + '" alt="مواهب">' : '') +
+      '<div><b>مواهب</b><small>بوابة التدريب</small></div></div>' +
+      '<div style="margin-inline-start:auto;text-align:left;color:#5c6b80">تقرير نتائج المدرب<br>تاريخ الإصدار: <span dir="ltr">' + rep.issued + '</span></div></div>' +
+      '<h1>' + esc(rep.heading) + '</h1>' +
+      '<div class="meta">' + esc(rep.meta) + '</div>' +
+      '<div class="totals">' +
+      '<div class="card"><b>' + t.count + '</b><span>عدد المحاولات</span></div>' +
+      '<div class="card"><b>' + t.avgPct + '%</b><span>متوسط النسبة</span></div>' +
+      '<div class="card"><b>' + t.bestPct + '%</b><span>أفضل نتيجة</span></div>' +
+      '<div class="card"><b>' + rHmsReport(t.avgSec) + '</b><span>متوسط الزمن</span></div>' +
+      '</div>' +
+      rep.sections.map(function (sec) { return tableFor(sec, rep.sections.length > 1 ? sec.title : null); }).join('') +
+      '<div class="foot"><span>مواهب — تقرير آلي من قاعدة البيانات</span><span>أُصدر في <span dir="ltr">' + rep.issued + '</span></span></div>' +
+      '</body></html>';
+  }
+
+  root.QZ_REPORT_PDF = { build: reportHtml, css: REPORT_CSS };
+
   if (typeof document === 'undefined') return;
 
   /* ------------------------------- الواجهة --------------------------------- */
@@ -133,7 +212,6 @@
     if (!e) { try { e = sessionStorage.getItem('quizora-instructor-email') || ''; } catch (err) {} }
     return String(e).toLowerCase() === 'admin@talents.app';
   }
-
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -498,76 +576,7 @@
     function exportReportPdf() {
       var rep = buildReport();
       if (!rep.overall.count) { toast('لا توجد نتائج لتصديرها'); return; }
-      var t = rep.overall;
-      var css = '@page{size:A4;margin:12mm 10mm 14mm}' +
-        '*{box-sizing:border-box}' +
-        'body{font-family:"Noto Sans Arabic","Segoe UI",sans-serif;color:#1b2430;margin:0;font-size:10px}' +
-        '.top{display:flex;align-items:center;gap:10px;border-bottom:3px solid #13315c;padding-bottom:10px}' +
-        '.brand{display:flex;align-items:center;gap:8px}.brand img{width:44px;height:44px;display:block}' +
-        '.brand b{font-size:20px;color:#13315c;display:block;line-height:1.1}' +
-        '.brand small{display:block;color:#5c6b80;font-size:10px}' +
-        'h1{font-size:15px;color:#13315c;margin:10px 0 6px}' +
-        'h2{font-size:12px;color:#13315c;margin:14px 0 5px}' +
-        '.meta{background:#f2f5fa;border:1px solid #dbe3ee;border-radius:6px;padding:6px 9px;margin-bottom:8px}' +
-        'table{width:100%;border-collapse:collapse;font-size:9px;margin-bottom:4px}' +
-        'thead th{background:#13315c;color:#fff;font-weight:600;padding:4px 3px;border:1px solid #13315c}' +
-        'tbody td{padding:3px;border:1px solid #dbe3ee}tbody tr:nth-child(even) td{background:#f7f9fc}' +
-        '.num{text-align:center}' +
-        'tfoot td{background:#e8eef6;font-weight:600;border:1px solid #b9c6da;padding:6px 5px}' +
-        '.totals{display:flex;gap:8px;margin:8px 0 4px}' +
-        '.card{flex:1;border:1px solid #dbe3ee;border-radius:6px;padding:8px;text-align:center}' +
-        '.card b{display:block;color:#13315c;font-size:15px}.card span{color:#5c6b80;font-size:9px}' +
-        '.foot{margin-top:14px;border-top:1px solid #dbe3ee;padding-top:6px;color:#5c6b80;font-size:9px;display:flex;justify-content:space-between}' +
-        'thead{display:table-header-group}tr{page-break-inside:avoid}';
-
-      function tableFor(sec, chunkTitle) {
-        var titleHtml = chunkTitle ? '<h2>' + esc(chunkTitle) + '</h2>' : '';
-        if (sec.rows.length > 25) {
-          var out = [], start = 0, part = 1;
-          while (start < sec.rows.length) {
-            var piece = { columns: sec.columns, rows: sec.rows.slice(start, start + 25), totals: null };
-            out.push('<h2>' + esc(part === 1 ? (chunkTitle || sec.title) : ((chunkTitle || sec.title) + ' — تابع')) + '</h2>' + tableFor(piece));
-            start += 25; part++;
-          }
-          return out.join('');
-        }
-        if (!sec.rows.length) return titleHtml + '<p style="color:#5c6b80">لا توجد صفوف.</p>';
-        var head = sec.columns.map(function (c) { return '<th' + (c.align === 'right' ? '' : ' class="num"') + '>' + esc(c.label) + '</th>'; }).join('');
-        var body = sec.rows.map(function (row) {
-          return '<tr>' + row.cells.map(function (v, ci) {
-            var c = sec.columns[ci] || {};
-            var val = (typeof v === 'number' && c.type === 'percent') ? (Math.round(v * 1000) / 10 + '%') : (v === null || v === undefined ? '' : v);
-            var cls = c.align === 'right' ? '' : ' class="num"';
-            var inner = (ci === sec.columns.length - 1 && typeof v === 'string') ? '<span dir="ltr">' + esc(val) + '</span>' : esc(val);
-            return '<td' + cls + '>' + inner + '</td>';
-          }).join('') + '</tr>';
-        }).join('');
-        var foot = sec.totals ? '<tfoot><tr>' + sec.totals.map(function (v, ci) {
-          var c = sec.columns[ci] || {};
-          var val = (typeof v === 'number' && c.type === 'percent') ? (Math.round(v * 1000) / 10 + '%') : (v === null || v === undefined ? '' : v);
-          return '<td class="num">' + esc(val) + '</td>';
-        }).join('') + '</tr></tfoot>' : '';
-        return titleHtml + '<table><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody>' + foot + '</table>';
-      }
-
-      var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير نتائج — مواهب</title><style>' + css + '</style></head><body>' +
-        '<div class="top"><div class="brand">' + (window.QZ_LOGO ? '<img src="' + window.QZ_LOGO + '" alt="مواهب">' : '') +
-        '<div><b>مواهب</b><small>بوابة التدريب</small></div></div>' +
-        '<div style="margin-inline-start:auto;text-align:left;color:#5c6b80">تقرير نتائج المدرب<br>تاريخ الإصدار: <span dir="ltr">' + rep.issued + '</span></div></div>' +
-        '<h1>' + esc(rep.heading) + '</h1>' +
-        '<div class="meta">' + esc(rep.meta) + '</div>' +
-        '<div class="totals">' +
-        '<div class="card"><b>' + t.count + '</b><span>عدد المحاولات</span></div>' +
-        '<div class="card"><b>' + t.avgPct + '%</b><span>متوسط النسبة</span></div>' +
-        '<div class="card"><b>' + t.bestPct + '%</b><span>أفضل نتيجة</span></div>' +
-        '<div class="card"><b>' + rHms(t.avgSec) + '</b><span>متوسط الزمن</span></div>' +
-        '</div>' +
-        rep.sections.map(function (sec) {
-          return tableFor(sec, rep.sections.length > 1 ? sec.title : null);
-        }).join('') +
-        '<div class="foot"><span>مواهب — تقرير آلي من قاعدة البيانات</span><span>أُصدر في <span dir="ltr">' + rep.issued + '</span></span></div>' +
-        '</body></html>';
-
+      var html = reportHtml(rep);
       var w = window.open('', '_blank');
       if (!w) { toast('المتصفح منع فتح نافذة التقرير'); return; }
       w.document.open();
