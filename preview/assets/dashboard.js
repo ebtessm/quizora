@@ -286,6 +286,12 @@
       return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
     }
     function traineeName(r) { return (r.trainee_name || '').trim() || 'بدون اسم'; }
+    /* اسم المجموعة وكودها من نفس المصدر (جدول المجموعات) عشان مايتلخبطش مع رقم اليوم */
+    function groupLabel(id) {
+      if (!id) return '';
+      var g = (cat.groups || []).filter(function (x) { return x.id === id; })[0];
+      return g ? (g.name + ' (' + id + ')') : id;
+    }
 
     function attRow(r, i) {
       var se = sessionMap[String(r.session_id)] || {};
@@ -296,7 +302,7 @@
       return {
         n: i + 1,
         trainee: traineeName(r),
-        group: r.group_id || '',
+        group: groupLabel(se.group_id || r.group_id || ''),
         day: se.day_no || '',
         date: dmyText(se.session_date),
         subject: sub.name || se.subject_id || '',
