@@ -70,13 +70,13 @@
   function record() {
     var page = pageName();
     if (alreadySeen(page)) return Promise.resolve(null);
-    return fetch(BASE + '/rest/v1/page_views?on_conflict=page,device_id,day', {
+    return fetch(BASE + '/rest/v1/page_views', {
       method: 'POST',
       headers: {
         'apikey': ANON,
         'Authorization': 'Bearer ' + ANON,
         'Content-Type': 'application/json',
-        'Prefer': 'resolution=ignore-duplicates,return=minimal'
+        'Prefer': 'return=minimal'
       },
       body: JSON.stringify([{ page: page, device_id: device(), day: today() }])
     }).then(function (r) {
