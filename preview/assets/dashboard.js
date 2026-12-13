@@ -127,6 +127,14 @@
   var sort = { key: 'submitted_at', dir: 'desc' };
   var user = null;
 
+  /* حساب العرض admin@quizora.app: أزرار الحذف متخفية عنه لأن القاعدة بترفض الحذف منه */
+  function demoAdmin() {
+    var e = (user && user.email) || '';
+    if (!e) { try { e = sessionStorage.getItem('quizora-instructor-email') || ''; } catch (err) {} }
+    return String(e).toLowerCase() === 'admin@quizora.app';
+  }
+
+
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s === undefined || s === null ? '' : s)
@@ -969,7 +977,7 @@
         '<td data-l="الزمن">' + durationCell(r.duration_seconds) + '</td>' +
         '<td data-l="وقت التسليم">' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
         '<td data-l="تاريخ الجلسة">' + (dmyText(sessionDateOf(r)) || '—') + '</td>' +
-        '<td data-l="">' + (!staffScope || ['admin','supervisor'].includes(staffScope.staff_role) ? '<button class="linklike del" data-id="' + esc(r.id) + '">حذف</button>' : '') + '</td>' +
+        '<td data-l="">' + ((!staffScope || ['admin','supervisor'].includes(staffScope.staff_role)) && !demoAdmin() ? '<button class="linklike del" data-id="' + esc(r.id) + '">حذف</button>' : '') + '</td>' +
         '</tr>';
     });
     html += '</tbody></table>';
