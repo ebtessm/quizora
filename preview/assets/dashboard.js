@@ -252,6 +252,166 @@
       setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1200);
       toast('تم تنزيل ملف CSV، ويفتح في Excel');
     });
+    if ($('pdfBtn')) $('pdfBtn').addEventListener('click', exportReportPdf);
+    if ($('xlsxBtn')) $('xlsxBtn').addEventListener('click', exportReportXlsx);
+
+    /* -------------------------- تقرير النتائج (PDF / Excel) ------------------ */
+    var REPORT_MAX_SECONDS = 4 * 3600;
+    function rHms(sec) {
+      var s = Math.max(0, Math.round(Number(sec) || 0));
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return p(Math.floor(s / 3600)) + ':' + p(Math.floor((s % 3600) / 60)) + ':' + p(s % 60);
+    }
+
+    function reportPeriod() {
+      if (!filter.from && !filter.to) return 'كل الفترات';
+      return 'من ' + (dmyText(filter.from) || 'البداية') + ' إلى ' + (dmyText(filter.to) || 'الآن');
+    }
+    function reportRows() {
+      return sorted(filtered()).map(function (r, i) {
+        var se = sessionMap[String(r.session_id)] || {};
+        var sub = subjectMap[se.subject_id] || {};
+        var sec = Math.min(Number(r.duration_seconds) || 0, REPORT_MAX_SECONDS);
+        return {
+          n: i + 1,
+          trainee: (r.trainee_name || '').trim() || 'بدون اسم',
+          group: r.group_id || '',
+          day: se.day_no || '',
+          date: dmyText(se.session_date),
+          subject: sub.name || se.subject_id || '',
+          title: se.title || '',
+          score: r.score,
+          total: r.total,
+          pct: pct(r.score, r.total),
+          sec: sec,
+          dur: rHms(sec),
+          submitted: fmtDate(r.submitted_at)
+        };
+      });
+    }
+    function reportTotals(rows) {
+      var n = rows.length;
+      var pcts = rows.map(function (r) { return r.pct; }).filter(function (v) { return v !== null && v !== undefined; });
+      var times = rows.map(function (r) { return r.sec; });
+      return {
+        count: n,
+        avgPct: pcts.length ? Math.round(pcts.reduce(function (a, b) { return a + b; }, 0) / pcts.length * 10) / 10 : 0,
+        bestPct: pcts.length ? Math.max.apply(null, pcts) : 0,
+        avgSec: n ? Math.round(times.reduce(function (a, b) { return a + b; }, 0) / n) : 0
+      };
+    }
+    function reportMeta() {
+      var se = filter.session ? (sessionMap[String(filter.session)] || {}) : null;
+      var g = (cat.groups || []).filter(function (x) { return x.id === filter.group; })[0];
+      var sub = se && se.subject_id ? (subjectMap[se.subject_id] || {}) : null;
+      var parts = [];
+      parts.push('المجموعة: ' + (g ? g.name : 'كل المجموعات'));
+      parts.push('الجلسة: ' + (se ? ('اليوم ' + se.day_no + ' — ' + (se.title || '')) : 'كل الجلسات'));
+      if (sub) parts.push('المادة: ' + (sub.name || se.subject_id));
+      if (se && se.session_date) parts.push('تاريخ الجلسة: ' + dmyText(se.session_date));
+      parts.push('الفترة: ' + reportPeriod());
+      return parts.join('   ·   ');
+    }
+    function reportIssued() {
+      var d = new Date();
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function exportReportXlsx() {
+      var rows = reportRows();
+      if (!rows.length) { toast('لا توجد نتائج لتصديرها'); return; }
+      var t = reportTotals(rows);
+      var spec = {
+        sheetName: 'نتائج الجلسة',
+        title: 'كويزورا — تقرير نتائج الجلسة',
+        meta: reportMeta(),
+        issuedLabel: 'تاريخ الإصدار: ' + reportIssued(),
+        logo: window.QZ_LOGO || null,
+        columns: [
+          { label: '#', width: 6 },
+          { label: 'المتدرب', width: 22, align: 'right' },
+          { label: 'المجموعة', width: 14 },
+          { label: 'اليوم', width: 7 },
+          { label: 'تاريخ الجلسة', width: 13 },
+          { label: 'المادة', width: 14, align: 'right' },
+          { label: 'عنوان الجلسة', width: 34, align: 'right' },
+          { label: 'الدرجة', width: 8 },
+          { label: 'من', width: 7 },
+          { label: 'النسبة', width: 9, type: 'percent' },
+          { label: 'الزمن', width: 11 },
+          { label: 'وقت التسليم', width: 18 }
+        ],
+        rows: rows.map(function (r) {
+          return { cells: [r.n, r.trainee, r.group, r.day, r.date, r.subject, r.title, r.score, r.total, r.pct === null ? '' : r.pct / 100, r.dur, r.submitted] };
+        }),
+        totals: ['', 'الإجماليات', t.count + ' محاولة', '', '', 'متوسط النسبة ' + t.avgPct + '%', 'أفضل نتيجة ' + t.bestPct + '%', '', '', t.avgPct / 100, rHms(t.avgSec), 'متوسط الزمن ' + rHms(t.avgSec)]
+      };
+      var blob = window.QZ_REPORT.build(spec);
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'quizora-report-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1500);
+      toast('تم تنزيل تقرير Excel');
+    }
+
+    function exportReportPdf() {
+      var rows = reportRows();
+      if (!rows.length) { toast('لا توجد نتائج لتصديرها'); return; }
+      var t = reportTotals(rows);
+      var issued = reportIssued();
+      var esc2 = esc;
+      var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير نتائج — كويزورا</title>' +
+        '<style>' +
+        '@page{size:A4;margin:14mm 12mm 16mm}' +
+        '*{box-sizing:border-box}' +
+        'body{font-family:"Noto Sans Arabic","Segoe UI",sans-serif;color:#1b2430;margin:0;font-size:10px}' +
+        '.top{display:flex;align-items:center;gap:10px;border-bottom:3px solid #13315c;padding-bottom:10px}' +
+        '.brand{display:flex;align-items:center;gap:8px}.brand img{width:44px;height:44px;display:block}' +
+        '.brand b{font-size:20px;color:#13315c;display:block;line-height:1.1}' +
+        '.brand small{display:block;color:#5c6b80;font-size:10px}' +
+        'h1{font-size:15px;color:#13315c;margin:10px 0 6px}' +
+        '.meta{display:flex;flex-wrap:wrap;gap:4px 16px;background:#f2f5fa;border:1px solid #dbe3ee;border-radius:6px;padding:6px 9px;margin-bottom:8px}' +
+        'table{width:100%;border-collapse:collapse;font-size:9px}' +
+        'thead th{background:#13315c;color:#fff;font-weight:600;padding:4px 3px;border:1px solid #13315c}' +
+        'tbody td{padding:3px;border:1px solid #dbe3ee}' +
+        'tbody tr:nth-child(even) td{background:#f7f9fc}' +
+        '.num{text-align:center}' +
+        'tfoot td{background:#e8eef6;font-weight:600;border:1px solid #b9c6da;padding:6px 5px}' +
+        '.totals{display:flex;gap:8px;margin-top:10px}' +
+        '.card{flex:1;border:1px solid #dbe3ee;border-radius:6px;padding:8px;text-align:center}' +
+        '.card b{display:block;color:#13315c;font-size:15px}.card span{color:#5c6b80;font-size:9px}' +
+        '.foot{margin-top:14px;border-top:1px solid #dbe3ee;padding-top:6px;color:#5c6b80;font-size:9px;display:flex;justify-content:space-between}' +
+        '</style></head><body>' +
+        '<div class="top"><div class="brand">' + (window.QZ_LOGO ? '<img src="' + window.QZ_LOGO + '" alt="كويزورا">' : '') +
+        '<div><b>كويزورا</b><small>بوابة التدريب</small></div></div>' +
+        '<div style="margin-inline-start:auto;text-align:left;color:#5c6b80">تقرير نتائج المدرب<br>تاريخ الإصدار: <span dir="ltr">' + issued + '</span></div></div>' +
+        '<h1>تقرير نتائج الجلسة</h1>' +
+        '<div class="meta">' + esc2(reportMeta()) + '</div>' +
+        '<table><thead><tr><th class="num">#</th><th>المتدرب</th><th>المجموعة</th><th class="num">اليوم</th><th class="num">تاريخ الجلسة</th><th>المادة</th><th>عنوان الجلسة</th><th class="num">الدرجة</th><th class="num">من</th><th class="num">النسبة</th><th class="num">الزمن</th><th class="num">وقت التسليم</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr><td class="num">' + r.n + '</td><td>' + esc2(r.trainee) + '</td><td>' + esc2(r.group) + '</td><td class="num">' + esc2(r.day) + '</td><td class="num">' + esc2(r.date) + '</td><td>' + esc2(r.subject) + '</td><td>' + esc2(r.title) + '</td><td class="num">' + r.score + '</td><td class="num">' + r.total + '</td><td class="num">' + (r.pct === null ? '' : r.pct + '%') + '</td><td class="num">' + r.dur + '</td><td class="num"><span dir="ltr">' + esc2(r.submitted) + '</span></td></tr>';
+        }).join('') +
+        '</tbody><tfoot><tr><td colspan="7">الإجماليات (' + t.count + ' محاولة)</td><td colspan="5">متوسط النسبة ' + t.avgPct + '% · أفضل نتيجة ' + t.bestPct + '% · متوسط الزمن ' + rHms(t.avgSec) + '</td></tr></tfoot></table>' +
+        '<div class="totals">' +
+        '<div class="card"><b>' + t.count + '</b><span>عدد المحاولات</span></div>' +
+        '<div class="card"><b>' + t.avgPct + '%</b><span>متوسط النسبة</span></div>' +
+        '<div class="card"><b>' + t.bestPct + '%</b><span>أفضل نتيجة</span></div>' +
+        '<div class="card"><b>' + rHms(t.avgSec) + '</b><span>متوسط الزمن</span></div>' +
+        '</div>' +
+        '<div class="foot"><span>كويزورا — تقرير آلي من قاعدة البيانات</span><span>أُصدر في <span dir="ltr">' + issued + '</span></span></div>' +
+        '</body></html>';
+      var w = window.open('', '_blank');
+      if (!w) { toast('المتصفح منع فتح نافذة التقرير'); return; }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 400);
+    }
+
     $('fGroup').addEventListener('change', function () {
       filter.group = this.value;
       fillSessionFilter();
@@ -324,7 +484,9 @@
         '<div><h1>لوحة المدرب</h1><p>نتائج المتدربين · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
         '<div class="dash-actions">' +
           '<button class="btn btn-quiet" id="refreshBtn">تحديث</button>' +
-          '<button class="btn btn-secondary" id="csvBtn">تنزيل CSV لإكسل</button>' +
+          '<button class="btn btn-primary" id="pdfBtn">تقرير PDF</button>' +
+          '<button class="btn btn-secondary" id="xlsxBtn">إكسل منسّق</button>' +
+          '<button class="btn btn-quiet" id="csvBtn">تنزيل CSV</button>' +
         '</div>' +
       '</div>' +
       '<div class="dash-filters">' +

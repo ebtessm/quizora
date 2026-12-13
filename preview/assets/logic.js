@@ -262,6 +262,15 @@
     };
   }
 
+  /* أقصى زمن منطقي للمحاولة: ٤ ساعات. بيمنع تسجيل زمن مستحيل لو المسودة
+     اترجعت بعد يوم أو ساعة الجهاز اتغيّرت. */
+  var MAX_ATTEMPT_SECONDS = 4 * 60 * 60;
+  function clampSeconds(sec) {
+    var s = Math.round(Number(sec) || 0);
+    if (s < 0) s = 0;
+    return s > MAX_ATTEMPT_SECONDS ? MAX_ATTEMPT_SECONDS : s;
+  }
+
   function fmtClock(totalSeconds) {
     var s = Math.max(0, Math.floor(totalSeconds));
     return pad(Math.floor(s / 60)) + ':' + pad(s % 60);
@@ -276,6 +285,8 @@
     scoreQuiz: scoreQuiz,
     computeProgress: computeProgress,
     fmtClock: fmtClock,
+    clampSeconds: clampSeconds,
+    MAX_ATTEMPT_SECONDS: MAX_ATTEMPT_SECONDS,
     QTYPE_NAMES: QTYPE_NAMES,
     QTYPE_ORDER: QTYPE_ORDER,
     qType: qType,

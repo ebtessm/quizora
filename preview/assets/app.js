@@ -1442,7 +1442,7 @@
     var payload = {
       sessionId: s.id,
       name: myName() || '',
-      seconds: Math.round((Date.now() - activeTest.startedAt) / 1000),
+      seconds: L.clampSeconds(Math.round((Date.now() - activeTest.startedAt) / 1000)),
       timedOut: !!timedOut,
       startedAt: startedAt,
       answers: s.quiz.map(function (q, i) { return L.answerPayload(q, answers[i]); })
