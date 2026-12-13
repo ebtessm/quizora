@@ -12,14 +12,18 @@
 
   function tok() { try { return sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } }
 
+  /* مصفوفة الصلاحيات المعتمدة:
+     أدمن: كل شيء — مشرف: كل شيء ما عدا تاب الأدمن وزر الحذف
+     مدرب: لوحة المدرب فقط — مدخل بيانات: الجلسات والبيانات وبنك الأسئلة
+     مشاهد: قراءة فقط، بلا تاب أدمن وبلا أي زر كتابة */
   var RULES = {
     admin: { hideText: [], hideNav: [] },
-    supervisor: { hideText: [], hideNav: [] },
-    trainer: { hideText: [], hideNav: [] },
-    data_entry: { hideText: ['حذف', 'توليد أكواد', 'رفع ملف', 'أكواد'], hideNav: ['dashboard.html'] },
+    supervisor: { hideText: ['حذف'], hideNav: ['admin.html'] },
+    trainer: { hideText: [], hideNav: ['manage.html', 'import.html', 'questions.html', 'trainers.html', 'admin.html'] },
+    data_entry: { hideText: ['حذف', 'توليد أكواد', 'رفع ملف'], hideNav: ['dashboard.html', 'admin.html'] },
     viewer: {
       hideText: ['حذف', 'تعديل', 'حفظ', 'توليد', 'رفع', 'إضافة', 'إنشاء', 'أكواد', 'فتح', 'قفل', 'تشغيل', 'إيقاف', 'تلقائي'],
-      hideNav: ['dashboard.html', 'manage.html', 'trainers.html', 'import.html']
+      hideNav: ['admin.html']
     }
   };
 

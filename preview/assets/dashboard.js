@@ -221,7 +221,7 @@
     if (!api.staffScope) return startDashboardScoped();
     api.staffScope().then(function (scope) {
       staffScope = scope;
-      if (!['admin', 'supervisor', 'trainer'].includes(scope.staff_role)) {
+      if (!['admin', 'supervisor', 'trainer', 'viewer'].includes(scope.staff_role)) {
         renderLogin('هذا الحساب غير مصرح له بعرض النتائج.');
         return;
       }
