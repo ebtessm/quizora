@@ -218,7 +218,8 @@
 
   /* سؤال واحد بس لكل نص داخل الاختبار: بعض الجلسات فيها نفس السؤال مرتين
      (نسخة أصلية ونسخة مستوردة)، فنحذف التكرار ونبقي أول نسخة بالترتيب.
-     المحاولات القديمة ما تتأثرش، ده بيخص الأسئلة اللي بتتعرض في الاختبار. */
+     المحاولات القديمة ما تتأثرش، ده بيخص الأسئلة اللي بتتعرض في الاختبار.
+     يتشغّل على صفوف قاعدة البيانات قبل mapQuestion لأن نص السؤال هناك في body. */
   function uniqueQuiz(list) {
     var seen = {};
     var out = [];
@@ -236,7 +237,7 @@
   function mapSessions(rows, subjects, meta) {
     return (rows || []).map(function (r) {
       var sub = subjects[r.subject_id] || {};
-      var quiz = uniqueQuiz((r.questions || []).slice().sort(function (a, b) { return a.position - b.position; }).map(mapQuestion));
+      var quiz = uniqueQuiz((r.questions || []).slice().sort(function (a, b) { return a.position - b.position; })).map(mapQuestion);
       var topics = r.topics_json;
       if (typeof topics === 'string') { try { topics = JSON.parse(topics); } catch (e) { topics = []; } }
 
