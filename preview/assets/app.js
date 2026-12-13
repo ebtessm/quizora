@@ -1081,7 +1081,13 @@
     '</div>';
   }
 
-  function feedbackHtml(q, v) {
+  /* رقم الصفحة من نص زي «ص 21» أو «21» أو «صفحة 7 – 99» */
+  function pageNumber(label) {
+    var m = String(label || '').match(/\d+/);
+    return m ? Number(m[0]) : null;
+  }
+
+  function feedbackHtml(q, v, sess) {
     var ok = L.isCorrect(q, v);
     var note = q.note ? String(q.note).trim() : '';
     var right = ok ? '' : plainText(L.correctText(q));
@@ -1094,8 +1100,20 @@
       '<div class="q-feedback-head">' + (ok ? I.check + ' إجابة صحيحة' : I.warn + ' إجابة غير صحيحة') + '</div>' +
       partial +
       (right ? '<div class="q-feedback-answer">الإجابة الصحيحة: ' + esc(right) + '</div>' : '') +
-      (note ? '<div class="q-feedback-note">' + esc(note) + '</div>' : '') +
+      (note ? '<div class="q-feedback-note">السبب: ' + esc(note) + '</div>' : '') +
+      pageLine(q, sess) +
     '</div>';
+  }
+
+  /* لينك الصفحة في ملف المادة، ولو مفيش رقم صفحة نعرض النص بس */
+  function pageLine(q, sess) {
+    var pg = pageNumber(q.page);
+    var file = sess && sess.pdf ? String(sess.pdf) : '';
+    if (pg && file) {
+      return '<div class="q-feedback-page">راجع الصفحة <a class="q-page-link" href="' + escAttr(file + '#page=' + pg) + '" target="_blank" rel="noopener">' + pg + ' في المادة</a></div>';
+    }
+    if (q.page) return '<div class="q-feedback-page">موضع السؤال: ' + esc(String(q.page)) + '</div>';
+    return '';
   }
 
   function isRevealed() {
@@ -1131,7 +1149,7 @@
         '<div class="q-dots">' + dots + '</div>' +
         '<div class="question">' + esc(q.q) + '</div>' +
         '<div class="options" id="options">' + optionsHtml(q, v, rev) + '</div>' +
-        (rev ? feedbackHtml(q, v) : '') +
+        (rev ? feedbackHtml(q, v, s) : '') +
         '<div class="test-nav">' +
           '<button class="btn btn-quiet" id="prevQ"' + (activeTest.index === 0 ? ' disabled' : '') + '>السؤال السابق</button>' +
           (rev
