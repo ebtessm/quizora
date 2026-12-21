@@ -144,3 +144,22 @@
 .dash-report select { min-width: 180px; }
 .dash-report .btn { min-height: 38px; }
 .dash-report #reportHint { color: #5c6b80; font-size: 12px; margin-inline-start: auto; }
+
+/* --- إظهار/إخفاء كلمة المرور في صفحة الدخول (أيقونة العين) --- */
+.dash-login .qz-pass-field { position: relative; display: block; margin-top: 6px; }
+.dash-login .qz-pass-field input { margin-top: 0; padding-left: 44px; }
+.qz-pass-eye {
+  position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; margin: 0;
+  background: transparent; border: 0; border-radius: 8px;
+  color: #64748b; cursor: pointer; line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.qz-pass-eye:hover { color: #13315c; background: #eef2f7; }
+.qz-pass-eye:focus-visible { outline: 2px solid #13315c; outline-offset: 1px; color: #13315c; }
+.qz-pass-eye span { display: inline-flex; align-items: center; justify-content: center; }
+.qz-pass-eye .qz-eye-off { display: none; }
+.qz-pass-eye.is-on .qz-eye-on { display: none; }
+.qz-pass-eye.is-on .qz-eye-off { display: inline-flex; }
+@media (max-width: 480px) { .qz-pass-eye { width: 38px; height: 38px; left: 4px; } .dash-login .qz-pass-field input { padding-left: 48px; } }

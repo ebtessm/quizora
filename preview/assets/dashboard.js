@@ -297,7 +297,12 @@
         '' +
         (msg ? '<div class="dash-error">' + esc(msg) + '</div>' : '') +
         '<label>البريد أو اسم المستخدم<input type="text" id="loginEmail" placeholder="البريد أو اسم المستخدم" autocomplete="username" dir="ltr"></label>' +
-        '<label>كلمة المرور<input type="password" id="loginPass" autocomplete="current-password"></label>' +
+        '<label>كلمة المرور<span class="qz-pass-field">'
+          + '<input type="password" id="loginPass" autocomplete="current-password">'
+          + '<button type="button" class="qz-pass-eye" id="loginEye" aria-label="إظهار كلمة المرور" aria-pressed="false" title="إظهار كلمة المرور">'
+          + '<span class="qz-eye-on" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.9 12S5.6 5.6 12 5.6 22.1 12 22.1 12 18.4 18.4 12 18.4 1.9 12 1.9 12z"/><circle cx="12" cy="12" r="3.1"/></svg></span>'
+          + '<span class="qz-eye-off" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.9 12S5.6 5.6 12 5.6 22.1 12 22.1 12 18.4 18.4 12 18.4 1.9 12 1.9 12z"/><circle cx="12" cy="12" r="3.1"/><line x1="3.6" y1="20.4" x2="20.4" y2="3.6"/></svg></span>'
+          + '</button></span></label>' +
         '<button class="btn btn-primary" id="loginBtn">دخول</button>' +
         '' +
       '</div>';
@@ -317,6 +322,24 @@
     });
     var passEl = $('loginPass');
     if (passEl) passEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') btn.click(); });
+    /* --------- إظهار / إخفاء كلمة المرور (أيقونة العين) --------- */
+    var eyeBtn = $('loginEye');
+    if (passEl && eyeBtn) {
+      eyeBtn.addEventListener('click', function () {
+        var show = passEl.type === 'password';
+        passEl.type = show ? 'text' : 'password';
+        eyeBtn.classList.toggle('is-on', show);
+        eyeBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        var lbl = show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور';
+        eyeBtn.setAttribute('aria-label', lbl);
+        eyeBtn.setAttribute('title', lbl);
+        try {
+          passEl.focus();
+          var n = passEl.value.length;
+          passEl.setSelectionRange(n, n);
+        } catch (err) { /* بعض المتصفحات القديمة */ }
+      });
+    }
   }
 
   var staffScope = null;
