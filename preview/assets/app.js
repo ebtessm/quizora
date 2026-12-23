@@ -172,9 +172,9 @@
     }
     var last = list[list.length - 1];
     if (list.length === 1) {
-      return '<span class="score-pill">درجتك ' + last.score + '/' + last.total + ' · ' + pctOf(last) + '%</span>';
+      return '<span class="score-pill">درجتك <bdi dir="ltr">' + last.score + '/' + last.total + '</bdi> · ' + pctOf(last) + '%</span>';
     }
-    return '<span class="score-pill">أفضل نتيجة ' + p.best.score + '/' + p.best.total + ' · ' + pctOf(p.best) + '%</span>';
+    return '<span class="score-pill">أفضل نتيجة <bdi dir="ltr">' + p.best.score + '/' + p.best.total + '</bdi> · ' + pctOf(p.best) + '%</span>';
   }
   /* كارت الدرجة داخل شاشة الجلسة: الدرجة كام من كام، النسبة، وشريط تقدم. */
   function scoreCard(s, p) {
@@ -184,7 +184,7 @@
     var pct = pctOf(last);
     var best = p.best || last;
     return '<div class="panel qz-score-card" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
-      '<div class="progress-top"><b>' + last.score + ' / ' + last.total + '</b><span>درجتك في هذه الجلسة</span></div>' +
+      '<div class="progress-top"><b><span dir="ltr" style="unicode-bidi:isolate">' + last.score + '/' + last.total + '</span></b><span>درجتك في هذه الجلسة</span></div>' +
       '<div class="bar"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
       '<div class="progress-legend"><span>نسبتك ' + pct + '%</span><span>' + (list.length === 1
         ? 'محاولة واحدة'
@@ -646,7 +646,7 @@
             : s.hasFile ? '<span>' + I.book + ' ملف المادة كامل</span>'
             : '<span>' + I.warn + ' لا يوجد ملف مادة لهذه الجلسة</span>') +
           '<span>' + I.user + ' ' + esc(tn(s.instructor)) + '</span>' +
-          (p.count ? '<span>' + I.check + ' ' + (p.count > 1 ? 'أفضل نتيجة ' : 'درجتك ') + p.best.score + '/' + p.best.total + ' · ' + pctOf(p.best) + '%</span>' : '') +
+          (p.count ? '<span>' + I.check + ' ' + (p.count > 1 ? 'أفضل نتيجة ' : 'درجتك ') + '<bdi dir="ltr">' + p.best.score + '/' + p.best.total + '</bdi> · ' + pctOf(p.best) + '%</span>' : '') +
         '</div>' +
       '</section>';
 
@@ -1706,7 +1706,6 @@
     var verdict = pct === 100 ? 'درجة كاملة. أداء ممتاز.' : pct >= 80 ? 'نتيجة قوية. راجع الأسئلة التي أخطأت فيها.' :
       pct >= 50 ? 'نتيجة مقبولة. أعد قراءة صفحات الأسئلة التي أخطأت فيها ثم أعد المحاولة.' :
       'تحتاج مراجعة للمادة قبل إعادة المحاولة.';
-    var review = '<p class="hint" style="justify-content:center">التصحيح بيحصل في قاعدة البيانات، والدرجة اللي فوق هي الرسمية. الإجابات الصحيحة مش بتنزل على الجهاز؛ راجع الأسئلة اللي أخطأت فيها مع المدرب.</p>';
 
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
@@ -1739,8 +1738,7 @@
         '</div>' +
         myAttemptsBlock(s) +
         '<div class="section-head" style="margin:26px 0 10px"><div><h2 style="font-size:17px">مراجعة الأسئلة</h2>' +
-        '<p>التصحيح تم في قاعدة البيانات. راجع الأسئلة التي أخطأت فيها مع المدرب وموضعها في كتاب ' + esc(C.subjects[s.subject].name) + '.</p></div></div>' +
-        '<div class="review">' + review + '</div>' +
+        '<p>راجع الأسئلة التي أخطأت فيها مع المدرب، وموضعها في كتاب ' + esc(C.subjects[s.subject].name) + '.</p></div></div>' +
       '</div>';
   }
 
@@ -1753,7 +1751,7 @@
       return '<tr>' +
         '<td>' + (i + 1) + '</td>' +
         (withSession ? '<td>' + (s ? 'اليوم ' + s.n + ' · ' + esc(s.title) : '—') + '</td>' : '') +
-        '<td><b>' + a.score + ' / ' + a.total + '</b></td>' +
+        '<td><b><span dir="ltr" style="unicode-bidi:isolate">' + a.score + '/' + a.total + '</span></b></td>' +
         '<td>' + pct + '%</td>' +
         '<td>' + whenLabel(a.at) + '</td>' +
         '<td>' + (a.seconds ? L.fmtClock(a.seconds) : '—') + '</td>' +
