@@ -400,13 +400,15 @@
       el('codeRows').innerHTML = state.codes.map(function (c) {
         return '<tr data-code="' + esc(c.id) + '">' +
           '<td><b>' + esc(c.code) + '</b></td>' +
-          '<td><input data-f="full_name" value="' + esc(c.full_name) + '" size="14"></td>' +
-          '<td><input data-f="job_title" value="' + esc(c.job_title || '') + '" size="12"></td>' +
-          '<td><input data-f="department" value="' + esc(c.department || '') + '" size="12"></td>' +
+          '<td><input data-f="full_name" class="ro" readonly value="' + esc(c.full_name) + '" size="14"></td>' +
+          '<td><input data-f="job_title" class="ro" readonly value="' + esc(c.job_title || '') + '" size="12"></td>' +
+          '<td><input data-f="department" class="ro" readonly value="' + esc(c.department || '') + '" size="12"></td>' +
           '<td>' + (!/^[A-Z0-9]{6}$/.test(c.code) ? '<span class="tag off">غير صالح للبوابة (صيغة قديمة)</span>' : Number(c.is_active) ? '<span class="tag">مفعل</span>' : '<span class="tag off">موقوف</span>') + '</td>' +
           '<td class="muted">' + esc(c.entered_at || '—') + '</td>' +
           '<td><div class="row">' +
-            '<button class="quiet" data-save="' + esc(c.id) + '">حفظ</button>' +
+            '<button class="quiet" data-edit="' + esc(c.id) + '">تعديل</button>' +
+            '<button class="quiet" data-save="' + esc(c.id) + '" hidden>حفظ</button>' +
+            '<button class="quiet" data-cancel="' + esc(c.id) + '" hidden>إلغاء</button>' +
             '<button class="quiet" data-toggle="' + esc(c.id) + '" data-active="' + (Number(c.is_active) ? 0 : 1) + '">' +
               (Number(c.is_active) ? 'إيقاف' : 'تفعيل') + '</button>' +
           '</div></td>' +
@@ -420,6 +422,36 @@
           api('code_update', {
             code_id: id, full_name: get('full_name'), job_title: get('job_title'), department: get('department')
           }).then(function (r) { if (!(r && r.ok)) window.alert((r && r.error) || 'تعذر الحفظ'); loadCodes(state.current.id); });
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'), function (b) {
+        b.onclick = function () {
+          var tr = b.closest('tr');
+          var orig = {};
+          Array.prototype.forEach.call(tr.querySelectorAll('[data-f]'), function (i) { orig[i.getAttribute('data-f')] = i.value; });
+          tr.dataset.orig = JSON.stringify(orig);
+          Array.prototype.forEach.call(tr.querySelectorAll('[data-f]'), function (i) { i.readOnly = false; i.classList.remove('ro'); });
+          var sv = tr.querySelector('[data-save]'), cn = tr.querySelector('[data-cancel]');
+          if (sv) sv.hidden = false;
+          if (cn) cn.hidden = false;
+          b.hidden = true;
+          var f = tr.querySelector('[data-f="full_name"]'); if (f) f.focus();
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cancel]'), function (b) {
+        b.onclick = function () {
+          var tr = b.closest('tr');
+          var orig = {};
+          try { orig = JSON.parse(tr.dataset.orig || '{}'); } catch (e) {}
+          Array.prototype.forEach.call(tr.querySelectorAll('[data-f]'), function (i) {
+            var k = i.getAttribute('data-f');
+            if (k in orig) i.value = orig[k];
+            i.readOnly = true; i.classList.add('ro');
+          });
+          var sv = tr.querySelector('[data-save]'), ed = tr.querySelector('[data-edit]');
+          if (sv) sv.hidden = true;
+          b.hidden = true;
+          if (ed) ed.hidden = false;
         };
       });
       Array.prototype.forEach.call(document.querySelectorAll('[data-toggle]'), function (b) {
