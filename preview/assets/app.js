@@ -761,7 +761,13 @@
         '</div>' +
         (s.topics.length ? '<div class="topics" style="margin:14px 0 4px">' + s.topics.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="reader-foot">' +
-          '<div class="hint">' + I.book + ' ' + (s.hasBook ? 'يفتح الملف عند أول صفحة في هذه الجلسة (' + s.pagesLabel + ') من كتاب ' + esc(C.subjects[s.subject].name) + '.' : 'الملف المربوط بهذه الجلسة.') + '</div>' +
+          '<div class="hint">' + I.book + ' ' + (s.hasBook
+            ? 'يفتح الملف عند أول صفحة في هذه الجلسة (' + s.pagesLabel + ')' +
+              (s.pdfPage && s.firstPage && Number(s.pdfPage) !== Number(s.firstPage)
+                ? ' — وده صفحة ' + s.pdfPage + ' جوه ملف الـ PDF لأن أول صفحات الملف مش مرقّمة'
+                : '') +
+              ' من كتاب ' + esc(C.subjects[s.subject].name) + '.'
+            : 'الملف المربوط بهذه الجلسة.') + '</div>' +
           (s.quiz.length ? '<button class="btn btn-secondary" id="goTest">' + I.quiz + ' الانتقال إلى اختبار اليوم</button>' : '') +
         '</div>' +
       '</div>';
