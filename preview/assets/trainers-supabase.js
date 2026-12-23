@@ -123,7 +123,8 @@
         var body = {};
         if (p.full_name !== undefined) body.full_name = p.full_name;
         if (p.phone !== undefined) body.phone = p.phone;
-        if (p.code !== undefined) body.code = p.code;
+        if (p.code !== undefined) body.code = String(p.code || '').trim() || null;
+        if (p.phone !== undefined) body.phone = String(p.phone || '').trim() || null;
         return patch('instructors?id=eq.' + q(p.trainer_id), body).then(function () { return { ok: true }; });
       }
       if (!p.email) return Promise.resolve({ error: 'البريد الإلكتروني مطلوب لإضافة مدرب.' });

@@ -44,11 +44,10 @@
     return /^[0-9+\-\s]{8,20}$/.test(String(v || '').trim());
   }
   /* الحقول الأربعة إلزامية. اللي ناقص بيتعلم في الجدول بدل ما يوقف القائمة. */
+  /* كود الموظف والهاتف اختياريان في الصفوف المسجلة: التنبيه للاسم والبريد فقط */
   function missingOf(o) {
     var miss = [];
-    if (!String(o.code || '').trim()) miss.push('الكود');
     if (String(o.full_name || '').trim().length < 3) miss.push('الاسم');
-    if (!validPhone(o.phone)) miss.push('الهاتف');
     if (!validEmail(o.email)) miss.push('البريد');
     return miss;
   }
@@ -320,6 +319,7 @@
     var phone = el('nPhone').value.trim();
     var code = el('nCode').value.trim();
     var miss = missingOf({ code: code, full_name: name, phone: phone, email: mail });
+    if (!validPhone(phone)) miss.push('الهاتف');
     if (miss.length) { el('addErr').textContent = 'مطلوب استكمال: ' + miss.join(' · '); return; }
     api('trainer_save', {
       code: code, full_name: name,
