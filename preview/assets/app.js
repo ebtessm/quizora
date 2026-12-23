@@ -77,6 +77,15 @@
     return parseInt(p[2], 10) + ' ' + MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0];
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  /* عدد الجلسات الحقيقية فقط: اختبار قبل التدريب وبعده ليسا جلسة في الجدول. */
+  function sessionCount() {
+    return C.sessions.filter(function (s) { return s.phase === 'session'; }).length;
+  }
+  function subjectCount() {
+    return Object.keys(C.subjects).filter(function (k) {
+      return C.sessions.some(function (x) { return x.subject === k; });
+    }).length;
+  }
   function allSessions() {
     var out = C.sessions.slice();
     for (var k in (C.premat || {})) out.push(C.premat[k]);
@@ -169,6 +178,14 @@
       stick.appendChild(hdr);
     }
     var host = document.querySelector('.qz-stick') || document.body;
+    var chipCount = document.getElementById('countChip');
+    if (chipCount) chipCount.textContent = subjectCount() + ' مواد · ' + sessionCount() + ' جلسة';
+    var footLine = document.getElementById('footerLine');
+    if (footLine) {
+      footLine.textContent = 'مواهب · نسخة قاعدة البيانات — ' + (C.groupName || C.group) +
+        ' · ' + subjectCount() + ' مواد · ' + sessionCount() + ' جلسة';
+    }
+
     var who = document.getElementById('qzWho');
     if (!who) {
       who = document.createElement('div');
@@ -271,7 +288,7 @@
           '<div>' +
             '<span class="hero-eyebrow">' + I.book + ' المسار التدريبي · ' + esc(C.meta.course) + '</span>' +
             '<h1>' + esc(C.meta.program) + '</h1>' +
-            '<p class="hero-sub">' + C.sessions.length + ' جلسة على ' + used.length + ' مواد</p>' +
+            '<p class="hero-sub">' + sessionCount() + ' جلسة على ' + used.length + ' مواد</p>' +
             '<div class="subject-chips">' + subjectChips + '</div>' +
             '<div class="hero-chips">' +
               '<span>' + I.user + ' المدربون: ' + esc(C.meta.instructors) + '</span>' +
@@ -356,7 +373,7 @@
 
     app.innerHTML = hero +
       '<div class="section-head"><div><h2>جلساتك المجدولة</h2>' +
-      '<p>المجموعة ' + esc(C.group) + ' · ' + C.sessions.length + ' جلسة على ' + used.length + ' مواد · من ' + arDate(C.meta.firstDate) + ' إلى ' + arDate(C.meta.lastDate) + '</p></div>' +
+      '<p>المجموعة ' + esc(C.group) + ' · ' + sessionCount() + ' جلسة على ' + used.length + ' مواد · من ' + arDate(C.meta.firstDate) + ' إلى ' + arDate(C.meta.lastDate) + '</p></div>' +
       '<div class="hint">' + I.clock + ' مدة كل جلسة 45 دقيقة + اختبار ' + C.meta.testMinutes + ' دقائق</div></div>' +
       examCards() +
       '<div class="grid">' + cards + '</div>';
@@ -372,17 +389,24 @@
     return '<div class="grid" style="margin-bottom:14px">' + exams.map(function (s) {
       var best = L.bestScore(state, s.id);
       var isPre = s.phase === 'pre';
-      return '<article class="card" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
+      var isOpen = unlocked(s);
+      var stateHtml = best ? '<span class="status done">تم</span>'
+        : isOpen ? '<span class="status open">متاح</span>'
+        : '<span class="status locked">لم يفتح</span>';
+      return '<article class="card' + (isOpen || best ? '' : ' is-locked') + '" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
         '<div class="card-head">' +
-          '<span class="status ' + (best ? 'done' : 'open') + '">' + (best ? 'تم' : 'متاح') + '</span>' +
+          stateHtml +
           '<h3>' + (isPre ? 'اختبار قبل التدريب' : 'اختبار بعد التدريب') + '</h3>' +
         '</div>' +
         '<div class="card-foot">' +
           '<span class="test-badge">' + I.quiz + ' <b>' + s.quiz.length + '</b> أسئلة · ' + s.testMinutes + ' دقائق</span>' +
           (best ? '<span class="score-pill">نتيجتك ' + best.score + '/' + best.total + '</span>' : '') +
         '</div>' +
-        '<div class="actions"><a class="btn btn-primary btn-sm" href="#/session/' + s.id + '/test">' +
-          (best ? 'إعادة الاختبار' : 'ابدأ الاختبار') + '</a></div>' +
+        '<div class="actions">' +
+          (isOpen ? '<a class="btn btn-primary btn-sm" href="#/session/' + s.id + '/test">' +
+            (best ? 'إعادة الاختبار' : 'ابدأ الاختبار') + '</a>'
+            : '<span class="muted">يفتحه المدرب من إدارة المواهب</span>') +
+        '</div>' +
       '</article>';
     }).join('') + '</div>';
   }
