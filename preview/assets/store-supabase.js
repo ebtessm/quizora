@@ -131,30 +131,37 @@
         }).catch(function () { return legacy(); });
       },
 
+      /* التسليم بقى عن طريق دالة في القاعدة: الكود هو اللي يحدد الاسم والجلسة،
+         ومفيش إدخال مباشر على جدول المحاولات من المتصفح. */
       submitAttempt: function (p) {
+        var code = null;
+        try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
         var body = {
-          group_id: group,
-          session_id: p.sessionId,
-          trainee_name: (p.name || '').trim() || 'متدرب',
-          device_id: device,
-          duration_seconds: p.seconds || 0,
-          timed_out: !!p.timedOut,
-          started_at: p.startedAt || new Date().toISOString(),
-          answers: p.answers || []
+          p_code: code,
+          p_session: p.sessionId,
+          p_name: (p.name || '').trim() || null,
+          p_answers: p.answers || [],
+          p_seconds: p.seconds || 0,
+          p_timed_out: !!p.timedOut,
+          p_started_at: p.startedAt || new Date().toISOString(),
+          p_device: device
         };
-        return send('POST', 'attempts', body, 'return=representation').then(function (rows) {
-          var r = (rows || [])[0];
-          if (!r) throw new Error('لم يصل تأكيد الحفظ من قاعدة البيانات.');
-          return { id: r.id, score: r.score, total: r.total, at: r.submitted_at, seconds: r.duration_seconds };
+        return send('POST', 'rpc/qz_attempt_submit', body).then(function (rows) {
+          var r = Array.isArray(rows) ? rows[0] : rows;
+          if (!r || r.ok === false) throw new Error((r && r.reason) || 'لم يصل تأكيد الحفظ من قاعدة البيانات.');
+          return { id: r.id, score: r.score, total: r.total, at: r.at, seconds: r.seconds };
         });
       },
 
       /* الإجابة الصحيحة تُطلب لسؤال واحد عند الكشف فقط، مش بتنزل مع قائمة الأسئلة. */
       revealAnswer: function (questionId) {
-        return send('POST', 'rpc/qz_reveal_answer', { p_question_id: questionId })
+        var body = { p_question_id: questionId };
+        try { if (S.traineeCode) body.p_code = S.traineeCode(); } catch (e) {}
+        try { if (S.traineeName) body.p_name = S.traineeName(); } catch (e) {}
+        return send('POST', 'rpc/qz_reveal_answer', body)
           .then(function (rows) {
             var r = Array.isArray(rows) ? rows[0] : rows;
-            if (!r) return null;
+            if (!r || r.ok === false) return null;
             return { answer: (r.answer_json === null || r.answer_json === undefined) ? r.answer_index : r.answer_json };
           });
       },

@@ -1338,14 +1338,23 @@
         playFeedback(L.isCorrect(s.quiz[i], activeTest.answers[i]));
         render();
       }
-      if (q && (q.answer === undefined || q.answer === null) && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
-        window.QUIZORA_API.revealAnswer(q.id).then(function (r) {
-          if (r) q.answer = r.answer;
-          show();
-        }, function () { show(); });
-        return;
+      function afterSave() {
+        if (q && (q.answer === undefined || q.answer === null) && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
+          window.QUIZORA_API.revealAnswer(q.id).then(function (r) {
+            if (r) q.answer = r.answer;
+            show();
+          }, function () { show(); });
+          return;
+        }
+        show();
       }
-      show();
+      /* الكشف مشروط في السيرفر: السؤال لازم يكون متسجل في مسودة الكود،
+         فبنحفظ الإجابة الأول وبعدها نطلب الإجابة الصحيحة. */
+      if (window.QZ_PROGRESS && activeTest.answers[i] !== null && activeTest.answers[i] !== undefined) {
+        var saved = window.QZ_PROGRESS.save(s.id, i, activeTest.answers[i], remainingSeconds());
+        if (saved && saved.then) { saved.then(afterSave, afterSave); return; }
+      }
+      afterSave();
     }
     function setAnswer(v) {
       activeTest.answers[activeTest.index] = v;

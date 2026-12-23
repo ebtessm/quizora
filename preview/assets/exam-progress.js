@@ -26,7 +26,7 @@
     get: function (sessionId) {
       var t = trainee();
       if (!t) return Promise.resolve(null);
-      return rpc('qz_draft_get', { p_code: t.code, p_session: Number(sessionId) })
+      return rpc('qz_draft_get', { p_code: t.code, p_session: Number(sessionId), p_name: t.full_name || null })
         .then(function (r) { return r && r.ok ? r : null; })
         .catch(function () { return null; });
     },
