@@ -554,7 +554,7 @@
       return '<article class="panel qz-subject-card" style="--c1:' + (sub.c1 || '#13315c') + ';--c2:' + (sub.c2 || '#3b6ea8') + '">' +
         '<div class="qz-subject-head">' +
           '<div><h3>' + esc(sub.name || key) + '</h3>' +
-          '<p class="hint">' + esc(sub.book || '') + (sub.pages ? ' · ' + sub.pages + ' صفحة' : '') + '</p></div>' +
+          '<p class="hint">' + esc(sub.book || '') + (sub.pages && !/صفحة/.test(String(sub.book || '')) ? ' · ' + sub.pages + ' صفحة' : '') + '</p></div>' +
           (first ? '<a class="btn btn-secondary btn-sm" href="' + first.pdf + '" target="_blank" rel="noopener">' + I.open + ' الكتاب كامل</a>' : '') +
         '</div>' +
         '<ul class="qz-mat-list">' + items + '</ul>' +
@@ -1432,6 +1432,11 @@
     if (next) next.addEventListener('click', function () {
       var curQ = s.quiz[activeTest.index];
       if (!isRevealed() && L.needsConfirm(curQ)) {
+        var curV = activeTest.answers[activeTest.index];
+        var empty = (curV === null || curV === undefined) ||
+          (Array.isArray(curV) && curV.filter(function (x) { return x !== null && x !== undefined && x !== ''; }).length === 0) ||
+          (typeof curV === 'string' && !curV.trim());
+        if (empty) { toast('اختر إجابة أولًا'); return; }
         reveal();
         return;
       }

@@ -169,6 +169,23 @@
     return q;
   }
   var AUDIT_ROWS = [];
+  /* تفاصيل الحركة تظهر كلام مفهوم بدل JSON خام */
+  function detailsText(d) {
+    if (!d) return '—';
+    if (typeof d === 'string') return d;
+    var labels = {
+      group_id: 'المجموعة', session_id: 'الجلسة', session: 'الجلسة', day_no: 'اليوم',
+      name: 'الاسم', trainee_name: 'المتدرب', code: 'الكود', email: 'البريد', role: 'الدور',
+      question_id: 'السؤال', count: 'العدد', status: 'الحالة', from: 'من', to: 'إلى',
+      result: 'النتيجة', minutes: 'الدقائق', title: 'العنوان', reason: 'السبب'
+    };
+    return Object.keys(d).map(function (k) {
+      var v = d[k];
+      if (v === null || v === undefined || v === '') return '';
+      if (typeof v === 'object') v = JSON.stringify(v);
+      return (labels[k] || k) + ': ' + v;
+    }).filter(function (x) { return x; }).join(' · ') || '—';
+  }
   function loadAudit() {
     var body = $('#auRows');
     return rest(auditQuery()).then(function (rows) {
@@ -178,7 +195,7 @@
         return '<tr><td>' + esc(when(r.at)) + '</td><td dir="ltr">' + esc(r.actor || '—') + '</td>' +
           '<td>' + esc(r.actor_role || '—') + '</td><td>' + esc(r.action) + '</td>' +
           '<td>' + esc(r.entity || '—') + '</td><td dir="ltr">' + esc(r.entity_id || '—') + '</td>' +
-          '<td dir="ltr" style="max-width:260px;overflow:hidden;text-overflow:ellipsis">' + esc(r.details ? JSON.stringify(r.details) : '—') + '</td></tr>';
+          '<td dir="ltr" style="max-width:260px;overflow:hidden;text-overflow:ellipsis">' + esc(detailsText(r.details)) + '</td></tr>';
       }).join('') || '<tr><td colspan="7">لا توجد حركات مسجلة.</td></tr>';
     }).catch(function () {
       body.innerHTML = '<tr><td colspan="7">تعذر تحميل السجل.</td></tr>';

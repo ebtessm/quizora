@@ -679,6 +679,31 @@
       var el = $(id);
       if (el) el.addEventListener('change', function () { setRange(filter.from, this.value); });
     });
+    /* الفلترة بالتاريخ بتحصل وانت بتكتب: أول ما الرقم يكتمل يوم/شهر/سنة الجدول
+       والمؤشرات يتحدثوا فورًا، من غير ما الحقل يتكتب فيه من جديد وسط الكتابة. */
+    function applyDates(from, to) {
+      var f = toIsoDate(from), t = toIsoDate(to);
+      filter.from = (f === null ? filter.from : (f || ''));
+      filter.to = (t === null ? filter.to : (t || ''));
+      renderAll();
+      loadDevStats();
+    }
+    function bindDateInput(id, which) {
+      var el = $(id);
+      if (!el) return;
+      var timer = null;
+      el.addEventListener('input', function () {
+        var v = String(this.value || '');
+        clearTimeout(timer);
+        var full = /^\s*\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}\s*$/.test(v);
+        if (v.trim() && !full) return;
+        timer = setTimeout(function () {
+          applyDates(which === 'from' ? v : toDmy(filter.from), which === 'to' ? v : toDmy(filter.to));
+        }, 300);
+      });
+    }
+    ['fFrom', 'ctrlFrom'].forEach(function (id) { bindDateInput(id, 'from'); });
+    ['fTo', 'ctrlTo'].forEach(function (id) { bindDateInput(id, 'to'); });
     var fb = $('fBasis');
     if (fb) {
       fb.value = filter.basis;
