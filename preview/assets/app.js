@@ -1707,6 +1707,7 @@
       pct >= 50 ? 'نتيجة مقبولة. أعد قراءة صفحات الأسئلة التي أخطأت فيها ثم أعد المحاولة.' :
       'تحتاج مراجعة للمادة قبل إعادة المحاولة.';
 
+    var review = '<p class="hint" style="justify-content:center">التصحيح بيحصل في قاعدة البيانات، والدرجة اللي فوق هي الرسمية. الإجابات الصحيحة مش بتنزل على الجهاز؛ راجع الأسئلة اللي أخطأت فيها مع المدرب.</p>';
     return '' +
       '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
         '<div class="result">' +
@@ -1738,7 +1739,8 @@
         '</div>' +
         myAttemptsBlock(s) +
         '<div class="section-head" style="margin:26px 0 10px"><div><h2 style="font-size:17px">مراجعة الأسئلة</h2>' +
-        '<p>راجع الأسئلة التي أخطأت فيها مع المدرب، وموضعها في كتاب ' + esc(C.subjects[s.subject].name) + '.</p></div></div>' +
+        '<p>التصحيح تم في قاعدة البيانات. راجع الأسئلة التي أخطأت فيها مع المدرب وموضعها في كتاب ' + esc(C.subjects[s.subject].name) + '.</p></div></div>' +
+        '<div class="review">' + review + '</div>' +
       '</div>';
   }
 
