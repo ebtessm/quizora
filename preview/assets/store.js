@@ -75,6 +75,12 @@
     } catch (e) { return null; }
   }
 
+  /* كود المتدرب الحالي: مفتاح حالة المتدرب في كل مكان (بدل المتصفح). */
+  function traineeCode() {
+    var t = trainee();
+    return t && t.code ? String(t.code).toUpperCase() : '';
+  }
+
   function clearTrainee() {
     try { localStorage.removeItem(CODE_KEY); } catch (e) {}
     clearTraineeName();
@@ -395,6 +401,7 @@
     setTraineeName: setTraineeName,
     clearTraineeName: clearTraineeName,
     trainee: trainee,
+    traineeCode: traineeCode,
     clearTrainee: clearTrainee,
     uuid: uuid,
     timeLabel: timeLabel,

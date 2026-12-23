@@ -102,11 +102,33 @@
         });
       },
 
+      /* حالة المتدرب مربوطة بالكود (والاسم المقفول عليه) لا بالمتصفح:
+         qz_trainee_history ترجع محاولات صاحب الكود من أي جهاز.
+         ولو الدالة لسه مش متنزلة في القاعدة، نرجع لقراءة الجهاز ونفلتر بالاسم
+         المقفول على الكود، فلا تتداخل محاولات متدربين على نفس الجهاز. */
       progress: function () {
-        return Promise.all([
-          get('attempts?select=id,session_id,score,total,duration_seconds,submitted_at,timed_out&order=submitted_at.asc'),
-          get('material_marks?select=session_id,marked_at')
-        ]).then(function (res) { return S.mapState(res[0], res[1]); });
+        var t = S.trainee() || null;
+        var code = S.traineeCode();
+        var mine = (t && t.full_name) ? String(t.full_name).replace(/\s+/g, ' ').trim().toLowerCase() : '';
+        function legacy() {
+          return Promise.all([
+            get('attempts?select=id,session_id,score,total,duration_seconds,submitted_at,timed_out&order=submitted_at.asc'),
+            get('material_marks?select=session_id,marked_at')
+          ]).then(function (res) {
+            var rows = (res[0] || []).filter(function (a) {
+              if (!mine) return true;
+              return String(a.trainee_name || '').replace(/\s+/g, ' ').trim().toLowerCase() === mine;
+            });
+            return S.mapState(rows, res[1]);
+          });
+        }
+        if (!code) return legacy();
+        return send('POST', 'rpc/qz_trainee_history', { p_code: code }).then(function (r) {
+          var row = Array.isArray(r) ? r[0] : r;
+          if (!row || !row.ok) return legacy();
+          window.QZ_CODE_KEYED = true;
+          return S.mapState(row.attempts || [], row.marks || []);
+        }).catch(function () { return legacy(); });
       },
 
       submitAttempt: function (p) {
@@ -138,8 +160,11 @@
       },
 
       markMaterial: function (sessionId) {
-        return send('POST', 'material_marks',
-          { device_id: device, session_id: sessionId },
+        var row = { device_id: device, session_id: sessionId };
+        /* عمود code يتضاف مع دالة qz_trainee_history؛ لو الدالة موجودة نربط
+           علامة المادة بالكود كذلك، في أي جهاز. */
+        if (window.QZ_CODE_KEYED && S.traineeCode()) row.code = S.traineeCode();
+        return send('POST', 'material_marks', row,
           'return=minimal,resolution=ignore-duplicates').then(function () { return { ok: true }; });
       },
 

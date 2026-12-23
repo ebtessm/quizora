@@ -7,6 +7,13 @@
   var S = window.QUIZORA_STORE;
   var STORE_KEY = 'quizora-course-state-v1';
   var TEST_KEY = 'quizora-course-test-v1';
+  /* مفتاح الاختبار الجاري مربوط بالكود: متدرب تاني على نفس الجهاز لا يرى
+     اختبار غيره ولا يكمّل إجاباته. */
+  function testKey() {
+    var t = me();
+    var c = (t && t.code) ? String(t.code).toUpperCase() : '';
+    return c ? (TEST_KEY + ':' + c) : TEST_KEY;
+  }
 
   /* اسم المدرب الرسمي من دليل المدربين */
   function tn(v) { return (window.QZ_NAMES && window.QZ_NAMES.pick) ? window.QZ_NAMES.pick(null, v) : v; }
@@ -44,7 +51,7 @@
   var preview = loadJSON(PREVIEW_KEY, { on: false, date: null });
   var settings = loadJSON(SETTINGS_KEY, { timer: true });
   if (typeof settings.timer !== 'boolean') settings.timer = true;
-  var activeTest = loadJSON(TEST_KEY, null);
+  var activeTest = loadJSON(testKey(), null);
   var lastResult = null;
   var attCache = null;
 
@@ -77,15 +84,6 @@
     return parseInt(p[2], 10) + ' ' + MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0];
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
-  /* عدد الجلسات الحقيقية فقط: اختبار قبل التدريب وبعده ليسا جلسة في الجدول. */
-  function sessionCount() {
-    return C.sessions.filter(function (s) { return s.phase === 'session'; }).length;
-  }
-  function subjectCount() {
-    return Object.keys(C.subjects).filter(function (k) {
-      return C.sessions.some(function (x) { return x.subject === k; });
-    }).length;
-  }
   function allSessions() {
     var out = C.sessions.slice();
     for (var k in (C.premat || {})) out.push(C.premat[k]);
@@ -136,10 +134,59 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     return out.replace(/[A-Za-z][A-Za-z0-9.+#]*(?:[ \t]+[A-Za-z][A-Za-z0-9.+#]*)*/g, function (m) { return '<bdi dir="ltr">' + m + '</bdi>'; });
   }
+  /* محاولات هذا المتدرب في الجلسة: مرتبة بالتاريخ (الأقدم أولا). */
+  function attemptsOf(sessionId) {
+    return L.attemptsOf(state, sessionId).slice().sort(function (a, b) {
+      return String(a.at || '').localeCompare(String(b.at || ''));
+    });
+  }
+  function pctOf(a) { return (a && a.total) ? Math.round(a.score / a.total * 100) : 0; }
+  function whenLabel(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return arDate(String(iso).slice(0, 10));
+    return arDate(L.isoDate(d)) + ' · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
   function sessionProgress(s) {
     var m = L.materialDone(state, s.id);
+    var list = attemptsOf(s.id);
     var best = L.bestScore(state, s.id);
-    return { material: m, best: best, done: m && !!best };
+    return { material: m, best: best, attempts: list, count: list.length, done: m && !!best };
+  }
+  /* بطاقة درجة المتدرب: لا محاولات = دعوة للاختبار، محاولة واحدة = درجته،
+     أكثر من محاولة = أفضل نتيجة مع عدد المحاولات. «أفضل نتيجة» لا تظهر
+     لمتدرب عنده محاولة واحدة أو صفر. */
+  function scoreBadge(s, p) {
+    var list = p.attempts || [];
+    if (!list.length) {
+      return '<span class="test-badge">' + I.quiz + ' اختبار اليوم <b>' + C.meta.questionsPerTest + ' أسئلة · ' + s.testMinutes + ' دقائق</b></span>';
+    }
+    var last = list[list.length - 1];
+    if (list.length === 1) {
+      return '<span class="score-pill">درجتك ' + last.score + '/' + last.total + ' · ' + pctOf(last) + '%</span>';
+    }
+    return '<span class="score-pill">أفضل نتيجة ' + p.best.score + '/' + p.best.total + ' · ' + pctOf(p.best) + '%</span>';
+  }
+  /* كارت الدرجة داخل شاشة الجلسة: الدرجة كام من كام، النسبة، وشريط تقدم. */
+  function scoreCard(s, p) {
+    var list = p.attempts || [];
+    if (!list.length) return '';
+    var last = list[list.length - 1];
+    var pct = pctOf(last);
+    var best = p.best || last;
+    return '<div class="panel qz-score-card" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
+      '<div class="progress-top"><b>' + last.score + ' / ' + last.total + '</b><span>درجتك في هذه الجلسة</span></div>' +
+      '<div class="bar"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="progress-legend"><span>نسبتك ' + pct + '%</span><span>' + (list.length === 1
+        ? 'محاولة واحدة'
+        : list.length + ' محاولات · أفضل نتيجة ' + best.score + '/' + best.total + ' (' + pctOf(best) + '%)') + '</span></div>' +
+      '<div class="progress-stats">' +
+        '<div class="pstat"><b>' + last.score + '</b><span>إجابات صحيحة</span></div>' +
+        '<div class="pstat"><b>' + (last.total - last.score) + '</b><span>إجابات خاطئة</span></div>' +
+        '<div class="pstat"><b>' + whenLabel(last.at).split(' · ')[0] + '</b><span>آخر محاولة</span></div>' +
+      '</div>' +
+      '<p class="hint" style="margin-top:10px"><a class="linklike" href="#/history">سجل محاولاتي كامل</a></p>' +
+    '</div>';
   }
   function nextSessionLine() {
     var t = todayISO();
@@ -158,6 +205,7 @@
     if (h === '/schedule') return { view: 'schedule' };
     if (h === '/materials') return { view: 'materials' };
     if (h === '/attendance' || h === '/leaves') return { view: 'attendance' };
+    if (h === '/history' || h === '/my-attempts') return { view: 'history' };
     return { view: 'list' };
   }
 
@@ -166,7 +214,8 @@
     { hash: '#/', key: 'list', label: 'نظرة عامة', icon: 'grid' },
     { hash: '#/schedule', key: 'schedule', label: 'جدولي', icon: 'table' },
     { hash: '#/materials', key: 'materials', label: 'المواد', icon: 'book' },
-    { hash: '#/attendance', key: 'attendance', label: 'حضوري', icon: 'check' }
+    { hash: '#/attendance', key: 'attendance', label: 'حضوري', icon: 'check' },
+    { hash: '#/history', key: 'history', label: 'سجلي', icon: 'quiz' }
   ];
 
   function ensureShell() {
@@ -178,14 +227,6 @@
       stick.appendChild(hdr);
     }
     var host = document.querySelector('.qz-stick') || document.body;
-    var chipCount = document.getElementById('countChip');
-    if (chipCount) chipCount.textContent = subjectCount() + ' مواد · ' + sessionCount() + ' جلسة';
-    var footLine = document.getElementById('footerLine');
-    if (footLine) {
-      footLine.textContent = 'مواهب · نسخة قاعدة البيانات — ' + (C.groupName || C.group) +
-        ' · ' + subjectCount() + ' مواد · ' + sessionCount() + ' جلسة';
-    }
-
     var who = document.getElementById('qzWho');
     if (!who) {
       who = document.createElement('div');
@@ -288,7 +329,7 @@
           '<div>' +
             '<span class="hero-eyebrow">' + I.book + ' المسار التدريبي · ' + esc(C.meta.course) + '</span>' +
             '<h1>' + esc(C.meta.program) + '</h1>' +
-            '<p class="hero-sub">' + sessionCount() + ' جلسة على ' + used.length + ' مواد</p>' +
+            '<p class="hero-sub">' + C.sessions.length + ' جلسة على ' + used.length + ' مواد</p>' +
             '<div class="subject-chips">' + subjectChips + '</div>' +
             '<div class="hero-chips">' +
               '<span>' + I.user + ' المدربون: ' + esc(C.meta.instructors) + '</span>' +
@@ -343,9 +384,7 @@
 
       var scoreHtml = s.missing
         ? '<span class="test-badge">' + I.warn + ' بدون مادة أو أسئلة</span>'
-        : (p.best
-          ? '<span class="score-pill">أفضل نتيجة ' + p.best.score + '/' + p.best.total + '</span>'
-          : '<span class="test-badge">' + I.quiz + ' اختبار اليوم <b>' + C.meta.questionsPerTest + ' أسئلة · ' + s.testMinutes + ' دقائق</b></span>');
+        : scoreBadge(s, p);
 
       var metaRows = '' +
         '<div>' + I.calendar + ' <span>' + s.weekday + ' ' + arDate(s.date) + '</span></div>' +
@@ -373,7 +412,7 @@
 
     app.innerHTML = hero +
       '<div class="section-head"><div><h2>جلساتك المجدولة</h2>' +
-      '<p>المجموعة ' + esc(C.group) + ' · ' + sessionCount() + ' جلسة على ' + used.length + ' مواد · من ' + arDate(C.meta.firstDate) + ' إلى ' + arDate(C.meta.lastDate) + '</p></div>' +
+      '<p>المجموعة ' + esc(C.group) + ' · ' + C.sessions.length + ' جلسة على ' + used.length + ' مواد · من ' + arDate(C.meta.firstDate) + ' إلى ' + arDate(C.meta.lastDate) + '</p></div>' +
       '<div class="hint">' + I.clock + ' مدة كل جلسة 45 دقيقة + اختبار ' + C.meta.testMinutes + ' دقائق</div></div>' +
       examCards() +
       '<div class="grid">' + cards + '</div>';
@@ -389,24 +428,17 @@
     return '<div class="grid" style="margin-bottom:14px">' + exams.map(function (s) {
       var best = L.bestScore(state, s.id);
       var isPre = s.phase === 'pre';
-      var isOpen = unlocked(s);
-      var stateHtml = best ? '<span class="status done">تم</span>'
-        : isOpen ? '<span class="status open">متاح</span>'
-        : '<span class="status locked">لم يفتح</span>';
-      return '<article class="card' + (isOpen || best ? '' : ' is-locked') + '" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
+      return '<article class="card" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
         '<div class="card-head">' +
-          stateHtml +
+          '<span class="status ' + (best ? 'done' : 'open') + '">' + (best ? 'تم' : 'متاح') + '</span>' +
           '<h3>' + (isPre ? 'اختبار قبل التدريب' : 'اختبار بعد التدريب') + '</h3>' +
         '</div>' +
         '<div class="card-foot">' +
           '<span class="test-badge">' + I.quiz + ' <b>' + s.quiz.length + '</b> أسئلة · ' + s.testMinutes + ' دقائق</span>' +
           (best ? '<span class="score-pill">نتيجتك ' + best.score + '/' + best.total + '</span>' : '') +
         '</div>' +
-        '<div class="actions">' +
-          (isOpen ? '<a class="btn btn-primary btn-sm" href="#/session/' + s.id + '/test">' +
-            (best ? 'إعادة الاختبار' : 'ابدأ الاختبار') + '</a>'
-            : '<span class="muted">يفتحه المدرب من إدارة المواهب</span>') +
-        '</div>' +
+        '<div class="actions"><a class="btn btn-primary btn-sm" href="#/session/' + s.id + '/test">' +
+          (best ? 'إعادة الاختبار' : 'ابدأ الاختبار') + '</a></div>' +
       '</article>';
     }).join('') + '</div>';
   }
@@ -590,13 +622,13 @@
             : s.hasFile ? '<span>' + I.book + ' ملف المادة كامل</span>'
             : '<span>' + I.warn + ' لا يوجد ملف مادة لهذه الجلسة</span>') +
           '<span>' + I.user + ' ' + esc(tn(s.instructor)) + '</span>' +
-          (p.best ? '<span>' + I.check + ' أفضل نتيجة ' + p.best.score + '/' + p.best.total + '</span>' : '') +
+          (p.count ? '<span>' + I.check + ' ' + (p.count > 1 ? 'أفضل نتيجة ' : 'درجتك ') + p.best.score + '/' + p.best.total + ' · ' + pctOf(p.best) + '%</span>' : '') +
         '</div>' +
       '</section>';
 
     var panel = r.tab === 'test' ? testPanel(s, p) : materialPanel(s, p);
 
-    app.innerHTML = head + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
+    app.innerHTML = head + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
     app.style.setProperty('--c1', s.c1);
     app.style.setProperty('--c2', s.c2);
 
@@ -988,7 +1020,11 @@
             '<div class="rule"><b>' + s.quiz.length + '</b><span>درجة، تظهر نتيجتك فورا</span></div>' +
           '</div>' +
           typeChips(s.quiz) +
-          (last ? '<p class="hint" style="justify-content:center;margin-bottom:14px">' + I.check + ' أفضل نتيجة سابقة: ' + last.score + ' من ' + last.total + ' (' + arDate(String(last.at).slice(0, 10)) + ')</p>' : '') +
+          (last ? '<p class="hint" style="justify-content:center;margin-bottom:14px">' + I.check +
+            (p.count > 1
+              ? ' أفضل نتيجة سابقة: ' + last.score + ' من ' + last.total + ' · عدد محاولاتك ' + p.count
+              : ' درجتك السابقة: ' + last.score + ' من ' + last.total + ' · ' + pctOf(last) + '%') +
+            ' (' + arDate(String(last.at).slice(0, 10)) + ')</p>' : '') +
           '<label class="name-field">الاسم:' +
             '<input type="text" id="traineeName" dir="auto" placeholder="اكتب اسمك" value="' + escAttr(name) + '"' + (fixed ? ' readonly' : '') + '>' +
           '</label>' +
@@ -1186,6 +1222,24 @@
       '</div>';
   }
 
+  /* إعادة الاختبار: لو المحاولة السابقة متسجلة «مسلَّمة» في مسودة السيرفر،
+     نصفّرها قبل البدء، وإلا اتحفظت الإجابات الجديدة على المسودة القديمة. */
+  function resetDraft(sessionId) {
+    var cfg = window.QUIZORA_CONFIG || {};
+    var t = me();
+    if (!t || !t.code) return Promise.resolve(false);
+    if (String(cfg.mode || '') !== 'supabase') return Promise.resolve(false);
+    var base = String(cfg.supabaseUrl || '').replace(/\/+$/, '');
+    var anon = String(cfg.supabaseAnonKey || '');
+    if (!base || !anon) return Promise.resolve(false);
+    return fetch(base + '/rest/v1/rpc/qz_draft_reset', {
+      method: 'POST',
+      headers: { apikey: anon, Authorization: 'Bearer ' + anon, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: t.code, p_session: Number(sessionId) })
+    }).then(function (r) { return r.json(); }).then(function (r) { return !!(r && r.ok); })
+      .catch(function () { return false; });
+  }
+
   function startTest(s) {
     activeTest = {
       id: s.id,
@@ -1195,16 +1249,14 @@
       startedAt: Date.now(),
       deadline: settings.timer ? Date.now() + s.testMinutes * 60 * 1000 : null
     };
-    saveJSON(TEST_KEY, activeTest);
+    saveJSON(testKey(), activeTest);
     render();
     if (window.QZ_PROGRESS) {
       window.QZ_PROGRESS.get(s.id).then(function (d) {
         if (!d || !d.exists || !activeTest) return;
         if (d.submitted) {
-          activeTest = null;
-          try { localStorage.removeItem(TEST_KEY); } catch (e) {}
-          window.alert('تم تسليم هذا الاختبار بالفعل ولا يمكن فتحه مرة أخرى.');
-          render();
+          /* محاولة جديدة: نصفّر مسودة السيرفر ونكمل بالاختبار المفتوح الآن */
+          resetDraft(s.id).then(function () { render(); });
           return;
         }
         if (Array.isArray(d.answers) && d.answers.length) {
@@ -1215,7 +1267,7 @@
         if (d.remaining_seconds !== null && d.remaining_seconds !== undefined && settings.timer) {
           activeTest.deadline = Date.now() + Number(d.remaining_seconds) * 1000;
         }
-        saveJSON(TEST_KEY, activeTest);
+        saveJSON(testKey(), activeTest);
         render();
       }).catch(function () {});
     }
@@ -1257,7 +1309,7 @@
       var i = activeTest.index;
       function show() {
         activeTest.revealed[i] = true;
-        saveJSON(TEST_KEY, activeTest);
+        saveJSON(testKey(), activeTest);
         /* كل الأنواع الستة تمر من هنا عند كشف الإجابة */
         playFeedback(L.isCorrect(s.quiz[i], activeTest.answers[i]));
         render();
@@ -1273,7 +1325,7 @@
     }
     function setAnswer(v) {
       activeTest.answers[activeTest.index] = v;
-      saveJSON(TEST_KEY, activeTest);
+      saveJSON(testKey(), activeTest);
       if (window.QZ_PROGRESS) {
         window.QZ_PROGRESS.save(s.id, activeTest.index, v, remainingSeconds());
       }
@@ -1351,7 +1403,7 @@
     var prev = document.getElementById('prevQ');
     var next = document.getElementById('nextQ');
     if (prev) prev.addEventListener('click', function () {
-      if (activeTest.index > 0) { activeTest.index--; saveJSON(TEST_KEY, activeTest); render(); }
+      if (activeTest.index > 0) { activeTest.index--; saveJSON(testKey(), activeTest); render(); }
     });
     if (next) next.addEventListener('click', function () {
       var curQ = s.quiz[activeTest.index];
@@ -1361,7 +1413,7 @@
       }
       if (activeTest.index < s.quiz.length - 1) {
         activeTest.index++;
-        saveJSON(TEST_KEY, activeTest);
+        saveJSON(testKey(), activeTest);
         render();
       } else submitTest(s);
     });
@@ -1530,7 +1582,7 @@
     };
     lastResult = { sessionId: s.id, attempt: attempt };
     activeTest = null;
-    try { localStorage.removeItem(TEST_KEY); } catch (e) {}
+    try { localStorage.removeItem(testKey()); } catch (e) {}
     if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
     musicStop();
     playFinish();
@@ -1646,6 +1698,10 @@
               : attempt.failed ? I.warn + ' لم تُحفظ النتيجة: ' + esc(attempt.error || '') + ' — أرسل ملف النتيجة للمدرب.'
               : '') +
           '</p>' +
+          '<div style="max-width:460px;margin:0 auto 16px">' +
+            '<div class="bar"><div class="bar-fill" style="width:' + (scored ? pct : 0) + '%"></div></div>' +
+            '<div class="progress-legend"><span>نسبتك في هذه الجلسة</span><span>' + (scored ? pct + '%' : '—') + '</span></div>' +
+          '</div>' +
           '<div class="rules" style="margin-bottom:18px">' +
             '<div class="rule"><b>' + (scored ? attempt.score : '—') + '</b><span>إجابات صحيحة</span></div>' +
             '<div class="rule"><b>' + (scored ? (attempt.total - attempt.score) : '—') + '</b><span>إجابات خاطئة</span></div>' +
@@ -1657,10 +1713,98 @@
             '<button class="btn btn-quiet" id="backList">رجوع إلى الجلسات</button>' +
           '</div>' +
         '</div>' +
+        myAttemptsBlock(s) +
         '<div class="section-head" style="margin:26px 0 10px"><div><h2 style="font-size:17px">مراجعة الأسئلة</h2>' +
         '<p>التصحيح تم في قاعدة البيانات. راجع الأسئلة التي أخطأت فيها مع المدرب وموضعها في كتاب ' + esc(C.subjects[s.subject].name) + '.</p></div></div>' +
         '<div class="review">' + review + '</div>' +
       '</div>';
+  }
+
+  /* ---------- سجل محاولات المتدرب ---------- */
+  function attemptsRows(list, withSession) {
+    return list.map(function (r, i) {
+      var a = r.a;
+      var pct = pctOf(a);
+      var s = r.s;
+      return '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        (withSession ? '<td>' + (s ? 'اليوم ' + s.n + ' · ' + esc(s.title) : '—') + '</td>' : '') +
+        '<td><b>' + a.score + ' / ' + a.total + '</b></td>' +
+        '<td>' + pct + '%</td>' +
+        '<td>' + whenLabel(a.at) + '</td>' +
+        '<td>' + (a.seconds ? L.fmtClock(a.seconds) : '—') + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+  function attemptsTable(list, withSession) {
+    return '<div class="table-wrap"><table class="qz-table"><thead><tr>' +
+      '<th>#</th>' + (withSession ? '<th>الجلسة</th>' : '') +
+      '<th>الدرجة</th><th>النسبة</th><th>التاريخ</th><th>زمن الحل</th>' +
+      '</tr></thead><tbody>' + attemptsRows(list, withSession) + '</tbody></table></div>';
+  }
+  /* جدول محاولات المتدرب في الجلسة نفسها، يظهر في شاشة النتيجة. */
+  function myAttemptsBlock(s) {
+    var list = attemptsOf(s.id);
+    if (!list.length) return '';
+    var rows = list.slice().reverse().map(function (a) { return { s: s, a: a }; });
+    var b = L.bestScore(state, s.id);
+    return '<div class="section-head" style="margin:26px 0 10px"><div><h2 style="font-size:17px">محاولاتك في هذه الجلسة</h2>' +
+      '<p>عدد محاولاتك ' + list.length + (list.length > 1 && b ? ' — أفضل نتيجة ' + b.score + '/' + b.total : '') + '.</p></div>' +
+      '<div class="hint"><a class="linklike" href="#/history">سجل محاولاتي كامل</a></div></div>' +
+      attemptsTable(rows, false);
+  }
+
+  /* ---------- صفحة «سجلي»: كل محاولات المتدرب ---------- */
+  function renderHistory() {
+    var app = document.getElementById('app');
+    var t = me();
+    var rows = [];
+    allSessions().forEach(function (s) {
+      attemptsOf(s.id).forEach(function (a) { rows.push({ s: s, a: a }); });
+    });
+    rows.sort(function (x, y) { return String(y.a.at || '').localeCompare(String(x.a.at || '')); });
+
+    var head = '<section class="hero"><div class="hero-grid"><div>' +
+      '<span class="hero-eyebrow">' + I.check + ' سجل المتدرب</span>' +
+      '<h1>سجل محاولاتي</h1>' +
+      '<p class="hero-sub">' + esc(myName() || 'بدون اسم') + (t && t.code ? ' · كود ' + esc(t.code) : '') +
+      ' · المجموعة ' + esc(C.group) + '</p>' +
+      '</div></div></section>';
+
+    if (!rows.length) {
+      app.innerHTML = head +
+        '<div class="panel" style="text-align:center;padding:34px">' +
+        '<div style="font-size:30px;margin-bottom:10px">' + I.quiz + '</div>' +
+        '<h2 style="font-size:19px;margin-bottom:8px">لا توجد محاولات بعد</h2>' +
+        '<p class="hint" style="justify-content:center">أول ما تسلّم اختبار جلسة، نتيجتها تظهر هنا ومعاها نسبتك.</p>' +
+        '<p style="margin-top:16px"><a class="btn btn-primary" href="#/">رجوع إلى الجلسات</a></p></div>';
+      syncChrome();
+      return;
+    }
+
+    var scores = rows.map(function (r) { return pctOf(r.a); });
+    var avg = Math.round(scores.reduce(function (m, v) { return m + v; }, 0) / scores.length);
+    var best = Math.max.apply(null, scores);
+    var sessionsWith = {};
+    rows.forEach(function (r) { sessionsWith[String(r.s && r.s.id)] = 1; });
+
+    app.innerHTML = head +
+      '<div class="progress-card" style="margin-bottom:16px">' +
+        '<div class="progress-top"><b>' + rows.length + '</b><span>محاولة مسجلة</span></div>' +
+        '<div class="progress-label">متوسط نسبتك في كل المحاولات</div>' +
+        '<div class="bar"><div class="bar-fill" style="width:' + avg + '%"></div></div>' +
+        '<div class="progress-legend"><span>المتوسط ' + avg + '%</span><span>أفضل نسبة ' + best + '%</span></div>' +
+        '<div class="progress-stats">' +
+          '<div class="pstat"><b>' + rows.length + '</b><span>عدد المحاولات</span></div>' +
+          '<div class="pstat"><b>' + Object.keys(sessionsWith).length + '</b><span>جلسات اختبرتها</span></div>' +
+          '<div class="pstat"><b>' + avg + '%</b><span>المتوسط</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="section-head"><div><h2>كل محاولاتي</h2>' +
+      '<p>الدرجة والنسبة وتاريخ التسليم لكل محاولة، مرتبة من الأحدث.</p></div></div>' +
+      attemptsTable(rows, true) +
+      '<p style="margin-top:16px"><a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a></p>';
+    syncChrome();
   }
 
   /* ---------- الرسم الرئيسي ---------- */
@@ -1670,6 +1814,7 @@
     else if (r.view === 'schedule') renderSchedule();
     else if (r.view === 'materials') renderMaterials();
     else if (r.view === 'attendance') renderAttendance();
+    else if (r.view === 'history') renderHistory();
     else renderList();
     syncChrome();
     syncMusic(r);
@@ -1696,7 +1841,7 @@
       if (!settings.timer && timerHandle) { clearInterval(timerHandle); timerHandle = null; }
       if (activeTest && activeTest.deadline) {
         activeTest.deadline = settings.timer ? Date.now() + (sessionById(activeTest.id) || {}).testMinutes * 60 * 1000 : null;
-        saveJSON(TEST_KEY, activeTest);
+        saveJSON(testKey(), activeTest);
       }
       render();
     });
@@ -1706,7 +1851,7 @@
       activeTest = null;
       lastResult = null;
       saveJSON(STORE_KEY, state);
-      try { localStorage.removeItem(TEST_KEY); } catch (e) {}
+      try { localStorage.removeItem(testKey()); } catch (e) {}
       toast('صفرت بيانات المتدرب');
       render();
     });

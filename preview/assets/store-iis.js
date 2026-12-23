@@ -70,8 +70,11 @@
       settings: function () {
         return get('settings').then(function (r) { return { timer: r.timer_enabled !== false, note: r.portal_note || '' }; });
       },
+      /* نسخة السيرفر: نفس الفكرة — الحالة بالكود. api.asp يستخدم code لو وصله،
+         وإلا يرجع لسجل الجهاز (توافق مع النسخة القديمة من السيرفر). */
       progress: function () {
-        return get('progress').then(function (r) { return S.mapState(r.attempts, r.marks); });
+        var code = S.traineeCode();
+        return get('progress', { code: code }).then(function (r) { return S.mapState(r.attempts, r.marks); });
       },
       submitAttempt: function (p) {
         var answers = JSON.stringify(p.answers || []);
