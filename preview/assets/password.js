@@ -41,16 +41,24 @@
       var v = (document.getElementById('loginEmail') || {}).value || '';
       if (!String(v).trim()) { say('اكتب البريد أو اسم المستخدم أولًا.', '#b91c1c'); return; }
       say('جارٍ إرسال الطلب…', '#475569');
-      fetch(BASE + '/rest/v1/password_requests', {
-        method: 'POST',
-        headers: hdr(true),
-        body: JSON.stringify([{ user_ref: mail(v) }])
-      }).then(function (r) {
-        if (!r.ok) throw new Error('failed');
-        say('تم إرسال الطلب إلى الإدارة.');
-      }).catch(function () {
-        say('تعذر إرسال الطلب. حاول مرة أخرى.', '#b91c1c');
-      });
+      var ref = mail(v);
+      /* لو فيه طلب مفتوح بالفعل لنفس الحساب مش بنبعت واحد تاني */
+      fetch(BASE + '/rest/v1/password_requests?select=id&status=eq.open&user_ref=eq.' + encodeURIComponent(ref) + '&limit=1', { headers: hdr(false) })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .catch(function () { return []; })
+        .then(function (rows) {
+          if (rows && rows.length) { say('فيه طلب مفتوح بالفعل لنفس الحساب، الإدارة هتتعامل معاه.', '#13315c'); return; }
+          return fetch(BASE + '/rest/v1/password_requests', {
+            method: 'POST',
+            headers: hdr(true),
+            body: JSON.stringify([{ user_ref: ref }])
+          }).then(function (r) {
+            if (!r.ok) throw new Error('failed');
+            say('تم إرسال الطلب إلى الإدارة.');
+          }).catch(function () {
+            say('تعذر إرسال الطلب. حاول مرة أخرى.', '#b91c1c');
+          });
+        });
     });
   }
 

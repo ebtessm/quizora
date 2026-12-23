@@ -873,13 +873,23 @@
       }
       return true;
     });
+    /* نفس الكود في نفس الثانية بيتكرر كتير (ضغطات متتالية)، فبنجمعه في صف واحد
+       بعدد مرات التكرار بدل ما يزحم الجدول بصفوف مكررة بلا فايدة. */
+    var rawCount = list.length, seen = {}, grouped = [];
+    list.forEach(function (r) {
+      var k = String(r.created_at || '').slice(0, 19) + '|' + String(r.entered_code || '') + '|' +
+        String(r.trainee_name || '') + '|' + String(r.from_group || '') + '|' + String(r.result || '');
+      if (seen[k]) { seen[k].n++; return; }
+      r.n = 1; seen[k] = r; grouped.push(r);
+    });
+    list = grouped;
     var cnt = $('codeCount');
-    if (cnt) cnt.textContent = list.length + ' محاولة' + rangeLabel();
+    if (cnt) cnt.textContent = list.length + ' محاولة' + (rawCount > list.length ? ' (بعد دمج ' + (rawCount - list.length) + ' تكرار)' : '') + rangeLabel();
     if (!list.length) { box.innerHTML = '<p class="dash-empty">لا توجد محاولات.</p>'; return; }
     var html = '<table class="dash-table"><thead><tr><th>الوقت</th><th>الاسم</th><th>الكود المدخل</th><th>من مجموعة</th><th>مجموعة الكود</th><th>النتيجة</th></tr></thead><tbody>';
     list.slice(0, 50).forEach(function (r) {
       var res = r.result === 'wrong_group' ? 'كود مجموعة أخرى' : 'كود غير صحيح';
-      html += '<tr><td data-l="الوقت">' + fmtDate(r.created_at) + '</td>' +
+      html += '<tr><td data-l="الوقت">' + fmtDate(r.created_at) + (r.n > 1 ? ' <span class="muted">×' + r.n + '</span>' : '') + '</td>' +
         '<td data-l="الاسم">' + esc(r.trainee_name || '—') + '</td>' +
         '<td data-l="الكود المدخل">' + esc(r.entered_code || '—') + '</td>' +
         '<td data-l="من مجموعة">' + esc(r.from_group || '—') + '</td>' +

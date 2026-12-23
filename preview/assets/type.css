@@ -124,3 +124,8 @@ input[type=file] { color: transparent; }
 .qz-readonly #exportBtn, .qz-readonly #exportXlsxBtn,
 .qz-readonly [data-del], .qz-readonly [data-edit], .qz-readonly [data-codes],
 .qz-readonly [data-mat], .qz-readonly [data-exam-del], .qz-readonly [data-lvdel] { display: none !important; }
+
+/* جدول الأكواد: أعمدة ثابتة العرض بتمنع قص «الحالة» و«الإجراء»، والسكرول الأفقي يشتغل جوه الإطار */
+#codeList .imp-scroll { overflow-x: auto; }
+#codeList .imp-table { min-width: 620px; }
+#codeList .imp-table th, #codeList .imp-table td { white-space: nowrap; }

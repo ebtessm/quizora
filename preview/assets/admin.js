@@ -114,9 +114,19 @@
       rest('instructors?select=email,full_name,role,is_admin,must_change_password&order=added_at.asc')
     ]).then(function (res) {
       var reqs = res[0] || [], trs = res[1] || [];
-      $('#reqCount').textContent = reqs.length ? ('الطلبات المفتوحة: ' + reqs.length) : 'لا توجد طلبات مفتوحة.';
-      body.innerHTML = reqs.map(function (r) {
-        return '<tr><td>' + esc(when(r.requested_at)) + '</td><td dir="ltr">' + esc(r.user_ref) + '</td>' +
+      /* الطلبات المتكررة لنفس الحساب بتتدمج في صف واحد بعدد المرات،
+         لأن المطلوب إجراء واحد لكل حساب مش صف لكل ضغطة. */
+      var seenReq = {}, groupedReqs = [];
+      reqs.forEach(function (r) {
+        var k = String(r.user_ref || '').toLowerCase();
+        if (seenReq[k]) { seenReq[k].n++; return; }
+        r.n = 1; seenReq[k] = r; groupedReqs.push(r);
+      });
+      $('#reqCount').textContent = groupedReqs.length
+        ? ('الطلبات المفتوحة: ' + groupedReqs.length + (reqs.length > groupedReqs.length ? ' (بعد دمج ' + (reqs.length - groupedReqs.length) + ' طلب مكرر)' : ''))
+        : 'لا توجد طلبات مفتوحة.';
+      body.innerHTML = groupedReqs.map(function (r) {
+        return '<tr><td>' + esc(when(r.requested_at)) + (r.n > 1 ? ' <span class="muted">×' + r.n + '</span>' : '') + '</td><td dir="ltr">' + esc(r.user_ref) + '</td>' +
           '<td><button class="btn-sm" data-set="' + esc(r.user_ref) + '">تعيين كلمة سر مؤقتة</button></td></tr>';
       }).join('') || '<tr><td colspan="3">لا توجد طلبات مفتوحة.</td></tr>';
 
