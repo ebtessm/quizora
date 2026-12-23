@@ -1330,7 +1330,38 @@
       if (back0) back0.addEventListener('click', function () { location.hash = '#/'; });
       var exp0 = document.getElementById('exportResult');
       if (exp0) exp0.addEventListener('click', function () { exportResult(s, lastResult.attempt); });
+      fillReview(s, lastResult.attempt);
       return;
+    }
+
+    /* قائمة أسئلة فعلية بعد التسليم: نص السؤال، إجابة المتدرب، والإجابة الصحيحة */
+    function fillReview(sess, attempt) {
+      var box = document.getElementById('reviewList');
+      if (!box || !attempt || !Array.isArray(attempt.answers)) return;
+      var rows = sess.quiz.map(function (q, i) {
+        var v = attempt.answers[i];
+        var empty = (v === null || v === undefined) || (Array.isArray(v) && v.length === 0) || (typeof v === 'string' && !v.trim());
+        return { q: q, i: i, v: v, empty: empty };
+      });
+      box.innerHTML = rows.map(function (r) {
+        return '<div class="rev-row">' +
+          '<div class="rev-q"><b>' + (r.i + 1) + '.</b> ' + esc(r.q.q) + '</div>' +
+          '<div class="rev-a">إجابتك: ' + (r.empty ? '<span class="muted">لم تُجب</span>' : esc(L.answerText(r.q, r.v))) + '</div>' +
+          '<div class="rev-c" id="revC' + r.i + '"></div>' +
+          '</div>';
+      }).join('');
+      rows.forEach(function (r) {
+        if (r.empty || !window.QUIZORA_API || !window.QUIZORA_API.revealAnswer) return;
+        window.QUIZORA_API.revealAnswer(r.q.id).then(function (res) {
+          var cell = document.getElementById('revC' + r.i);
+          if (!cell || !res) return;
+          r.q.answer = res.answer;
+          var ok = L.isCorrect(r.q, r.v);
+          cell.innerHTML = (ok ? '<span class="rev-ok">✓ صحيحة</span>' : '<span class="rev-no">✗ غير صحيحة</span>') +
+            ' — الإجابة الصحيحة: <b>' + esc(L.answerText(r.q, res.answer)) + '</b>' +
+            (r.q.page ? ' · <span class="muted">' + esc(String(r.q.page)) + '</span>' : '');
+        }).catch(function () {});
+      });
     }
 
     function reveal() {
@@ -1759,6 +1790,7 @@
         myAttemptsBlock(s) +
         '<div class="section-head" style="margin:26px 0 10px"><div><h2 style="font-size:17px">مراجعة الأسئلة</h2>' +
         '<p>راجع الأسئلة التي أخطأت فيها مع المدرب، وموضعها في كتاب ' + esc(C.subjects[s.subject].name) + '.</p></div></div>' +
+        '<div id="reviewList" class="review-list"><p class="hint">جارٍ تحضير قائمة الأسئلة…</p></div>' +
       '</div>';
   }
 
