@@ -216,9 +216,9 @@
         function cls(f) { return miss.indexOf(f) >= 0 ? ' class="miss"' : ''; }
         var warn = miss.length ? '<div><span class="tag warn">ناقص: ' + esc(miss.join(' · ')) + '</span></div>' : '';
         return '<tr data-tid="' + esc(t.id) + '">' +
-          '<td data-l="الكود"><input data-f="code" value="' + esc(t.code || '') + '"' + cls('الكود') + '></td>' +
-          '<td data-l="الاسم"><input data-f="full_name" value="' + esc(t.full_name || '') + '"' + cls('الاسم') + '></td>' +
-          '<td data-l="الهاتف"><input data-f="phone" value="' + esc(t.phone || '') + '"' + cls('الهاتف') + '></td>' +
+          '<td data-l="الكود"><input data-f="code" class="ro" readonly value="' + esc(t.code || '') + '"' + cls('الكود') + '></td>' +
+          '<td data-l="الاسم"><input data-f="full_name" class="ro" readonly value="' + esc(t.full_name || '') + '"' + cls('الاسم') + '></td>' +
+          '<td data-l="الهاتف"><input data-f="phone" class="ro" readonly value="' + esc(t.phone || '') + '"' + cls('الهاتف') + '></td>' +
           '<td data-l="البريد"><input data-f="email" readonly value="' + esc(t.email || '') + '"' + cls('البريد') + '></td>' +
           '<td data-l="المقررات">' +
             '<div class="chips" data-chosen="' + esc(t.id) + '"></div>' +
@@ -227,7 +227,9 @@
           '<td data-l="جلسات" class="muted">' + esc(t.sessions_count || 0) + '</td>' +
           '<td data-l="الحالة">' + (Number(t.is_active) ? '<span class="tag">مفعل</span>' : '<span class="tag off">موقوف</span>') + warn + '</td>' +
           '<td data-l=""><div class="row" style="display:flex;gap:6px">' +
-            '<button class="quiet" data-save="' + esc(t.id) + '">حفظ</button>' +
+            '<button class="quiet" data-edit="' + esc(t.id) + '">تعديل</button>' +
+            '<button class="quiet" data-save="' + esc(t.id) + '" hidden>حفظ</button>' +
+            '<button class="quiet" data-cancel="' + esc(t.id) + '" hidden>إلغاء</button>' +
           '</div></td>' +
         '</tr>';
       }).join('');
@@ -266,6 +268,36 @@
               loadTrainers();
             });
           });
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'), function (b) {
+        b.onclick = function () {
+          var tr = b.closest('tr');
+          var orig = {};
+          Array.prototype.forEach.call(tr.querySelectorAll('[data-f]'), function (i) { orig[i.getAttribute('data-f')] = i.value; });
+          tr.dataset.orig = JSON.stringify(orig);
+          Array.prototype.forEach.call(tr.querySelectorAll('[data-f="code"],[data-f="full_name"],[data-f="phone"]'), function (i) { i.readOnly = false; i.classList.remove('ro'); });
+          var sv = tr.querySelector('[data-save]'), cn = tr.querySelector('[data-cancel]');
+          if (sv) sv.hidden = false;
+          if (cn) cn.hidden = false;
+          b.hidden = true;
+          var f = tr.querySelector('[data-f="full_name"]'); if (f) f.focus();
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cancel]'), function (b) {
+        b.onclick = function () {
+          var tr = b.closest('tr');
+          var orig = {};
+          try { orig = JSON.parse(tr.dataset.orig || '{}'); } catch (e) {}
+          Array.prototype.forEach.call(tr.querySelectorAll('[data-f]'), function (i) {
+            var k = i.getAttribute('data-f');
+            if (k in orig) i.value = orig[k];
+            if (k !== 'email') { i.readOnly = true; i.classList.add('ro'); }
+          });
+          var sv = tr.querySelector('[data-save]'), ed = tr.querySelector('[data-edit]');
+          if (sv) sv.hidden = true;
+          b.hidden = true;
+          if (ed) ed.hidden = false;
         };
       });
       Array.prototype.forEach.call(document.querySelectorAll('[data-toggle]'), function (b) {
