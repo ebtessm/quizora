@@ -404,7 +404,7 @@
           '<td><input data-f="job_title" class="ro" readonly value="' + esc(c.job_title || '') + '" size="12"></td>' +
           '<td><input data-f="department" class="ro" readonly value="' + esc(c.department || '') + '" size="12"></td>' +
           '<td>' + (!/^[A-Z0-9]{6}$/.test(c.code) ? '<span class="tag off">غير صالح للبوابة (صيغة قديمة)</span>' : Number(c.is_active) ? '<span class="tag">مفعل</span>' : '<span class="tag off">موقوف</span>') + '</td>' +
-          '<td class="muted">' + esc(c.entered_at || '—') + '</td>' +
+          '<td class="muted" style="white-space:nowrap">' + (c.entered_at ? esc(dmy(c.entered_at) + ' · ' + hhmmOf(c.entered_at)) : '—') + '</td>' +
           '<td><div class="row">' +
             '<button class="quiet" data-edit="' + esc(c.id) + '">تعديل</button>' +
             '<button class="quiet" data-save="' + esc(c.id) + '" hidden>حفظ</button>' +
