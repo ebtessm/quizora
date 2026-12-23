@@ -892,7 +892,26 @@
     if (!sum || !box) return;
 
     var groups = (dev.groups || []).filter(function (g) { return !filter.group || g.group_id === filter.group; });
-    sum.innerHTML = groups.map(function (g) {
+
+    /* لو مفيش أي محاولة على الاختبار القبلي أو البعدي، الأرقام كلها فاضية
+       فعلاً. نوضح السبب بدل صفوف «—» و«0 من 0» اللي بتبان كأنها عطل. */
+    var hasExamAttempts = groups.some(function (g) {
+      return (Number(g.with_pre) || 0) > 0 || (Number(g.with_post) || 0) > 0;
+    });
+    if (!hasExamAttempts) {
+      var noExam = groups.filter(function (g) { return !Number(g.has_pre) || !Number(g.has_post); })
+        .map(function (g) { return esc(g.group_name || g.group_id); });
+      sum.innerHTML = '<div class="dev-group" style="text-align:right">' +
+        '<div class="dev-group-head"><b>لا توجد محاولات على الاختبار القبلي أو البعدي بعد</b></div>' +
+        '<div style="line-height:1.95;color:#475569;font-size:14px">' +
+          'الإحصائية تقارن نتيجة «اختبار قبل التدريب» بنتيجة «اختبار بعد التدريب» لنفس المتدرب. ' +
+          'المحاولات العادية على الجلسات اليومية لا تدخل فيها، ولهذا الأرقام فاضية وليست صفرًا في الحساب. ' +
+          'تتعبأ تلقائيًا أول ما يدخل المتدربون الاختبارين من بوابة المتدرب.' +
+          (noExam.length ? '<br>مجموعات ليس لها أحد الاختبارين: ' + noExam.join('، ') + '.' : '') +
+        '</div>' +
+      '</div>';
+    } else {
+      sum.innerHTML = groups.map(function (g) {
       var missing = [];
       if (!Number(g.has_pre)) missing.push('اختبار قبل');
       if (!Number(g.has_post)) missing.push('اختبار بعد');
@@ -912,7 +931,8 @@
           '<span class="muted">' + esc(g.paired || 0) + ' من ' + esc(g.with_pre || 0) + ' لديهم الاختباران</span>' +
         '</div>' +
       '</div>';
-    }).join('');
+      }).join('');
+    }
 
     var rows = (dev.trainees || []).filter(function (t) { return !filter.group || t.group_id === filter.group; });
     if (!rows.length) {
