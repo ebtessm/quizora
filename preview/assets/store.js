@@ -47,6 +47,9 @@
   }
 
   function traineeName() {
+    /* اسم الكود هو المرجع؛ الاسم المكتوب في الخانة بديل فقط. */
+    var t = trainee();
+    if (t && t.full_name) return t.full_name;
     try { return cleanName(localStorage.getItem(NAME_KEY)); } catch (e) { return ''; }
   }
 
@@ -64,13 +67,20 @@
   }
 
   /* بيانات الكود التي حصل عليها المتدرب من البوابة (اسم، مجموعة، جلسة). */
+  /* جلسة التاب (sessionStorage) هي المرجع قبل أي كود قديم في localStorage:
+     نسخة المعاينة القديمة كانت تكتب كود تجريبي في localStorage، فكان اسم
+     متدرب تاني يلوّث حالة المتدرب الحالي. */
   function trainee() {
     try {
-      var raw = localStorage.getItem(CODE_KEY);
+      var raw = null;
+      try { raw = sessionStorage.getItem(CODE_KEY); } catch (e) {}
+      var fromSession = !!raw;
+      if (!raw) { try { raw = localStorage.getItem(CODE_KEY); } catch (e) {} }
       if (!raw) return null;
       var o = JSON.parse(raw);
       if (!o || !o.code) return null;
       o.full_name = cleanName(o.full_name);
+      if (fromSession) { try { localStorage.removeItem(CODE_KEY); } catch (e) {} }
       return o;
     } catch (e) { return null; }
   }
