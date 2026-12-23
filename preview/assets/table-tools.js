@@ -55,6 +55,11 @@
       inp.setAttribute('aria-label', 'فلترة ' + String(th.textContent || '').replace(/[▲▼]/g, '').trim());
       inp.style.cssText = 'width:100%;box-sizing:border-box;font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#0f172a';
       inp.addEventListener('input', function () { state.filters[i] = norm(inp.value); apply(); });
+      /* تأكيد الفلترة بالخروج من الخانة أو Enter أو مسحها، حتى لو القيمة اتغيرت
+         برمجيًا أو المتصفح ما بعتش حدث input. */
+      inp.addEventListener('change', function () { state.filters[i] = norm(inp.value); apply(); });
+      inp.addEventListener('search', function () { state.filters[i] = norm(inp.value); apply(); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { state.filters[i] = norm(inp.value); apply(); } });
       cell.appendChild(inp);
       cell.style.padding = '4px 6px';
       frow.appendChild(cell);
