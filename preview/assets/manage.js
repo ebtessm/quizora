@@ -529,6 +529,105 @@
   el('exportBtn').onclick = function () { exportCodes('csv'); };
   el('exportXlsxBtn').onclick = function () { exportCodes('xlsx'); };
 
+  /* ---------------- رفع شيت أسماء المتدربين وتوليد الأكواد ---------------- */
+  var sheetNames = [];
+  function sheetMsg(txt) { if (el('sheetMsg')) el('sheetMsg').textContent = txt || ''; }
+  function normName(v) { return String(v || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function namedCodes() {
+    return (state.codes || []).filter(function (c) { return String(c.full_name || '').trim(); });
+  }
+
+  if (el('codesSheet')) {
+    el('codesSheet').onchange = function () {
+      var f = el('codesSheet').files && el('codesSheet').files[0];
+      sheetNames = [];
+      sheetMsg('');
+      if (!f) return;
+      if (!window.QZ_XLSX || !window.QZ_XLSX.readFile) { sheetMsg('تعذّر قراءة الملف على المتصفح ده.'); return; }
+      window.QZ_XLSX.readFile(f).then(function (rows) {
+        var out = [], seen = {};
+        (rows || []).forEach(function (r) {
+          var v = '';
+          for (var i = 0; i < (r || []).length; i++) { if (String(r[i] === null || r[i] === undefined ? '' : r[i]).trim()) { v = String(r[i]).trim(); break; } }
+          if (!v) return;
+          var k = normName(v);
+          if (/^(الاسم|اسم المتدرب|اسم الطالب|name|trainee|full name)$/.test(k)) return;
+          if (seen[k]) return;
+          seen[k] = 1; out.push(v);
+        });
+        sheetNames = out;
+        sheetMsg(out.length ? ('اتقرأ ' + out.length + ' اسم من الشيت. دوس «رفع وتوليد الأكواد».') : 'الشيت فاضي أو مفيش فيه أسماء.');
+      }).catch(function () { sheetMsg('تعذّر قراءة الشيت. جرّب ملف إكسل (xlsx) أو CSV.'); });
+    };
+  }
+
+  if (el('sheetBtn')) {
+    el('sheetBtn').onclick = function () {
+      if (!state.current || !state.current.id) { sheetMsg('اختار جلسة الأول.'); return; }
+      if (!sheetNames.length) { sheetMsg('اختار شيت فيه أسماء المتدربين الأول.'); return; }
+      var sid = state.current.id;
+      sheetMsg('جارٍ التوليد…');
+      api('codes_list', { session: sid }).then(function (rows) {
+        var have = {};
+        (rows || []).forEach(function (r) { have[normName(r.full_name)] = r; });
+        var created = [], kept = [], failed = [];
+        var chain = Promise.resolve();
+        sheetNames.forEach(function (name) {
+          chain = chain.then(function () {
+            if (have[normName(name)]) { kept.push(name); return; }
+            return api('codes_generate', { session: sid, count: 1, name: name, by: 'instructor' }).then(function (r) {
+              if (Array.isArray(r) && r.length) { created.push(name); have[normName(name)] = r[0]; }
+              else failed.push(name);
+            }).catch(function () { failed.push(name); });
+          });
+        });
+        return chain.then(function () {
+          loadCodes(sid);
+          sheetMsg('تم: ' + created.length + ' كود جديد، ' + kept.length + ' اسم عنده كود بالفعل (ما اتغيرش)' + (failed.length ? ('، فشل ' + failed.length) : '') + '.');
+        });
+      }).catch(function () { sheetMsg('تعذّر قراءة أكواد الجلسة.'); });
+    };
+  }
+
+  if (el('sheetXlsxBtn')) {
+    el('sheetXlsxBtn').onclick = function () {
+      var rows = namedCodes();
+      if (!rows.length) { sheetMsg('مفيش أكواد بأسماء في الجلسة دي.'); return; }
+      var data = [['الاسم', 'الكود']];
+      rows.forEach(function (c) { data.push([c.full_name, c.code]); });
+      downloadTable(window.QUIZORA_IMPORT.writeXlsx(data, { sheetName: 'الأكواد' }),
+        'quizora-codes-' + (state.current && state.current.day_no ? 'day' + state.current.day_no : 'session') + '.xlsx');
+    };
+  }
+
+  if (el('printBtn')) {
+    el('printBtn').onclick = function () {
+      var rows = namedCodes();
+      if (!rows.length) { sheetMsg('مفيش أكواد بأسماء في الجلسة دي.'); return; }
+      var s = state.current || {};
+      var day = s.day_no || '';
+      var when = s.session_date ? dmy(s.session_date) : '';
+      var html = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">' +
+        '<title>أكواد المتدربين — اليوم ' + esc(String(day)) + '</title>' +
+        '<style>body{font-family:"Noto Sans Arabic",Arial,sans-serif;margin:24px;color:#13315c}' +
+        'h1{font-size:20px;margin:0 0 4px}.sub{color:#475569;font-size:13px;margin-bottom:16px}' +
+        'table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:right}' +
+        'th{background:#13315c;color:#fff}td.c{font-weight:700;letter-spacing:1px;direction:ltr;text-align:center;width:150px}' +
+        '.foot{margin-top:14px;font-size:12px;color:#64748b}@media print{body{margin:10mm}}</style></head><body>' +
+        '<h1>أكواد المتدربين — اليوم ' + esc(String(day)) + (when ? (' · ' + esc(when)) : '') + '</h1>' +
+        '<div class="sub">' + esc(s.title || '') + '</div>' +
+        '<table><thead><tr><th>#</th><th>الاسم</th><th>الكود</th></tr></thead><tbody>' +
+        rows.map(function (c, i) {
+          return '<tr><td>' + (i + 1) + '</td><td>' + esc(c.full_name || '') + '</td><td class="c">' + esc(c.code) + '</td></tr>';
+        }).join('') +
+        '</tbody></table><div class="foot">مواهب · إعداد: ابتسام دسوقي — ' + rows.length + ' متدرب</div>' +
+        '<scr' + 'ipt>window.onload=function(){window.print();}</scr' + 'ipt></body></html>';
+      var w = window.open('', '_blank');
+      if (!w) { sheetMsg('المتصفح منع فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة.'); return; }
+      w.document.open(); w.document.write(html); w.document.close();
+    };
+  }
+
   /* ---------------- المدربون (قائمة الاقتراح في تعديل الجلسة) ---------------- */
   function loadTrainers() {
     api('trainers_list').then(function (r) {

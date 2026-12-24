@@ -195,6 +195,13 @@
       <button class="quiet" id="exportXlsxBtn" type="button">تصدير Excel للمجموعة</button>
       <span class="err" id="codesErr"></span>
     </div>
+    <div class="row">
+      <label>شيت أسماء المتدربين <input id="codesSheet" type="file" accept=".xlsx,.csv" style="width:200px"></label>
+      <button class="primary" id="sheetBtn" type="button">رفع وتوليد الأكواد</button>
+      <button class="quiet" id="sheetXlsxBtn" type="button">تنزيل إكسل بالأكواد</button>
+      <button class="quiet" id="printBtn" type="button">طباعة / PDF</button>
+      <span class="muted" id="sheetMsg"></span>
+    </div>
     <div class="table-wrap" style="margin-top:10px">
     <table>
       <thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الإدارة</th><th>الحالة</th><th>الدخول</th><th></th></tr></thead>
@@ -213,6 +220,7 @@
 <script src="assets/names.js?v=20261224-2"></script>
 <script src="assets/manage-supabase.js?v=20261224-2"></script>
 <script src="assets/schedule-import.js?v=20261224-2"></script>
+<script src="assets/xlsx.js?v=20261224-2"></script>
 <script src="assets/store.js?v=20261224-2"></script>
 <script src="assets/groups-live.js?v=20261224-2"></script>
 <script src="assets/manage.js?v=20261224-2"></script>
