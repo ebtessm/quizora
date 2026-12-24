@@ -215,7 +215,7 @@
 
       attempts: function (filter) {
         filter = filter || {};
-        var q = 'attempts?select=id,trainee_name,group_id,session_id,score,total,duration_seconds,submitted_at,timed_out&order=submitted_at.desc&limit=5000';
+        var q = 'attempts?select=id,trainee_name,code,group_id,session_id,score,total,duration_seconds,submitted_at,timed_out&order=submitted_at.desc&limit=5000';
         if (filter.group) q += '&group_id=eq.' + enc(filter.group);
         if (filter.session) q += '&session_id=eq.' + enc(filter.session);
         return get(q).then(function (rows) { return rows || []; });

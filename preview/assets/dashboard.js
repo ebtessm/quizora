@@ -90,7 +90,7 @@
   }
 
   function toCsv(rows, sessionMap, subjectMap) {
-    var head = ['المتدرب', 'المجموعة', 'اليوم', 'تاريخ الجلسة', 'المادة', 'عنوان الجلسة', 'الدرجة', 'من', 'النسبة', 'الزمن (دقيقة:ثانية)', 'الزمن (ثانية)', 'وقت التسليم', 'انتهى الوقت'];
+    var head = ['المتدرب', 'كود المتدرب', 'المجموعة', 'اليوم', 'تاريخ الجلسة', 'المادة', 'عنوان الجلسة', 'الدرجة', 'من', 'النسبة', 'الزمن (دقيقة:ثانية)', 'الزمن (ثانية)', 'وقت التسليم', 'انتهى الوقت'];
     function q(v) {
       var s = (v === null || v === undefined) ? '' : String(v);
       return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -100,7 +100,7 @@
       var s = sessionMap[String(r.session_id)] || {};
       var sub = subjectMap[s.subject_id] || {};
       lines.push([
-        r.trainee_name, r.group_id, s.day_no, s.session_date ? String(s.session_date).slice(0, 10) : '',
+        r.trainee_name, r.code || '', r.group_id, s.day_no, s.session_date ? String(s.session_date).slice(0, 10) : '',
         sub.name || s.subject_id || '', s.title || '', r.score, r.total, fmtPct(pct(r.score, r.total)),
         durationCell(r.duration_seconds), cappedSeconds(r.duration_seconds), fmtDate(r.submitted_at), r.timed_out ? 'نعم' : 'لا'
       ].map(q).join(','));
@@ -279,6 +279,7 @@
     return list.slice().sort(function (a, b) {
       var av, bv;
       if (key === 'name') { av = a.trainee_name || ''; bv = b.trainee_name || ''; }
+      else if (key === 'code') { av = a.code || ''; bv = b.code || ''; }
       else if (key === 'pct') { av = pct(a.score, a.total); bv = pct(b.score, b.total); }
       else if (key === 'day') { av = (sessionMap[String(a.session_id)] || {}).day_no || 0; bv = (sessionMap[String(b.session_id)] || {}).day_no || 0; }
       else { av = a[key]; bv = b[key]; }
@@ -1050,7 +1051,7 @@
     if (!box) return;
     if (!list.length) { box.innerHTML = '<p class="dash-empty">لا توجد محاولات مسجلة بعد.</p>'; return; }
     var html = '<table class="dash-table"><thead><tr>' +
-      th('name', 'المتدرب') + th('day', 'الجلسة') + th('score', 'الدرجة') + th('pct', 'النسبة') +
+      th('name', 'المتدرب') + th('code', 'الكود') + th('day', 'الجلسة') + th('score', 'الدرجة') + th('pct', 'النسبة') +
       th('duration_seconds', 'الزمن') + th('submitted_at', 'وقت التسليم') + '<th>تاريخ الجلسة</th>' + '<th></th>' +
       '</tr></thead><tbody>';
     list.slice(0, 500).forEach(function (r) {
@@ -1058,6 +1059,7 @@
       var sub = subjectMap[s.subject_id] || {};
       html += '<tr>' +
         '<td data-l="المتدرب">' + esc((r.trainee_name || '').trim() || 'بدون اسم') + '</td>' +
+        '<td data-l="الكود">' + (r.code ? '<span dir="ltr" style="unicode-bidi:isolate;font-weight:700">' + esc(r.code) + '</span>' : '—') + '</td>' +
         '<td data-l="الجلسة"><span class="tag">' + esc(r.group_id) + '</span> اليوم ' + esc(s.day_no || '?') + ' · ' + esc(sub.short_name || s.subject_id || '') + '</td>' +
         '<td data-l="الدرجة">' + esc(r.score) + ' / ' + esc(r.total) + '</td>' +
         '<td data-l="النسبة"><b>' + fmtPct(pct(r.score, r.total)) + '</b></td>' +
