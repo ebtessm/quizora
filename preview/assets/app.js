@@ -1358,7 +1358,7 @@
           if (!absorbDragAnswer(r.q, res.answer)) r.q.answer = res.answer;
           var ok = L.isCorrect(r.q, r.v);
           cell.innerHTML = (ok ? '<span class="rev-ok">✓ صحيحة</span>' : '<span class="rev-no">✗ غير صحيحة</span>') +
-            ' — الإجابة الصحيحة: <b>' + esc(L.answerText(r.q, res.answer)) + '</b>' +
+            ' — الإجابة الصحيحة: <b>' + esc(L.answerText(r.q, r.q.answer)) + '</b>' +
             (r.q.page ? ' · <span class="muted">' + esc(String(r.q.page)) + '</span>' : '');
         }).catch(function () {});
       });
