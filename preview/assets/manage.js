@@ -634,6 +634,9 @@
         }).join('') +
         '</tbody></table>' +
         '<div style="margin-top:14px;font-size:12px;color:#64748b">مواهب · إعداد: ابتسام دسوقي — ' + rows.length + ' متدرب</div>';
+      var tb = box.querySelector('table');
+      if (tb) tb.setAttribute('data-qz-tools', '1');
+      Array.prototype.forEach.call(box.querySelectorAll('.qz-filter-row'), function (r) { r.remove(); });
       document.body.appendChild(box);
       var done = false;
       function cleanup() { if (done) return; done = true; var b = document.getElementById('qzPrintSheet'); if (b) b.remove(); }
