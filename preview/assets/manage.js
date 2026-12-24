@@ -607,24 +607,39 @@
       var s = state.current || {};
       var day = s.day_no || '';
       var when = s.session_date ? dmy(s.session_date) : '';
-      var html = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">' +
-        '<title>أكواد المتدربين — اليوم ' + esc(String(day)) + '</title>' +
-        '<style>body{font-family:"Noto Sans Arabic",Arial,sans-serif;margin:24px;color:#13315c}' +
-        'h1{font-size:20px;margin:0 0 4px}.sub{color:#475569;font-size:13px;margin-bottom:16px}' +
-        'table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:right}' +
-        'th{background:#13315c;color:#fff}td.c{font-weight:700;letter-spacing:1px;direction:ltr;text-align:center;width:150px}' +
-        '.foot{margin-top:14px;font-size:12px;color:#64748b}@media print{body{margin:10mm}}</style></head><body>' +
-        '<h1>أكواد المتدربين — اليوم ' + esc(String(day)) + (when ? (' · ' + esc(when)) : '') + '</h1>' +
-        '<div class="sub">' + esc(s.title || '') + '</div>' +
-        '<table><thead><tr><th>#</th><th>الاسم</th><th>الكود</th></tr></thead><tbody>' +
+      var prev = document.getElementById('qzPrintSheet');
+      if (prev) prev.remove();
+      var st = document.getElementById('qzPrintStyle');
+      if (!st) {
+        st = document.createElement('style');
+        st.id = 'qzPrintStyle';
+        st.textContent = '#qzPrintSheet{display:none}' +
+          '@media print{body>*{display:none !important}#qzPrintSheet{display:block !important;margin:0}' +
+          '@page{size:A4;margin:12mm}}';
+        document.head.appendChild(st);
+      }
+      var box = document.createElement('div');
+      box.id = 'qzPrintSheet';
+      box.innerHTML =
+        '<h1 style="font-size:20px;margin:0 0 4px;color:#13315c">أكواد المتدربين — اليوم ' + esc(String(day)) + (when ? (' · ' + esc(when)) : '') + '</h1>' +
+        '<div style="color:#475569;font-size:13px;margin-bottom:14px">' + esc(s.title || '') + '</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:14px">' +
+        '<thead><tr><th style="border:1px solid #cbd5e1;padding:8px 10px;text-align:right;background:#13315c;color:#fff">#</th>' +
+        '<th style="border:1px solid #cbd5e1;padding:8px 10px;text-align:right;background:#13315c;color:#fff">الاسم</th>' +
+        '<th style="border:1px solid #cbd5e1;padding:8px 10px;text-align:center;background:#13315c;color:#fff;width:150px">الكود</th></tr></thead><tbody>' +
         rows.map(function (c, i) {
-          return '<tr><td>' + (i + 1) + '</td><td>' + esc(c.full_name || '') + '</td><td class="c">' + esc(c.code) + '</td></tr>';
+          return '<tr><td style="border:1px solid #cbd5e1;padding:8px 10px">' + (i + 1) + '</td>' +
+            '<td style="border:1px solid #cbd5e1;padding:8px 10px">' + esc(c.full_name || '') + '</td>' +
+            '<td style="border:1px solid #cbd5e1;padding:8px 10px;text-align:center;font-weight:700;letter-spacing:1px;direction:ltr">' + esc(c.code) + '</td></tr>';
         }).join('') +
-        '</tbody></table><div class="foot">مواهب · إعداد: ابتسام دسوقي — ' + rows.length + ' متدرب</div>' +
-        '<scr' + 'ipt>window.onload=function(){window.print();}</scr' + 'ipt></body></html>';
-      var w = window.open('', '_blank');
-      if (!w) { sheetMsg('المتصفح منع فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة.'); return; }
-      w.document.open(); w.document.write(html); w.document.close();
+        '</tbody></table>' +
+        '<div style="margin-top:14px;font-size:12px;color:#64748b">مواهب · إعداد: ابتسام دسوقي — ' + rows.length + ' متدرب</div>';
+      document.body.appendChild(box);
+      var done = false;
+      function cleanup() { if (done) return; done = true; var b = document.getElementById('qzPrintSheet'); if (b) b.remove(); }
+      window.addEventListener('afterprint', cleanup, { once: true });
+      try { window.print(); } catch (e) { cleanup(); sheetMsg('تعذّر فتح الطباعة من المتصفح ده.'); return; }
+      setTimeout(cleanup, 60000);
     };
   }
 
