@@ -1355,7 +1355,7 @@
         window.QUIZORA_API.revealAnswer(r.q.id).then(function (res) {
           var cell = document.getElementById('revC' + r.i);
           if (!cell || !res) return;
-          r.q.answer = res.answer;
+          if (!absorbDragAnswer(r.q, res.answer)) r.q.answer = res.answer;
           var ok = L.isCorrect(r.q, r.v);
           cell.innerHTML = (ok ? '<span class="rev-ok">✓ صحيحة</span>' : '<span class="rev-no">✗ غير صحيحة</span>') +
             ' — الإجابة الصحيحة: <b>' + esc(L.answerText(r.q, res.answer)) + '</b>' +
@@ -1364,7 +1364,20 @@
       });
     }
 
-    function reveal() {
+    /* بعد كشف الإجابة في السحب: نرجّع التوزيع الصح للعناصر عشان التغذية الراجعة */
+  function absorbDragAnswer(q, ans) {
+    if (!q || q.type !== 'drag' || !ans || typeof ans !== 'object' || Array.isArray(ans)) return false;
+    var its = Array.isArray(ans.items) ? ans.items : [];
+    if (!its.length) return false;
+    q.items = its.map(function (it) {
+      return { t: String(it && it.t !== undefined ? it.t : (it && it.text) || ''), g: Number(it && it.g) };
+    });
+    if (Array.isArray(ans.groups) && ans.groups.length) q.groups = ans.groups.map(function (g) { return String(g); });
+    q.answer = q.items.map(function (it) { return it.g; });
+    return true;
+  }
+
+  function reveal() {
       if (!activeTest.revealed) activeTest.revealed = [];
       var q = s.quiz[activeTest.index];
       var i = activeTest.index;
@@ -1378,7 +1391,7 @@
       function afterSave() {
         if (q && (q.answer === undefined || q.answer === null) && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
           window.QUIZORA_API.revealAnswer(q.id).then(function (r) {
-            if (r) q.answer = r.answer;
+            if (r) { if (!absorbDragAnswer(q, r.answer)) q.answer = r.answer; }
             show();
           }, function () { show(); });
           return;

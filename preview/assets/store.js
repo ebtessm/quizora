@@ -155,10 +155,16 @@
     } else if (type === 'drag') {
       var o = (answerJson && typeof answerJson === 'object' && !Array.isArray(answerJson)) ? answerJson : {};
       groups = Array.isArray(o.groups) ? o.groups.map(function (g) { return String(g); }) : options.slice();
-      items = Array.isArray(o.items) ? o.items.map(function (it) {
-        return { t: String(it && it.t !== undefined ? it.t : (it && it.text) || ''), g: Number(it && it.g) };
-      }) : [];
-      answer = items.map(function (it) { return it.g; });
+      /* عناصر السحب بتيجي من items_json (نصوص بس، من غير التوزيع الصح) لأن
+         answer_json محجوب عن المتصفح؛ والتوزيع الصح بيوصل وقت كشف الإجابة بس. */
+      var safe = parseJson(q.items_json, []);
+      var src = (Array.isArray(o.items) && o.items.length) ? o.items : (Array.isArray(safe) ? safe : []);
+      items = src.map(function (it) {
+        var g = (it && it.g !== undefined && it.g !== null && it.g !== '') ? Number(it.g) : null;
+        return { t: String(it && it.t !== undefined ? it.t : (it && it.text) || ''), g: g };
+      });
+      var complete = items.length > 0 && items.every(function (it) { return it.g !== null && !isNaN(it.g); });
+      answer = complete ? items.map(function (it) { return it.g; }) : null;
       options = groups.slice();
     }
     if (type === 'tf' && options.length !== 2) options = ['صح', 'خطأ'];

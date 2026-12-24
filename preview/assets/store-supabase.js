@@ -18,7 +18,7 @@
     'id', 'group_id', 'day_no', 'phase', 'session_date', 'weekday', 'start_time', 'end_time',
     'subject_id', 'instructor', 'title', 'summary', 'topics_json', 'page_from', 'page_to',
     'pdf_path', 'pdf_page', 'material_available', 'material_file', 'material_name', 'material_size', 'test_minutes', 'timer_enabled', 'open_override',
-    'questions(id,position,body,choices_json,accepted,question_type:qtype,page_label,note)'
+    'questions(id,position,body,choices_json,items_json,accepted,question_type:qtype,page_label,note)'
   ].join(',');
 
   var TOKEN_KEY = 'quizora-instructor-token';
