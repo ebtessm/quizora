@@ -820,13 +820,28 @@
           '<td>' + esc(v.to_date) + '</td>' +
           '<td>' + esc(v.kind || '—') + '</td>' +
           '<td class="muted">' + esc(v.note || '') + '</td>' +
-          '<td>' + (canManageLeaves() ? '<button class="quiet" data-lvdel="' + esc(v.id) + '">حذف</button>' : '') + '</td>' +
+          '<td>' + (canManageLeaves()
+            ? (v.cancelled_at
+                ? '<span class="tag off">ملغاة</span><button class="quiet" data-lvundo="' + esc(v.id) + '">رجوع</button>'
+                : '<button class="quiet" data-lvdel="' + esc(v.id) + '">إلغاء</button>')
+            : '') + '</td>' +
         '</tr>';
       }).join('');
       Array.prototype.forEach.call(box.querySelectorAll('[data-lvdel]'), function (b) {
         b.onclick = function () {
-          if (!window.confirm('حذف هذه الإجازة؟')) return;
-          api('leave_delete', { leave_id: b.getAttribute('data-lvdel') }).then(function () { loadLeaves(); });
+          if (!window.confirm('إلغاء هذه الإجازة؟ البيانات هتفضل في القاعدة وممكن ترجعيها.')) return;
+          api('leave_delete', { leave_id: b.getAttribute('data-lvdel') }).then(function (r) {
+            if (!(r && r.ok)) { window.alert('تعذر الإلغاء'); return; }
+            loadLeaves();
+          });
+        };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-lvundo]'), function (b) {
+        b.onclick = function () {
+          api('leave_uncancel', { leave_id: b.getAttribute('data-lvundo') }).then(function (r) {
+            if (!(r && r.ok)) { window.alert('تعذر الرجوع'); return; }
+            loadLeaves();
+          });
         };
       });
     });

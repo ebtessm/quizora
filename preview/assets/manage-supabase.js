@@ -342,8 +342,13 @@
       });
     },
     leave_delete: function (p) {
-      return rest('trainee_leaves?id=eq.' + q(p.leave_id || p.id), { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
-        .then(function () { return { ok: true }; });
+      return rpc('qz_leave_cancel', { p_leave: Number(p.leave_id || p.id), p_reason: p.reason || 'إلغاء من شاشة الإجازات' })
+        .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
+    },
+
+    leave_uncancel: function (p) {
+      return rpc('qz_leave_uncancel', { p_leave: Number(p.leave_id || p.id) })
+        .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
     },
 
     /* ------------------------------ الحضور ------------------------------- */
