@@ -1076,12 +1076,33 @@
           return '<button class="linklike" data-att="' + esc(r.code) + '" data-val="' + val + '"' +
             (st === val ? ' style="font-weight:800;text-decoration:underline"' : '') + '>' + label + '</button>';
         }
+        var extra = r.cancelled
+          ? '<span class="tag" style="background:#fee2e2;color:#991b1b">ملغى</span> <button class="linklike" data-attundo="' + esc(r.code) + '">رجوع</button>'
+          : (st ? '<button class="linklike" data-attcancel="' + esc(r.code) + '" style="color:#b91c1c">إلغاء</button>' : '');
         html += '<tr><td data-l="المتدرب">' + esc(r.name || '—') + '</td>' +
           '<td data-l="الكود"><span class="tag">' + esc(r.code) + '</span></td>' +
-          '<td data-l="الحالة">' + b('present', 'حاضر') + ' ' + b('excused', 'بعذر') + ' ' + b('absent', 'غائب') + '</td></tr>';
+          '<td data-l="الحالة">' + b('present', 'حاضر') + ' ' + b('excused', 'بعذر') + ' ' + b('absent', 'غائب') + ' ' + extra + '</td></tr>';
       });
       html += '</tbody></table>';
       box.innerHTML = html;
+      box.querySelectorAll('button[data-attcancel]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var code = btn.getAttribute('data-attcancel');
+          api.attendanceCancel(code, sessionId, 'إلغاء من شاشة الحضور').then(function (res) {
+            toast(res && res.ok ? 'تم إلغاء التسجيل' : 'تعذر الإلغاء');
+            loadAttendance(sessionId);
+          }).catch(function () { toast('تعذر الإلغاء'); });
+        });
+      });
+      box.querySelectorAll('button[data-attundo]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var code = btn.getAttribute('data-attundo');
+          api.attendanceUncancel(code, sessionId).then(function (res) {
+            toast(res && res.ok ? 'تم الرجوع' : 'تعذر الرجوع');
+            loadAttendance(sessionId);
+          }).catch(function () { toast('تعذر الرجوع'); });
+        });
+      });
       box.querySelectorAll('button[data-att]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var code = btn.getAttribute('data-att');
