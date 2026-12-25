@@ -301,6 +301,8 @@
       document.body.appendChild(fab);
     }
 
+    ensureBell(host);
+
     var nav = document.getElementById('qzNav');
     if (!nav) {
       nav = document.createElement('nav');
@@ -322,6 +324,8 @@
       var on = a.getAttribute('data-nav') === active;
       a.className = 'qz-nav-link' + (on ? ' is-active' : '');
     });
+
+    if (!notifLoaded) loadNotifs();
 
     var who = document.getElementById('qzWho');
     if (who) {
@@ -2149,6 +2153,71 @@
       }).then(function () { btn.disabled = false; });
     });
     loadList();
+  }
+
+  /* ---------- جرس الإشعارات ---------- */
+  var notifItems = [], notifUnread = 0, notifLoaded = false;
+
+  function notifBadge() {
+    var c = document.getElementById('qzBellCount');
+    if (!c) return;
+    if (notifUnread > 0) { c.textContent = notifUnread; c.style.display = 'inline-block'; }
+    else { c.style.display = 'none'; }
+  }
+
+  function ensureBell(host) {
+    if (document.getElementById('qzBell')) { notifBadge(); return; }
+    var bell = document.createElement('button');
+    bell.id = 'qzBell';
+    bell.type = 'button';
+    bell.setAttribute('aria-label', 'الإشعارات');
+    bell.style.cssText = 'position:relative;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;' +
+      'border:1px solid #dbe3ee;background:#fff;font:inherit;font-size:13px;cursor:pointer;margin-inline-start:8px';
+    bell.innerHTML = '<span style="font-size:15px">\uD83D\uDD14</span>' +
+      '<span id="qzBellCount" style="display:none;min-width:18px;height:18px;line-height:18px;border-radius:999px;' +
+      'background:#c5342b;color:#fff;font-size:11px;font-weight:700;padding:0 5px;text-align:center"></span>';
+    bell.addEventListener('click', function () { toggleNotifPanel(); });
+    host.appendChild(bell);
+    notifBadge();
+  }
+
+  function loadNotifs() {
+    if (!window.QUIZORA_API || !window.QUIZORA_API.notifications) return;
+    window.QUIZORA_API.notifications().then(function (res) {
+      notifItems = (res && res.items) || [];
+      notifUnread = (res && res.unread) || 0;
+      notifLoaded = true;
+      notifBadge();
+    }).catch(function () {});
+  }
+
+  function toggleNotifPanel() {
+    var p = document.getElementById('qzNotifPanel');
+    if (p) { p.remove(); return; }
+    p = document.createElement('div');
+    p.id = 'qzNotifPanel';
+    p.style.cssText = 'position:fixed;top:120px;left:16px;z-index:80;width:min(360px,92vw);max-height:70vh;overflow:auto;' +
+      'background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 18px 40px rgba(15,23,42,.18);padding:10px;font-size:13.5px';
+    p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px">' +
+        '<b>الإشعارات</b><button type="button" id="qzNotifClose" style="border:0;background:transparent;font:inherit;cursor:pointer;color:#64748b">إغلاق</button></div>' +
+      (notifItems.length ? notifItems.map(function (it) {
+        return '<div style="padding:9px;border-radius:10px;margin-bottom:6px;background:' + (it.read ? '#f8fafc' : '#eef6ff') + '">' +
+          '<div style="font-weight:700">' + esc(it.title) + '</div>' +
+          '<div style="color:#475569;line-height:1.8">' + esc(it.body || '') + '</div>' +
+          '<div style="color:#94a3b8;font-size:11.5px;margin-top:4px">' + esc(whenLabel(it.at)) + '</div>' +
+        '</div>';
+      }).join('') : '<p style="color:#64748b;text-align:center;padding:16px 0">لا توجد إشعارات.</p>');
+    document.body.appendChild(p);
+    var close = document.getElementById('qzNotifClose');
+    if (close) close.addEventListener('click', function () { p.remove(); });
+    var keys = notifItems.filter(function (it) { return !it.read; }).map(function (it) { return it.key; });
+    if (keys.length && window.QUIZORA_API && window.QUIZORA_API.notificationsRead) {
+      window.QUIZORA_API.notificationsRead(keys).then(function () {
+        notifItems = notifItems.map(function (it) { it.read = true; return it; });
+        notifUnread = 0;
+        notifBadge();
+      }).catch(function () {});
+    }
   }
 
   /* ---------- الرسم الرئيسي ---------- */

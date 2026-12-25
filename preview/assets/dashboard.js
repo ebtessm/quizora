@@ -364,6 +364,8 @@
       api.signOut().then(function () { user = null; renderLogin(); });
     };
     $('refreshBtn').addEventListener('click', function () { load(); });
+    var bell = $('dashBell');
+    if (bell) bell.addEventListener('click', function () { toggleNotifPanel(); });
     if ($('devCsvBtn')) $('devCsvBtn').addEventListener('click', devCsv);
     $('csvBtn').addEventListener('click', function () {
       var list = sorted(filtered());
@@ -725,6 +727,11 @@
       '<div class="dash-head">' +
         '<div><h1>إدارة المواهب</h1><p>نتائج المتدربين · <span id="whoami">' + esc((user && user.email) || '') + '</span></p></div>' +
         '<div class="dash-actions">' +
+          '<span id="dashBellWrap" style="position:relative;display:inline-block">' +
+            '<button class="btn btn-quiet" id="dashBell" type="button" aria-label="الإشعارات">\uD83D\uDD14 ' +
+              '<span id="dashBellCount" style="display:none;min-width:18px;height:18px;line-height:18px;border-radius:999px;background:#c5342b;color:#fff;font-size:11px;font-weight:700;padding:0 5px"></span>' +
+            '</button>' +
+          '</span>' +
           '<button class="btn btn-quiet" id="refreshBtn">تحديث</button>' +
           '<button class="btn btn-quiet" id="csvBtn">تنزيل CSV</button>' +
         '</div>' +
@@ -816,6 +823,7 @@
       loadDevStats();
       loadCodeAttempts();
       loadMessages();
+      loadNotifications();
     }).catch(function (e) {
       toast('تعذر تحميل النتائج: ' + (e && e.message ? e.message : ''));
       if (e && e.status === 401) { user = null; renderLogin('انتهت جلسة الدخول، سجّل الدخول من جديد.'); }
@@ -846,6 +854,55 @@
     renderTraineeAverages(list);
     renderCodes();
     renderControl();
+  }
+
+  /* ---------------- جرس إشعارات الإدارة ---------------- */
+  var notifItems = [], notifUnread = 0;
+
+  function notifBadge() {
+    var c = $('dashBellCount');
+    if (!c) return;
+    if (notifUnread > 0) { c.textContent = notifUnread; c.style.display = 'inline-block'; }
+    else { c.style.display = 'none'; }
+  }
+
+  function loadNotifications() {
+    if (!api || !api.notifications) return;
+    api.notifications().then(function (res) {
+      notifItems = (res && res.items) || [];
+      notifUnread = (res && res.unread) || 0;
+      notifBadge();
+    }).catch(function () {});
+  }
+
+  function toggleNotifPanel() {
+    var p = $('dashNotifPanel');
+    if (p) { p.remove(); return; }
+    p = document.createElement('div');
+    p.id = 'dashNotifPanel';
+    p.style.cssText = 'position:absolute;top:52px;left:0;z-index:80;width:min(380px,92vw);max-height:70vh;overflow:auto;' +
+      'background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 18px 40px rgba(15,23,42,.18);padding:10px;font-size:13.5px;text-align:right';
+    p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px">' +
+        '<b>الإشعارات</b><button type="button" id="dashNotifClose" style="border:0;background:transparent;font:inherit;cursor:pointer;color:#64748b">إغلاق</button></div>' +
+      (notifItems.length ? notifItems.map(function (it) {
+        return '<div style="padding:9px;border-radius:10px;margin-bottom:6px;background:' + (it.read ? '#f8fafc' : '#eef6ff') + '">' +
+          '<div style="font-weight:700">' + esc(it.title) + '</div>' +
+          '<div style="color:#475569;line-height:1.8">' + esc(it.body || '') + '</div>' +
+          '<div style="color:#94a3b8;font-size:11.5px;margin-top:4px">' + esc(fmtDate(it.at)) + '</div>' +
+        '</div>';
+      }).join('') : '<p style="color:#64748b;text-align:center;padding:16px 0">لا توجد إشعارات.</p>');
+    var host = $('dashBellWrap');
+    (host || document.body).appendChild(p);
+    var close = $('dashNotifClose');
+    if (close) close.addEventListener('click', function () { p.remove(); });
+    var keys = notifItems.filter(function (it) { return !it.read; }).map(function (it) { return it.key; });
+    if (keys.length && api.notificationsRead) {
+      api.notificationsRead(keys).then(function () {
+        notifItems = notifItems.map(function (it) { it.read = true; return it; });
+        notifUnread = 0;
+        notifBadge();
+      }).catch(function () {});
+    }
   }
 
   /* ---------------- البريد الوارد من المتدربين ---------------- */
