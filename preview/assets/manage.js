@@ -411,6 +411,9 @@
             '<button class="quiet" data-cancel="' + esc(c.id) + '" hidden>إلغاء</button>' +
             '<button class="quiet" data-toggle="' + esc(c.id) + '" data-active="' + (Number(c.is_active) ? 0 : 1) + '">' +
               (Number(c.is_active) ? 'إيقاف' : 'تفعيل') + '</button>' +
+            (c.cancelled
+              ? '<span class="tag off">ملغى</span><button class="quiet" data-codeundo="' + esc(c.id) + '">رجوع</button>'
+              : '<button class="quiet" data-codecancel="' + esc(c.id) + '">إلغاء</button>') +
           '</div></td>' +
         '</tr>';
       }).join('');
@@ -452,6 +455,19 @@
           if (sv) sv.hidden = true;
           b.hidden = true;
           if (ed) ed.hidden = false;
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-codecancel]'), function (b) {
+        b.onclick = function () {
+          if (!window.confirm('إلغاء هذا الكود؟ البيانات تفضل في القاعدة وممكن ترجعه.')) return;
+          api('code_cancel', { code_id: b.getAttribute('data-codecancel'), reason: 'إلغاء من شاشة إدارة المتدربين' })
+            .then(function (r) { if (!(r && r.ok)) window.alert((r && r.error) || 'تعذر الإلغاء'); loadCodes(state.current.id); });
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-codeundo]'), function (b) {
+        b.onclick = function () {
+          api('code_uncancel', { code_id: b.getAttribute('data-codeundo') })
+            .then(function (r) { if (!(r && r.ok)) window.alert((r && r.error) || 'تعذر الرجوع'); loadCodes(state.current.id); });
         };
       });
       Array.prototype.forEach.call(document.querySelectorAll('[data-toggle]'), function (b) {

@@ -159,7 +159,7 @@
     /* ------------------------------- الأكواد ----------------------------- */
     codes_list: function (p) {
       return Promise.all([
-        rest('session_codes?select=id,code,session_id,group_id,trainee_name,active,created_at&session_id=eq.' + q(p.session) + '&order=created_at.asc'),
+        rest('session_codes?select=id,code,session_id,group_id,trainee_name,active,cancelled_at,created_at&session_id=eq.' + q(p.session) + '&order=created_at.asc'),
         rest('code_entries?select=code_id,entered_at,name,job_title,department')
       ]).then(function (res) {
         var ent = {};
@@ -169,10 +169,20 @@
           return {
             id: c.id, code: c.code, full_name: c.trainee_name || e.name || '',
             job_title: e.job_title || '', department: e.department || '',
-            is_active: c.active ? 1 : 0, entered_at: e.entered_at || null
+            is_active: c.active ? 1 : 0, cancelled: !!c.cancelled_at, entered_at: e.entered_at || null
           };
         });
       });
+    },
+
+    code_cancel: function (p) {
+      return rpc('qz_cancel', { p_kind: 'code', p_id: String(p.code_id), p_reason: p.reason || null })
+        .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
+    },
+
+    code_uncancel: function (p) {
+      return rpc('qz_uncancel', { p_kind: 'code', p_id: String(p.code_id) })
+        .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
     },
 
     codes_generate: function (p) {
