@@ -358,6 +358,7 @@
 
   function startDashboardScoped() {
     $('dashApp').innerHTML = shell();
+    setTimeout(function () { try { updateBcCount(); } catch (e) {} }, 900);
     $('dashboardTools').hidden = false;
     $('dashboardLogout').hidden = false;
     $('dashboardLogout').onclick = function () {
