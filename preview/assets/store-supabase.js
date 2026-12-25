@@ -175,6 +175,21 @@
           });
       },
 
+      /* ---------- الحضور (الإدارة) ---------- */
+      attendanceSession: function (sessionId) {
+        return send('POST', 'rpc/qz_attendance_session', { p_session: Number(sessionId) })
+          .then(function (r) { return Array.isArray(r) ? r[0] : r; });
+      },
+      attendanceSet: function (sessionId, code, status, note) {
+        return send('POST', 'rpc/qz_attendance_set', {
+          p_session: Number(sessionId), p_code: code, p_status: status, p_note: note || null
+        }).then(function (r) {
+          var x = Array.isArray(r) ? r[0] : r;
+          if (!x || x.ok === false) throw new Error((x && x.reason) || 'تعذر حفظ الحضور');
+          return x;
+        });
+      },
+
       /* ---------- حضور المتدرب ---------- */
       myAttendance: function () {
         var code = null;

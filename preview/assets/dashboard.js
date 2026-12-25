@@ -364,6 +364,14 @@
       api.signOut().then(function () { user = null; renderLogin(); });
     };
     $('refreshBtn').addEventListener('click', function () { load(); });
+    var attBtn = $('attLoad');
+    if (attBtn) attBtn.addEventListener('click', function () {
+      var sel = $('attPick');
+      attSession = sel ? sel.value : null;
+      if (attSession) loadAttendance(attSession);
+    });
+    var attSel = $('attPick');
+    if (attSel) attSel.addEventListener('change', function () { attSession = this.value; loadAttendance(attSession); });
     var bell = $('dashBell');
     if (bell) bell.addEventListener('click', function () { toggleNotifPanel(); });
     if ($('devCsvBtn')) $('devCsvBtn').addEventListener('click', devCsv);
@@ -772,6 +780,9 @@
         '<section class="dash-card dash-wide"><h2>محاولات دخول بكود غير صحيح</h2>' +
           '<div class="dash-hint" id="codeCount"></div>' +
           '<div id="tblCodes" class="table-wrap"></div></section>' +
+        '<section class="dash-card dash-wide"><h2>تسجيل الحضور</h2>' +
+          '<div class="dash-hint">اختر الجلسة، ثم علّم كل متدرب: حاضر / بعذر / غائب. يُحفظ فورًا ويظهر للمتدرب في «حضوري».</div>' +
+          attendanceCardHtml() + '</section>' +
         '<section class="dash-card dash-wide"><h2>البريد الوارد من المتدربين <span class="tag" id="msgUnread"></span></h2>' +
           '<div class="dash-hint">رسائل المتدربين إليك — الاسم والكود ووقت الإرسال، وتقدر ترد على كل رسالة من هنا.</div>' +
           '<div id="tblMessages" class="table-wrap"></div></section>' +
@@ -854,6 +865,62 @@
     renderTraineeAverages(list);
     renderCodes();
     renderControl();
+  }
+
+  /* ---------------- تسجيل الحضور ---------------- */
+  var attSession = null;
+
+  function attendanceCardHtml() {
+    var list = (cat.sessions || []).slice().sort(function (a, b) {
+      return String(b.session_date || '').localeCompare(String(a.session_date || ''));
+    });
+    var opts = list.map(function (s) {
+      return '<option value="' + esc(s.id) + '"' + (String(attSession) === String(s.id) ? ' selected' : '') + '>' +
+        esc(s.group_id) + ' · اليوم ' + esc(s.day_no) + ' · ' + esc(toDmy(String(s.session_date || '').slice(0, 10))) + ' · ' + esc(s.title) + '</option>';
+    }).join('');
+    return '<div class="dash-filters dash-filters-inline">' +
+        '<label>الجلسة<select id="attPick">' + opts + '</select></label>' +
+        '<button class="btn btn-quiet" id="attLoad">عرض متدربي الجلسة</button>' +
+        '<span class="dash-hint" id="attCount"></span>' +
+      '</div>' +
+      '<div id="attList" class="table-wrap"></div>';
+  }
+
+  function loadAttendance(sessionId) {
+    var box = $('attList');
+    if (!box || !api || !api.attendanceSession) return;
+    box.innerHTML = '<p class="dash-empty">جار التحميل…</p>';
+    api.attendanceSession(sessionId).then(function (res) {
+      if (!res || !res.ok) { box.innerHTML = '<p class="dash-empty">' + esc((res && res.reason) || 'تعذر التحميل') + '</p>'; return; }
+      var rows = res.trainees || [];
+      var cnt = $('attCount');
+      var marked = rows.filter(function (r) { return !!r.status; }).length;
+      if (cnt) cnt.textContent = rows.length + ' متدرب · تم تسجيل ' + marked;
+      if (!rows.length) { box.innerHTML = '<p class="dash-empty">لا يوجد متدربون في مجموعة هذه الجلسة.</p>'; return; }
+      var html = '<table class="dash-table"><thead><tr><th>المتدرب</th><th>الكود</th><th>الحالة</th></tr></thead><tbody>';
+      rows.forEach(function (r) {
+        var st = r.status || '';
+        function b(val, label) {
+          return '<button class="linklike" data-att="' + esc(r.code) + '" data-val="' + val + '"' +
+            (st === val ? ' style="font-weight:800;text-decoration:underline"' : '') + '>' + label + '</button>';
+        }
+        html += '<tr><td data-l="المتدرب">' + esc(r.name || '—') + '</td>' +
+          '<td data-l="الكود"><span class="tag">' + esc(r.code) + '</span></td>' +
+          '<td data-l="الحالة">' + b('present', 'حاضر') + ' ' + b('excused', 'بعذر') + ' ' + b('absent', 'غائب') + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      box.innerHTML = html;
+      box.querySelectorAll('button[data-att]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var code = btn.getAttribute('data-att');
+          var val = btn.getAttribute('data-val');
+          api.attendanceSet(sessionId, code, val).then(function () {
+            toast('تم تسجيل الحضور');
+            loadAttendance(sessionId);
+          }).catch(function (e) { toast('تعذر التسجيل: ' + (e && e.message ? e.message : '')); });
+        });
+      });
+    }).catch(function () { box.innerHTML = '<p class="dash-empty">تعذر التحميل</p>'; });
   }
 
   /* ---------------- جرس إشعارات الإدارة ---------------- */
