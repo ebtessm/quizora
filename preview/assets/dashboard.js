@@ -865,6 +865,14 @@
           return '<option value="' + esc(x.id) + '">' + esc(x.name) + ' (' + esc(x.id) + ')</option>';
         }).join('');
       }
+      var bg = $('bcGroup');
+      if (bg) {
+        var bprev = bg.value;
+        bg.innerHTML = (cat.groups || []).map(function (x) {
+          return '<option value="' + esc(x.id) + '">' + esc(x.name) + ' (' + esc(x.id) + ')</option>';
+        }).join('');
+        if (bprev) bg.value = bprev;
+      }
       fillSessionFilter();
       renderAll();
       loadDevStats();
