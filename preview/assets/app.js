@@ -1510,7 +1510,7 @@
       /* الكشف مشروط في السيرفر: السؤال لازم يكون متسجل في مسودة الكود،
          فبنحفظ الإجابة الأول وبعدها نطلب الإجابة الصحيحة. */
       if (window.QZ_PROGRESS && activeTest.answers[i] !== null && activeTest.answers[i] !== undefined) {
-        var saved = window.QZ_PROGRESS.save(s.id, i, activeTest.answers[i], remainingSeconds());
+        var saved = window.QZ_PROGRESS.save(s.id, i, activeTest.answers[i], remainingSeconds(), s.quiz[i] && s.quiz[i].id);
         if (saved && saved.then) { saved.then(afterSave, afterSave); return; }
       }
       afterSave();
@@ -1519,7 +1519,7 @@
       activeTest.answers[activeTest.index] = v;
       saveJSON(testKey(), activeTest);
       if (window.QZ_PROGRESS) {
-        window.QZ_PROGRESS.save(s.id, activeTest.index, v, remainingSeconds());
+        window.QZ_PROGRESS.save(s.id, activeTest.index, v, remainingSeconds(), s.quiz[activeTest.index] && s.quiz[activeTest.index].id);
       }
     }
 

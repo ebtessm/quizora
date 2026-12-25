@@ -30,13 +30,15 @@
         .then(function (r) { return r && r.ok ? r : null; })
         .catch(function () { return null; });
     },
-    save: function (sessionId, index, answer, remaining) {
+    save: function (sessionId, index, answer, remaining, questionId) {
       var t = trainee();
       if (!t) return Promise.resolve(null);
       return rpc('qz_draft_save', {
         p_code: t.code, p_session: Number(sessionId), p_name: t.full_name || null,
         p_index: (index === null || index === undefined) ? null : Number(index),
-        p_answer: (answer === undefined ? null : answer), p_remaining: (remaining === null || remaining === undefined) ? null : Math.max(0, Math.round(remaining))
+        p_answer: (answer === undefined ? null : answer), p_remaining: (remaining === null || remaining === undefined) ? null : Math.max(0, Math.round(remaining)),
+        /* رقم السؤال مع إجابته: التصحيح وكشف الإجابة يعتمدان عليه بعد السحب العشوائي */
+        p_qid: (questionId === null || questionId === undefined) ? null : Number(questionId)
       }).catch(function () { return null; });
     },
     finish: function (sessionId) {
