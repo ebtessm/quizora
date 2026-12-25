@@ -936,7 +936,9 @@
   }
 
   function renderAll() {
-    var list = sorted(filtered());
+    var all = sorted(filtered());
+    all.forEach(function (r) { r.cancelled = !!(r.cancelled_at || r.cancelled); });
+    var list = all.filter(function (r) { return !r.cancelled; });
     var kpi = $('kpis');
     var pcts = list.map(function (r) { return pct(r.score, r.total); });
     var names = {};
@@ -954,7 +956,7 @@
     if (cnt) cnt.textContent = list.length + ' محاولة' + (filter.group ? ' · ' + filter.group : '') + (filter.session ? ' · جلسة محددة' : '') + rangeLabel();
     if (typeof syncReportBar === 'function') syncReportBar();
 
-    renderResults(list);
+    renderResults(all);
     renderSessionAverages(list);
     renderTraineeAverages(list);
     renderCodes();
