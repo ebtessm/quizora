@@ -765,6 +765,9 @@
         '<section class="dash-card dash-wide"><h2>محاولات دخول بكود غير صحيح</h2>' +
           '<div class="dash-hint" id="codeCount"></div>' +
           '<div id="tblCodes" class="table-wrap"></div></section>' +
+        '<section class="dash-card dash-wide"><h2>البريد الوارد من المتدربين <span class="tag" id="msgUnread"></span></h2>' +
+          '<div class="dash-hint">رسائل المتدربين إليك — الاسم والكود ووقت الإرسال، وتقدر ترد على كل رسالة من هنا.</div>' +
+          '<div id="tblMessages" class="table-wrap"></div></section>' +
         '<section class="dash-card"><h2>التحكم في الجلسات</h2>' +
           '<div class="dash-filters dash-filters-inline">' +
             '<label>من تاريخ<input type="text" id="ctrlFrom" dir="ltr" inputmode="numeric" maxlength="10" placeholder="يوم/شهر/سنة"></label>' +
@@ -812,6 +815,7 @@
       renderAll();
       loadDevStats();
       loadCodeAttempts();
+      loadMessages();
     }).catch(function (e) {
       toast('تعذر تحميل النتائج: ' + (e && e.message ? e.message : ''));
       if (e && e.status === 401) { user = null; renderLogin('انتهت جلسة الدخول، سجّل الدخول من جديد.'); }
@@ -842,6 +846,54 @@
     renderTraineeAverages(list);
     renderCodes();
     renderControl();
+  }
+
+  /* ---------------- البريد الوارد من المتدربين ---------------- */
+  var msgRows = [];
+
+  function loadMessages() {
+    if (!api || !api.inbox) return;
+    api.inbox(200).then(function (res) {
+      msgRows = (res && res.messages) || [];
+      var u = $('msgUnread');
+      if (u) u.textContent = (res && res.unread) ? res.unread + ' غير مقروء' : '';
+      renderMessages();
+    }).catch(function () {});
+  }
+
+  function renderMessages() {
+    var box = $('tblMessages');
+    if (!box) return;
+    if (!msgRows.length) { box.innerHTML = '<p class="dash-empty">لا توجد رسائل من المتدربين بعد.</p>'; return; }
+    var html = '<table class="dash-table"><thead><tr><th>الوقت</th><th>المتدرب</th><th>الكود</th><th>الرسالة</th><th>الرد</th></tr></thead><tbody>';
+    msgRows.forEach(function (m) {
+      var unread = !m.read_at;
+      html += '<tr' + (unread ? ' style="background:#fffbe6"' : '') + '>' +
+        '<td data-l="الوقت">' + esc(fmtDate(m.at)) + '</td>' +
+        '<td data-l="المتدرب">' + esc(m.name || '—') + '</td>' +
+        '<td data-l="الكود"><span class="tag">' + esc(m.code || '—') + '</span></td>' +
+        '<td data-l="الرسالة">' + esc(m.body) + '</td>' +
+        '<td data-l="الرد">' + (m.reply
+          ? '<span style="color:#1e8e3e">' + esc(m.reply) + '</span><br><small>' + esc(fmtDate(m.replied_at)) + '</small>'
+          : '<textarea data-reply="' + esc(m.id) + '" rows="2" style="width:100%;min-width:170px;padding:6px;border:1px solid #cbd5e1;border-radius:8px;font:inherit"></textarea>' +
+            '<button class="linklike" data-send="' + esc(m.id) + '">إرسال الرد</button>') +
+        '</td></tr>';
+    });
+    html += '</tbody></table>';
+    box.innerHTML = html;
+    box.querySelectorAll('button[data-send]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-send');
+        var ta = box.querySelector('textarea[data-reply="' + id + '"]');
+        var text = ta ? ta.value.trim() : '';
+        if (!text) { toast('اكتب نص الرد أولًا'); return; }
+        api.replyMessage(id, text).then(function () { toast('تم إرسال الرد للمتدرب'); loadMessages(); })
+          .catch(function (e) { toast('تعذر الرد: ' + (e && e.message ? e.message : '')); });
+      });
+    });
+    msgRows.filter(function (m) { return !m.read_at; }).slice(0, 30).forEach(function (m) {
+      api.markMessageRead(m.id).catch(function () {});
+    });
   }
 
   /* ---------------- محاولات إدخال الكود ---------------- */

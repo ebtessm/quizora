@@ -175,6 +175,45 @@
           });
       },
 
+      /* ---------- الرسائل بين المتدرب والإدارة ---------- */
+      sendMessage: function (body) {
+        var code = null, name = null;
+        try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
+        try { if (S.traineeName) name = S.traineeName(); } catch (e) {}
+        return send('POST', 'rpc/qz_message_send', { p_code: code, p_name: name, p_body: body })
+          .then(function (r) {
+            var x = Array.isArray(r) ? r[0] : r;
+            if (!x || x.ok === false) throw new Error((x && x.reason) || 'تعذر إرسال الرسالة');
+            return x;
+          });
+      },
+      myMessages: function () {
+        var code = null;
+        try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
+        if (!code) return Promise.resolve([]);
+        return send('POST', 'rpc/qz_messages_mine', { p_code: code })
+          .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return (x && x.ok && x.messages) ? x.messages : []; })
+          .catch(function () { return []; });
+      },
+      inbox: function (limit) {
+        return send('POST', 'rpc/qz_messages_inbox', { p_limit: limit || 200 })
+          .then(function (r) {
+            var x = Array.isArray(r) ? r[0] : r;
+            return (x && x.ok) ? { messages: x.messages || [], unread: x.unread || 0 } : { messages: [], unread: 0 };
+          });
+      },
+      replyMessage: function (id, text) {
+        return send('POST', 'rpc/qz_message_reply', { p_id: Number(id), p_reply: text })
+          .then(function (r) {
+            var x = Array.isArray(r) ? r[0] : r;
+            if (!x || x.ok === false) throw new Error((x && x.reason) || 'تعذر إرسال الرد');
+            return x;
+          });
+      },
+      markMessageRead: function (id) {
+        return send('POST', 'rpc/qz_message_read', { p_id: Number(id) }).catch(function () { return null; });
+      },
+
       /* نتائج الاختبار المجمع للمدرب (جدول مستقل، قراءة للأدوار الإدارية فقط). */
       finalResults: function () {
         return get('final_exam_attempts?select=code,trainee_name,group_id,score,total,submitted_at&order=submitted_at.desc&limit=5000')

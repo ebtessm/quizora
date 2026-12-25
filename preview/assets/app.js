@@ -250,6 +250,7 @@
     if (h === '/materials') return { view: 'materials' };
     if (h === '/attendance' || h === '/leaves') return { view: 'attendance' };
     if (h === '/history' || h === '/my-attempts') return { view: 'history' };
+    if (h === '/messages' || h === '/contact') return { view: 'messages' };
     return { view: 'list' };
   }
 
@@ -259,7 +260,8 @@
     { hash: '#/schedule', key: 'schedule', label: 'جدولي', icon: 'table' },
     { hash: '#/materials', key: 'materials', label: 'المواد', icon: 'book' },
     { hash: '#/attendance', key: 'attendance', label: 'حضوري', icon: 'check' },
-    { hash: '#/history', key: 'history', label: 'سجلي', icon: 'quiz' }
+    { hash: '#/history', key: 'history', label: 'سجلي', icon: 'quiz' },
+    { hash: '#/messages', key: 'messages', label: 'رسائلي', icon: 'user' }
   ];
 
   function ensureShell() {
@@ -286,6 +288,19 @@
       who.className = 'qz-who';
       host.appendChild(who);
     }
+    /* زر عائم للتواصل مع الإدارة في كل صفحات المتدرب */
+    if (!document.getElementById('qzMsgFab') && me()) {
+      var fab = document.createElement('a');
+      fab.id = 'qzMsgFab';
+      fab.href = '#/messages';
+      fab.setAttribute('aria-label', 'تواصل مع الإدارة');
+      fab.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:60;display:inline-flex;align-items:center;gap:8px;' +
+        'padding:11px 16px;border-radius:999px;background:#13315c;color:#fff;font:inherit;font-size:13.5px;font-weight:700;' +
+        'box-shadow:0 10px 24px rgba(15,23,42,.22);text-decoration:none';
+      fab.textContent = '✉ تواصل مع الإدارة';
+      document.body.appendChild(fab);
+    }
+
     var nav = document.getElementById('qzNav');
     if (!nav) {
       nav = document.createElement('nav');
@@ -2054,6 +2069,88 @@
     '</div>';
   }
 
+  /* ---------- صفحة «رسائلي»: مراسلة الإدارة ---------- */
+  function renderMessages() {
+    var app = document.getElementById('app');
+    var t = me();
+    var head = '<section class="hero"><div class="hero-grid"><div>' +
+      '<span class="hero-eyebrow">' + I.user + ' تواصل مع الإدارة</span>' +
+      '<h1>رسائلي</h1>' +
+      '<p class="hero-sub">' + esc(myName() || 'بدون اسم') + (t && t.code ? ' · كود ' + esc(t.code) : '') +
+      ' · المجموعة ' + esc(C.group) + '</p>' +
+      '</div></div></section>';
+    app.innerHTML = head +
+      '<div class="panel" style="margin-bottom:16px">' +
+        '<h2 style="font-size:17px;margin-bottom:6px">راسل إدارة المواهب</h2>' +
+        '<p class="hint" style="margin-bottom:10px">اكتب سؤالك أو ملاحظتك، وتوصل الإدارة باسمك وكودك ووقت الإرسال.</p>' +
+        '<textarea id="msgBody" rows="4" maxlength="2000" placeholder="اكتب رسالتك هنا…" ' +
+          'style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font:inherit;line-height:1.9;resize:vertical"></textarea>' +
+        '<div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">' +
+          '<button class="btn btn-primary" id="msgSend" type="button">إرسال الرسالة</button>' +
+          '<span class="hint" id="msgState"></span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="section-head"><div><h2>رسائلي السابقة</h2><p>رسائلك وردود الإدارة عليها، من الأحدث.</p></div></div>' +
+      '<div id="msgList"><p class="hint">جار التحميل…</p></div>' +
+      '<p style="margin-top:16px"><a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a></p>';
+
+    function fmt(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return arDate(L.isoDate(d)) + ' · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+
+    function paint(list) {
+      var box = document.getElementById('msgList');
+      if (!box) return;
+      if (!list || !list.length) {
+        box.innerHTML = '<div class="panel" style="text-align:center;padding:26px"><p class="hint" style="justify-content:center">مفيش رسائل لسه. أول رسالة تكتبها هتظهر هنا مع رد الإدارة.</p></div>';
+        return;
+      }
+      box.innerHTML = list.map(function (m) {
+        return '<div class="panel" style="margin-bottom:12px">' +
+          '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+            '<b style="font-size:14px">رسالتك</b>' +
+            '<span class="hint" style="font-size:12px">' + esc(fmt(m.at)) + '</span>' +
+          '</div>' +
+          '<p style="margin:8px 0 0;line-height:1.9">' + esc(m.body) + '</p>' +
+          (m.reply
+            ? '<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#eef6ff;border:1px solid #cfe3ff">' +
+                '<b style="font-size:13px;color:#13315c">رد الإدارة</b>' +
+                '<p style="margin:6px 0 0;line-height:1.9">' + esc(m.reply) + '</p>' +
+                '<span class="hint" style="font-size:12px">' + esc(fmt(m.replied_at)) + '</span>' +
+              '</div>'
+            : '<p class="hint" style="margin-top:8px;font-size:12px">لم يصل رد بعد.</p>') +
+        '</div>';
+      }).join('');
+    }
+
+    function loadList() {
+      if (!window.QUIZORA_API || !window.QUIZORA_API.myMessages) { paint([]); return; }
+      window.QUIZORA_API.myMessages().then(paint).catch(function () { paint([]); });
+    }
+
+    var btn = document.getElementById('msgSend');
+    var state = document.getElementById('msgState');
+    if (btn) btn.addEventListener('click', function () {
+      var ta = document.getElementById('msgBody');
+      var text = ta ? ta.value.trim() : '';
+      if (text.length < 2) { if (state) state.textContent = 'اكتب رسالة أولًا.'; return; }
+      if (!window.QUIZORA_API || !window.QUIZORA_API.sendMessage) { if (state) state.textContent = 'لا يوجد اتصال بقاعدة البيانات.'; return; }
+      btn.disabled = true;
+      if (state) state.textContent = 'جار الإرسال…';
+      window.QUIZORA_API.sendMessage(text).then(function () {
+        if (ta) ta.value = '';
+        if (state) state.textContent = 'تم إرسال رسالتك إلى إدارة المواهب.';
+        loadList();
+      }).catch(function (e) {
+        if (state) state.textContent = 'تعذر الإرسال: ' + (e && e.message ? e.message : '');
+      }).then(function () { btn.disabled = false; });
+    });
+    loadList();
+  }
+
   /* ---------- الرسم الرئيسي ---------- */
   function render() {
     var r = route();
@@ -2062,6 +2159,7 @@
     else if (r.view === 'materials') renderMaterials();
     else if (r.view === 'attendance') renderAttendance();
     else if (r.view === 'history') renderHistory();
+    else if (r.view === 'messages') renderMessages();
     else renderList();
     syncChrome();
     syncMusic(r);
