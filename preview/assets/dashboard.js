@@ -377,16 +377,6 @@
     if (bcGroupEl) bcGroupEl.addEventListener('change', updateBcCount);
     var bcCodeEl = $('bcCode');
     if (bcCodeEl) bcCodeEl.addEventListener('input', updateBcCount);
-    function fillRules() {
-      if (!api || !api.rules) return;
-      api.rules().then(function (r) {
-        if (!r) return;
-        var a = $('ruleNotTested'), b = $('ruleInactive'), c = $('ruleAbsence');
-        if (a && r.not_tested_days) a.value = r.not_tested_days;
-        if (b && r.inactive_days) b.value = r.inactive_days;
-        if (c && r.absence_missed) c.value = r.absence_missed;
-      });
-    }
     var ruleSave = $('ruleSave');
     if (ruleSave) ruleSave.addEventListener('click', function () {
       var st = $('ruleState');
@@ -963,6 +953,17 @@
   }
 
   /* ---------------- رسالة جديدة من الإدارة ---------------- */
+  function fillRules() {
+    if (!api || !api.rules) return;
+    api.rules().then(function (r) {
+      if (!r) return;
+      var a = $('ruleNotTested'), b = $('ruleInactive'), c = $('ruleAbsence');
+      if (a && r.not_tested_days) a.value = r.not_tested_days;
+      if (b && r.inactive_days) b.value = r.inactive_days;
+      if (c && r.absence_missed) c.value = r.absence_missed;
+    });
+  }
+
   function bcOpts() {
     var to = ($('bcTo') || {}).value || 'all';
     var o = { all: to === 'all' };
