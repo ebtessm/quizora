@@ -398,6 +398,36 @@
         box.textContent = (n === null) ? '' : ('هيوصل إلى ' + n + ' متدرب');
       });
     }
+    function fillRules() {
+      if (!api || !api.rules) return;
+      api.rules().then(function (r) {
+        if (!r) return;
+        var a = $('ruleNotTested'), b = $('ruleInactive'), c = $('ruleAbsence');
+        if (a && r.not_tested_days) a.value = r.not_tested_days;
+        if (b && r.inactive_days) b.value = r.inactive_days;
+        if (c && r.absence_missed) c.value = r.absence_missed;
+      });
+    }
+    var ruleSave = $('ruleSave');
+    if (ruleSave) ruleSave.addEventListener('click', function () {
+      var st = $('ruleState');
+      var v = {
+        not_tested_days: Number(($('ruleNotTested') || {}).value || 0),
+        inactive_days: Number(($('ruleInactive') || {}).value || 0),
+        absence_missed: Number(($('ruleAbsence') || {}).value || 0)
+      };
+      if (!(v.not_tested_days > 0) || !(v.inactive_days > 0) || !(v.absence_missed > 0)) {
+        if (st) st.textContent = 'كل الحدود لازم تكون رقم أكبر من صفر.';
+        return;
+      }
+      ruleSave.disabled = true;
+      if (st) st.textContent = 'جار الحفظ…';
+      api.setRules(v).then(function (res) {
+        if (st) st.textContent = (res && res.ok) ? 'تم حفظ الحدود.' : 'تعذر الحفظ.';
+        if (res && res.ok) loadNotifications();
+      }).catch(function () { if (st) st.textContent = 'تعذر الحفظ.'; })
+        .then(function () { ruleSave.disabled = false; });
+    });
     var bcSend = $('bcSend');
     if (bcSend) bcSend.addEventListener('click', function () {
       var to = ($('bcTo') || {}).value || 'all';
@@ -844,6 +874,16 @@
         '<section class="dash-card dash-wide"><h2>رسالة جديدة إلى المتدربين</h2>' +
           '<div class="dash-hint">اكتب رسالة وحدّد المستلمين (كل المتدربين · مجموعة · متدرب بالكود). تُحفظ مرة واحدة لكل المستلمين وتظهر في «رسائلي» وفي الجرس.</div>' +
           composeCardHtml() + '</section>' +
+        '<section class="dash-card dash-wide"><h2>حدود التنبيهات</h2>' +
+          '<div class="dash-hint">الأرقام اللي بيبني عليها الجرس تنبيهاته. تُحفظ في القاعدة وتُطبَّق على المتدربين فورًا.</div>' +
+          '<div class="dash-filters dash-filters-inline">' +
+            '<label>تنبيه «لم يُختبر» بعد<input type="number" id="ruleNotTested" min="1" max="60" style="width:90px"></label>' +
+            '<label>تنبيه «غير نشط» بعد<input type="number" id="ruleInactive" min="1" max="120" style="width:90px"></label>' +
+            '<label>غياب يستدعي تنبيهًا بعد<input type="number" id="ruleAbsence" min="1" max="20" style="width:90px"></label>' +
+            '<button class="btn btn-primary" id="ruleSave" type="button">حفظ الحدود</button>' +
+            '<span class="dash-hint" id="ruleState"></span>' +
+          '</div>' +
+        '</section>' +
         '<section class="dash-card dash-wide"><h2>تسجيل الحضور</h2>' +
           '<div class="dash-hint">اختر الجلسة، ثم علّم كل متدرب: حاضر / بعذر / غائب. يُحفظ فورًا ويظهر للمتدرب في «حضوري».</div>' +
           attendanceCardHtml() + '</section>' +
@@ -908,6 +948,7 @@
       loadCodeAttempts();
       loadMessages();
       loadSent();
+      fillRules();
       loadNotifications();
       if (!window.__dashNotifPoll) window.__dashNotifPoll = setInterval(function () { loadNotifications(); }, 60000);
     }).catch(function (e) {

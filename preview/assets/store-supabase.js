@@ -216,6 +216,18 @@
           return x;
         });
       },
+      rules: function () {
+        return send('POST', 'rpc/qz_rules', {}).then(function (r) {
+          var x = Array.isArray(r) ? r[0] : r;
+          return x || null;
+        }).catch(function () { return null; });
+      },
+      setRules: function (value) {
+        return send('POST', 'rpc/qz_set_rules', { p_value: value }).then(function (r) {
+          var x = Array.isArray(r) ? r[0] : r;
+          return x || { ok: false };
+        }).catch(function () { return { ok: false }; });
+      },
       broadcastCount: function (opts) {
         var o = opts || {};
         return send('POST', 'rpc/qz_broadcast_count', {
