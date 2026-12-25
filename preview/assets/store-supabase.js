@@ -175,6 +175,18 @@
           });
       },
 
+      /* ---------- حضور المتدرب ---------- */
+      myAttendance: function () {
+        var code = null;
+        try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
+        if (!code) return Promise.resolve([]);
+        return send('POST', 'rpc/qz_attendance_mine', { p_code: code })
+          .then(function (r) {
+            var x = Array.isArray(r) ? r[0] : r;
+            return (x && x.ok && x.rows) ? x.rows : [];
+          }).catch(function () { return []; });
+      },
+
       /* ---------- الإشعارات ---------- */
       notifications: function (opts) {
         var code = null;
