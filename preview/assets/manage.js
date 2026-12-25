@@ -897,11 +897,31 @@
         '<td>' + esc(x.session_date || '—') + '</td>' +
         '<td>' + esc(x.minutes || '—') + ' دقيقة</td>' +
         '<td>' + esc(x.attempts || 0) + '</td>' +
-        '<td><button class="quiet" data-exam-edit="' + esc(x.id) + '">تعديل الأسئلة</button></td>' +
+        '<td>' + (x.cancelled
+          ? '<span class="tag off">ملغى</span><button class="quiet" data-undel="' + esc(x.id) + '">رجوع</button>'
+          : '<button class="quiet" data-exam-edit="' + esc(x.id) + '">تعديل الأسئلة</button> <button class="quiet" data-del="' + esc(x.id) + '">إلغاء</button>') + '</td>' +
       '</tr>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('[data-exam-edit]'), function (b) {
       b.onclick = function () { openExamEdit(b.getAttribute('data-exam-edit')); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-del]'), function (b) {
+      b.onclick = function () {
+        var id = Number(b.getAttribute('data-del'));
+        if (!window.confirm('إلغاء هذا الاختبار؟ البيانات هتفضل في القاعدة وممكن ترجعها.')) return;
+        api('session_cancel', { session: id, reason: 'إلغاء اختبار من شاشة الإدارة' }).then(function (r) {
+          if (!(r && r.ok)) { window.alert('تعذر الإلغاء'); return; }
+          loadExams();
+        });
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-undel]'), function (b) {
+      b.onclick = function () {
+        api('session_uncancel', { session: Number(b.getAttribute('data-undel')) }).then(function (r) {
+          if (!(r && r.ok)) { window.alert('تعذر الرجوع'); return; }
+          loadExams(); load();
+        });
+      };
     });
   }
 

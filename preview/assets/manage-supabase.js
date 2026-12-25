@@ -280,7 +280,7 @@
           .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
       }
       return Promise.all([
-        rest('sessions?select=id,group_id,phase,session_date,pre_test_minutes,post_test_minutes,title&phase=in.(pre,post)'),
+        rest('sessions?select=id,group_id,phase,session_date,pre_test_minutes,post_test_minutes,title,cancelled_at&phase=in.(pre,post)'),
         rest('attempts?select=session_id')
       ]).then(function (res) {
         var counts = {};
@@ -288,7 +288,7 @@
         return (res[0] || []).filter(function (s) { return !p.group || s.group_id === p.group; })
           .map(function (s) {
             return {
-              id: s.id, group_id: s.group_id, phase: s.phase, session_date: s.session_date,
+              id: s.id, group_id: s.group_id, phase: s.phase, session_date: s.session_date, cancelled: !!s.cancelled_at,
               minutes: s.phase === 'pre' ? s.pre_test_minutes : s.post_test_minutes,
               attempts: counts[s.id] || 0
             };
