@@ -900,7 +900,7 @@
         }).join('');
         if (bprev) bg.value = bprev;
       }
-      updateBcCount();
+      setTimeout(updateBcCount, 400);
       fillSessionFilter();
       renderAll();
       loadDevStats();
