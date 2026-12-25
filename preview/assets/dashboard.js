@@ -377,27 +377,6 @@
     if (bcGroupEl) bcGroupEl.addEventListener('change', updateBcCount);
     var bcCodeEl = $('bcCode');
     if (bcCodeEl) bcCodeEl.addEventListener('input', updateBcCount);
-    function bcOpts() {
-      var to = ($('bcTo') || {}).value || 'all';
-      var o = { all: to === 'all' };
-      if (to === 'group') o.group = ($('bcGroup') || {}).value || null;
-      if (to === 'code') {
-        var c = (($('bcCode') || {}).value || '').trim().toUpperCase();
-        o.codes = c ? [c] : null;
-      }
-      return o;
-    }
-    function updateBcCount() {
-      var box = $('bcCount');
-      if (!box || !api || !api.broadcastCount) return;
-      var o = bcOpts();
-      if (o.codes && !o.codes.length) { box.textContent = ''; return; }
-      if (o.group !== undefined && !o.group) { box.textContent = ''; return; }
-      box.textContent = 'جار الحساب…';
-      api.broadcastCount(o).then(function (n) {
-        box.textContent = (n === null) ? '' : ('هيوصل إلى ' + n + ' متدرب');
-      });
-    }
     function fillRules() {
       if (!api || !api.rules) return;
       api.rules().then(function (r) {
@@ -984,6 +963,28 @@
   }
 
   /* ---------------- رسالة جديدة من الإدارة ---------------- */
+  function bcOpts() {
+    var to = ($('bcTo') || {}).value || 'all';
+    var o = { all: to === 'all' };
+    if (to === 'group') o.group = ($('bcGroup') || {}).value || null;
+    if (to === 'code') {
+      var c = (($('bcCode') || {}).value || '').trim().toUpperCase();
+      o.codes = c ? [c] : null;
+    }
+    return o;
+  }
+  function updateBcCount() {
+    var box = $('bcCount');
+    if (!box || !api || !api.broadcastCount) return;
+    var o = bcOpts();
+    if (o.codes && !o.codes.length) { box.textContent = ''; return; }
+    if (o.group !== undefined && !o.group) { box.textContent = ''; return; }
+    box.textContent = 'جار الحساب…';
+    api.broadcastCount(o).then(function (n) {
+      box.textContent = (n === null) ? '' : ('هيوصل إلى ' + n + ' متدرب');
+    });
+  }
+
   function composeCardHtml() {
     var groups = (cat.groups || []).map(function (g) {
       return '<option value="' + esc(g.id) + '">' + esc(g.name) + ' (' + esc(g.id) + ')</option>';
