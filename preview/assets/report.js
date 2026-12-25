@@ -432,13 +432,13 @@
     list.forEach(function (it, i) {
       var v = (it.value === null || it.value === undefined || isNaN(Number(it.value))) ? null : Math.max(0, Math.min(100, Number(it.value)));
       var bh = v === null ? 2 : Math.round((h - 52) * v / 100);
-      var x = pad + i * (barW + gap);
+      var x = w - pad - (i + 1) * barW - i * gap;   /* ترتيب من اليمين لليسار */
       var y = h - 22 - bh;
       out.push('<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + bh + '" rx="4" fill="' + (it.color || levelColor(v)) + '"></rect>');
       out.push('<text x="' + (x + barW / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#132340">' + (v === null ? '—' : Math.round(v) + '%') + '</text>');
       out.push('<text x="' + (x + barW / 2) + '" y="' + (h - 7) + '" text-anchor="middle" font-size="10" fill="#64748b">' + esc(it.label) + '</text>');
     });
-    return '<div class="qz-chart" style="overflow-x:auto;margin:8px 0 4px"><svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(opts.title || 'رسم بياني') + '">' + out.join('') + '</svg></div>';
+    return '<div class="qz-chart" style="margin:8px 0 4px"><svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="' + h + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(opts.title || 'رسم بياني') + '">' + out.join('') + '</svg></div>';
   }
 
   function matrixHtml() {
