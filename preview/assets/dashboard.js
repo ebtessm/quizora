@@ -835,6 +835,7 @@
       loadCodeAttempts();
       loadMessages();
       loadNotifications();
+      if (!window.__dashNotifPoll) window.__dashNotifPoll = setInterval(function () { loadNotifications(); }, 60000);
     }).catch(function (e) {
       toast('تعذر تحميل النتائج: ' + (e && e.message ? e.message : ''));
       if (e && e.status === 401) { user = null; renderLogin('انتهت جلسة الدخول، سجّل الدخول من جديد.'); }
@@ -923,6 +924,55 @@
     }).catch(function () { box.innerHTML = '<p class="dash-empty">تعذر التحميل</p>'; });
   }
 
+  /* ---------------- صوت إشعارات الإدارة ---------------- */
+  var SND_KEY = 'quizora-notif-sound';
+  var sndOn = (function () {
+    try { var v = localStorage.getItem(SND_KEY); return v === null ? true : v === '1'; } catch (e) { return true; }
+  })();
+  var sndCtx = null, sndLastUnread = null, sndPlays = 0;
+
+  function sndSave() { try { localStorage.setItem(SND_KEY, sndOn ? '1' : '0'); } catch (e) {} }
+
+  function sndPlay() {
+    if (!sndOn) return false;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      sndCtx = sndCtx || new AC();
+      if (sndCtx.state === 'suspended' && sndCtx.resume) sndCtx.resume();
+      var t0 = sndCtx.currentTime + 0.02;
+      [880, 1174.66].forEach(function (f, i) {
+        var o = sndCtx.createOscillator(), g = sndCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, t0 + i * 0.17);
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.17);
+        g.gain.exponentialRampToValueAtTime(0.16, t0 + i * 0.17 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.17 + 0.15);
+        o.connect(g);
+        g.connect(sndCtx.destination);
+        o.start(t0 + i * 0.17);
+        o.stop(t0 + i * 0.17 + 0.17);
+      });
+      sndPlays++;
+      window.__notifSoundPlays = sndPlays;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function sndToggle() {
+    sndOn = !sndOn;
+    sndSave();
+    if (sndOn) sndPlay();
+    var b = $('dashSndToggle');
+    if (b) b.textContent = sndOn ? 'الصوت: مفعل' : 'الصوت: مكتوم';
+    return sndOn;
+  }
+
+  function sndMaybePlay(unread) {
+    if (unread > 0 && sndLastUnread !== null && unread > sndLastUnread) sndPlay();
+    sndLastUnread = unread;
+  }
+
   /* ---------------- جرس إشعارات الإدارة ---------------- */
   var notifItems = [], notifUnread = 0;
 
@@ -939,6 +989,7 @@
       notifItems = (res && res.items) || [];
       notifUnread = (res && res.unread) || 0;
       notifBadge();
+      sndMaybePlay(notifUnread);
     }).catch(function () {});
   }
 
@@ -949,8 +1000,13 @@
     p.id = 'dashNotifPanel';
     p.style.cssText = 'position:absolute;top:52px;left:0;z-index:9999;width:min(380px,92vw);max-height:70vh;overflow:auto;' +
       'background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 18px 40px rgba(15,23,42,.18);padding:10px;font-size:13.5px;text-align:right';
-    p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px">' +
-        '<b>الإشعارات</b><button type="button" id="dashNotifClose" style="border:0;background:transparent;font:inherit;cursor:pointer;color:#64748b">إغلاق</button></div>' +
+    p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;gap:8px;flex-wrap:wrap">' +
+        '<b>الإشعارات</b>' +
+        '<span style="display:flex;gap:6px;align-items:center">' +
+          '<button type="button" id="dashSndToggle" style="border:1px solid #dbe3ee;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer">' + (sndOn ? 'الصوت: مفعل' : 'الصوت: مكتوم') + '</button>' +
+          '<button type="button" id="dashSndTest" style="border:1px solid #dbe3ee;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer">تجربة الصوت</button>' +
+          '<button type="button" id="dashNotifClose" style="border:0;background:transparent;font:inherit;cursor:pointer;color:#64748b">إغلاق</button>' +
+        '</span></div>' +
       (notifItems.length ? notifItems.map(function (it) {
         return '<div style="padding:9px;border-radius:10px;margin-bottom:6px;background:' + (it.read ? '#f8fafc' : '#eef6ff') + '">' +
           '<div style="font-weight:700">' + esc(it.title) + '</div>' +
@@ -962,6 +1018,10 @@
     (host || document.body).appendChild(p);
     var close = $('dashNotifClose');
     if (close) close.addEventListener('click', function () { p.remove(); });
+    var st = $('dashSndToggle');
+    if (st) st.addEventListener('click', function () { sndToggle(); });
+    var stt = $('dashSndTest');
+    if (stt) stt.addEventListener('click', function () { sndPlay(); });
     var keys = notifItems.filter(function (it) { return !it.read; }).map(function (it) { return it.key; });
     if (keys.length && api.notificationsRead) {
       api.notificationsRead(keys, { staff: true }).then(function () {
