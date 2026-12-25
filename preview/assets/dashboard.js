@@ -370,7 +370,33 @@
       var gw = $('bcGroupWrap'), cw = $('bcCodeWrap');
       if (gw) gw.style.display = v === 'group' ? '' : 'none';
       if (cw) cw.style.display = v === 'code' ? '' : 'none';
+      updateBcCount();
     });
+    var bcGroupEl = $('bcGroup');
+    if (bcGroupEl) bcGroupEl.addEventListener('change', updateBcCount);
+    var bcCodeEl = $('bcCode');
+    if (bcCodeEl) bcCodeEl.addEventListener('input', updateBcCount);
+    function bcOpts() {
+      var to = ($('bcTo') || {}).value || 'all';
+      var o = { all: to === 'all' };
+      if (to === 'group') o.group = ($('bcGroup') || {}).value || null;
+      if (to === 'code') {
+        var c = (($('bcCode') || {}).value || '').trim().toUpperCase();
+        o.codes = c ? [c] : null;
+      }
+      return o;
+    }
+    function updateBcCount() {
+      var box = $('bcCount');
+      if (!box || !api || !api.broadcastCount) return;
+      var o = bcOpts();
+      if (o.codes && !o.codes.length) { box.textContent = ''; return; }
+      if (o.group !== undefined && !o.group) { box.textContent = ''; return; }
+      box.textContent = 'جار الحساب…';
+      api.broadcastCount(o).then(function (n) {
+        box.textContent = (n === null) ? '' : ('هيوصل إلى ' + n + ' متدرب');
+      });
+    }
     var bcSend = $('bcSend');
     if (bcSend) bcSend.addEventListener('click', function () {
       var to = ($('bcTo') || {}).value || 'all';
@@ -393,6 +419,7 @@
         if ($('bcTitle')) $('bcTitle').value = '';
         loadSent();
         loadNotifications();
+        updateBcCount();
       }).catch(function (e) {
         if (state) state.textContent = 'تعذر الإرسال: ' + (e && e.message ? e.message : '');
       }).then(function () { bcSend.disabled = false; });
@@ -873,6 +900,7 @@
         }).join('');
         if (bprev) bg.value = bprev;
       }
+      updateBcCount();
       fillSessionFilter();
       renderAll();
       loadDevStats();
@@ -932,6 +960,7 @@
         '<textarea id="bcBody" rows="3" placeholder="نص الرسالة" style="padding:9px;border:1px solid #cbd5e1;border-radius:10px;font:inherit"></textarea>' +
         '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
           '<button class="btn btn-primary" id="bcSend" type="button">إرسال الرسالة</button>' +
+          '<span class="dash-hint" id="bcCount"></span>' +
           '<span class="dash-hint" id="bcState"></span>' +
         '</div>' +
       '</div>' +

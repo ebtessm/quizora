@@ -216,6 +216,17 @@
           return x;
         });
       },
+      broadcastCount: function (opts) {
+        var o = opts || {};
+        return send('POST', 'rpc/qz_broadcast_count', {
+          p_codes: o.codes || null,
+          p_group: o.group || null,
+          p_all: !!o.all
+        }).then(function (r) {
+          var x = Array.isArray(r) ? r[0] : r;
+          return (typeof x === 'number') ? x : 0;
+        }).catch(function () { return null; });
+      },
       adminSent: function () {
         return send('POST', 'rpc/qz_admin_sent', { p_limit: 50 })
           .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return (x && x.ok && x.items) ? x.items : []; })
