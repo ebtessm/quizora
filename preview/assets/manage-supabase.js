@@ -229,6 +229,16 @@
     },
 
     /* ---------------------------- قبل وبعد ------------------------------- */
+    session_cancel: function (p) {
+      return rpc('qz_session_cancel', { p_session: Number(p.session), p_reason: p.reason || null })
+        .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
+    },
+
+    session_uncancel: function (p) {
+      return rpc('qz_session_uncancel', { p_session: Number(p.session) })
+        .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
+    },
+
     exam_questions: function (p) {
       return rpc('qz_exam_questions', { p_session: Number(p.session) }).then(function (r) {
         var x = Array.isArray(r) ? r[0] : r; return x || { ok: false };
@@ -266,8 +276,8 @@
         });
       }
       if (action === 'delete') {
-        return rest('sessions?id=eq.' + q(p.exam_id) + '&phase=in.(pre,post)', { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
-          .then(function () { return { ok: true }; });
+        return rpc('qz_session_cancel', { p_session: Number(p.exam_id), p_reason: 'إلغاء اختبار من شاشة الإدارة' })
+          .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
       }
       return Promise.all([
         rest('sessions?select=id,group_id,phase,session_date,pre_test_minutes,post_test_minutes,title&phase=in.(pre,post)'),

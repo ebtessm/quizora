@@ -83,7 +83,7 @@
         return Promise.all([
           get('groups?select=id,name&id=eq.' + enc(group)),
           get('subjects?select=id,name,short_name,book_title,book_pages,color1,color2'),
-          get('sessions?select=' + SESSION_COLS + '&group_id=eq.' + enc(group) + '&order=day_no.asc')
+          get('sessions?select=' + SESSION_COLS + '&group_id=eq.' + enc(group) + '&cancelled_at=is.null&order=day_no.asc')
         ]).then(function (res) {
           var g = (res[0] || [])[0];
           if (!g) throw new Error('المجموعة ' + group + ' غير موجودة في قاعدة البيانات.');
@@ -398,7 +398,7 @@
         return Promise.all([
           get('groups?select=id,name,sort_order&order=sort_order.asc'),
           get('subjects?select=id,name,short_name,book_title,book_pages,color1,color2'),
-          get('sessions?select=id,group_id,day_no,session_date,subject_id,instructor,title,open_override,timer_enabled,page_from&order=group_id.asc,day_no.asc')
+          get('sessions?select=id,group_id,day_no,session_date,subject_id,instructor,title,open_override,timer_enabled,page_from&cancelled_at=is.null&order=group_id.asc,day_no.asc')
         ]).then(function (res) { return { groups: res[0] || [], subjects: res[1] || [], sessions: res[2] || [] }; });
       },
 

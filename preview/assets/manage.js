@@ -120,7 +120,9 @@
             '<button class="quiet" data-edit="' + esc(s.id) + '">تعديل</button>' +
             '<button class="quiet" data-mat="' + esc(s.id) + '">مادة</button>' +
             '<button class="quiet" data-codes="' + esc(s.id) + '">أكواد</button>' +
-            '<button class="quiet" data-del="' + esc(s.id) + '">حذف</button>' +
+            (s.cancelled_at
+              ? '<span class="tag off">ملغى</span><button class="quiet" data-undel="' + esc(s.id) + '">رجوع</button>'
+              : '<button class="quiet" data-del="' + esc(s.id) + '">إلغاء</button>') +
           '</div></td>' +
         '</tr>';
       }).join('');
@@ -140,13 +142,20 @@
         var id = Number(b.getAttribute('data-del'));
         api('session_attempts', { session: id }).then(function (n) {
           var count = Number(n) || 0;
-          var msg = 'حذف الجلسة رقم ' + id + '؟\nعدد المحاولات المرتبطة بها: ' + count;
-          if (count > 0) { window.alert('لا يمكن حذف الجلسة: عدد المحاولات المسجلة ' + count + '.'); return; }
+          var msg = 'إلغاء الجلسة رقم ' + id + '؟\nعدد المحاولات المرتبطة بها: ' + count + '\nالبيانات هتفضل في القاعدة وممكن ترجعها.';
           if (!window.confirm(msg)) return;
-          api('session_delete', { session: id }).then(function (r) {
-            if (r && r.error) { window.alert(r.error); return; }
+          api('session_cancel', { session: id, reason: 'إلغاء من شاشة إدارة الجلسات' }).then(function (r) {
+            if (!(r && r.ok)) { window.alert('تعذر الإلغاء'); return; }
             load();
           });
+        });
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-undel]'), function (b) {
+      b.onclick = function () {
+        api('session_uncancel', { session: Number(b.getAttribute('data-undel')) }).then(function (r) {
+          if (!(r && r.ok)) { window.alert('تعذر الرجوع'); return; }
+          load();
         });
       };
     });
