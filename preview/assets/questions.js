@@ -149,6 +149,21 @@
     return q.answer_json === null || q.answer_json === undefined ? '' : JSON.stringify(q.answer_json);
   }
 
+  /* نص توزيع السحب والإفلات كما يظهر للمدرب */
+  function dragAnswerText(q) {
+    var aj = q.answer_json;
+    if (!aj || typeof aj !== 'object' || !Array.isArray(aj.items)) return '';
+    var groups = Array.isArray(q.choices_json) ? q.choices_json : [];
+    var buckets = {};
+    aj.items.forEach(function (it) {
+      var g = it && it.g !== null && it.g !== undefined ? Number(it.g) : -1;
+      (buckets[g] = buckets[g] || []).push(String(it && it.t !== undefined ? it.t : ''));
+    });
+    return Object.keys(buckets).map(function (g) {
+      return (groups[g] !== undefined ? groups[g] : 'بدون مجموعة') + ': ' + buckets[g].join('، ');
+    }).join(' · ');
+  }
+
   function renderTable() {
     var box = $('tblQuestions');
     $('countHint').textContent = questions.length + ' سؤال';
@@ -162,7 +177,7 @@
         '<td data-l="النوع">' + esc(TYPES[q.qtype] || q.qtype) + '</td>' +
         '<td data-l="نص السؤال">' + esc(q.body) + '</td>' +
         '<td data-l="الخيارات">' + esc(ch) + '</td>' +
-        '<td data-l="الإجابة">' + esc(answerLabel(q)) + '</td>' +
+        '<td data-l="الإجابة">' + esc(q.qtype === 'drag' ? dragAnswerText(q) : answerLabel(q)) + '</td>' +
         '<td data-l="الصفحة">' + esc(q.page_label || '') + '</td>' +
         '<td data-l="الاختبار">' + (on
           ? '<button class="btn btn-quiet" ' + btnStyle + ' data-swap="' + esc(q.id) + '" data-on="1">تبديل هذا السؤال</button>'
@@ -363,24 +378,47 @@
     return row;
   }
 
-  function previewUpload(text) {
-    var rows = parseCsv(text);
-    if (rows.length < 2) { toast('الشيت فارغ'); return; }
-    var body = rows.slice(1).map(buildRow);
+  /* الإجابة كما تظهر في معاينة الحفظ (للسحب: توزيع العناصر على المجموعات) */
+  function previewAnswer(r) {
+    if (r.qtype === 'drag' && r.answer_json && Array.isArray(r.answer_json.items)) {
+      var groups = Array.isArray(r.choices_json) ? r.choices_json : [];
+      var buckets = {};
+      r.answer_json.items.forEach(function (it) {
+        var g = it && it.g !== null && it.g !== undefined ? Number(it.g) : -1;
+        (buckets[g] = buckets[g] || []).push(String(it && it.t !== undefined ? it.t : ''));
+      });
+      return Object.keys(buckets).map(function (g) {
+        return (groups[g] !== undefined ? groups[g] : 'بدون مجموعة') + ': ' + buckets[g].join('، ');
+      }).join(' · ');
+    }
+    if (Array.isArray(r.answer_json)) return r.answer_json.join('|');
+    if (r.answer_index !== undefined && r.answer_index !== null) return String(r.answer_index);
+    return r.answer_json === undefined || r.answer_json === null ? '' : String(r.answer_json);
+  }
+
+  /* عرض صفوف المعاينة (من ملف أو من التوليد) */
+  function renderUpload(body, hint) {
     parsed = body;
     var bad = body.filter(function (r) { return r._err; }).length;
     $('uploadCard').hidden = false;
-    $('uploadHint').textContent = body.length + ' صف · ' + (body.length - bad) + ' صالح · ' + bad + ' به خطأ';
+    $('uploadHint').textContent = hint || (body.length + ' صف · ' + (body.length - bad) + ' صالح · ' + bad + ' به خطأ');
     var html = '<table class="dash-table"><thead><tr><th>#</th><th>النوع</th><th>نص السؤال</th><th>الإجابة</th><th>الحالة</th></tr></thead><tbody>';
     body.forEach(function (r) {
       html += '<tr><td data-l="#">' + esc(r.position) + '</td>' +
         '<td data-l="النوع">' + esc(TYPES[r.qtype] || r.qtype) + '</td>' +
         '<td data-l="نص السؤال">' + esc(r.body) + '</td>' +
-        '<td data-l="الإجابة">' + esc(Array.isArray(r.answer_json) ? r.answer_json.join('|') : (r.answer_index !== undefined ? r.answer_index : r.answer_json)) + '</td>' +
+        '<td data-l="الإجابة">' + esc(previewAnswer(r)) + '</td>' +
         '<td data-l="الحالة">' + (r._err ? '<b>' + esc(r._err) + '</b>' : 'صالح') + '</td></tr>';
     });
     html += '</tbody></table>';
     $('tblUpload').innerHTML = html;
+    return { total: body.length, bad: bad };
+  }
+
+  function previewUpload(text) {
+    var rows = parseCsv(text);
+    if (rows.length < 2) { toast('الشيت فارغ'); return; }
+    renderUpload(rows.slice(1).map(buildRow));
   }
 
   function saveUpload() {
@@ -398,7 +436,12 @@
         accepted: true,
         qtype: r.qtype,
         page_label: r.page_label || null,
-        note: r.note || null
+        note: r.note || null,
+        /* السحب والإفلات: بنبعث العناصر بدون توزيعها الصح، والتوزيع يفضل في
+           answer_json المحجوب عن المتصفح — نفس أسلوب أسئلة البنك الأصلية. */
+        items_json: (r.qtype === 'drag' && r.answer_json && Array.isArray(r.answer_json.items))
+          ? r.answer_json.items.map(function (it) { return { t: String(it && it.t !== undefined ? it.t : ''), g: null }; })
+          : null
       };
     });
     $('btnSave').disabled = true;
@@ -414,6 +457,43 @@
     }).catch(function (e) {
       toast(e.message || 'تعذر الحفظ');
     }).then(function () { $('btnSave').disabled = false; });
+  }
+
+  /* ------------------------- التوليد بالطلب (موديل محلي) ------------------------- */
+  /* سؤال جاي من الموديل: {type, body, choices[], answer, page_label, note} */
+  function fromModelRow(m) {
+    var type = typeKey(m && m.type) || 'single';
+    var choices = (m && Array.isArray(m.choices)) ? m.choices.map(function (x) { return String(x).trim(); }).filter(function (x) { return x !== ''; }) : [];
+    var ansRaw = (m && m.answer !== undefined && m.answer !== null) ? String(m.answer).trim() : '';
+    var row = { position: 0, qtype: type, body: String((m && m.body) || '').trim(),
+                page_label: String((m && m.page_label) || '').trim(), note: String((m && m.note) || '').trim(),
+                choices_json: choices, _err: '' };
+    if (type === 'tf') {
+      if (choices.length !== 2) { choices = ['صح', 'خطأ']; row.choices_json = choices; }
+      row.answer_index = (ansRaw === 'صح' || ansRaw === 'صحيح' || ansRaw === '0' || ansRaw === 'true') ? 0 : 1;
+    } else if (type === 'fill') {
+      row.answer_json = ansRaw;
+      if (!ansRaw) row._err = 'الإجابة مطلوبة';
+    } else {
+      if (choices.length < 2) row._err = 'يلزم خياران على الأقل';
+      row.answer_index = toIndex(ansRaw, choices, 'single');
+      if (row.answer_index === null) row._err = row._err || 'الإجابة لا تطابق أي خيار';
+    }
+    if (!row.body) row._err = row._err || 'نص السؤال مطلوب';
+    return row;
+  }
+
+  /* يستقبل أسئلة الموديل ويعرضها في نفس معاينة الحفظ الموجودة */
+  function useGenerated(list, meta) {
+    var mapped = (list || []).map(fromModelRow);
+    mapped.forEach(function (r, i) { r.position = i + 1; });
+    if (!mapped.length) { toast('الموديل ما رجعش أسئلة'); return; }
+    var info = renderUpload(mapped, 'مولّدة بالطلب' + (meta && meta.model ? ' (' + meta.model + ')' : '') +
+      ' — ' + mapped.length + ' صف · ' + (mapped.length - mapped.filter(function (r) { return r._err; }).length) + ' صالح · ' +
+      mapped.filter(function (r) { return r._err; }).length + ' به خطأ');
+    if ($('uploadCard') && $('uploadCard').scrollIntoView) $('uploadCard').scrollIntoView({ block: 'start' });
+    toast('راجعي ' + mapped.length + ' سؤالًا مولّدًا ثم اضغطي حفظ');
+    if (info.bad) toast('فيه ' + info.bad + ' صف محتاج تعديل قبل الحفظ');
   }
 
   /* -------------------------------- التشغيل -------------------------------- */
@@ -460,4 +540,11 @@
   $('btnCancel').addEventListener('click', function () { $('uploadCard').hidden = true; parsed = []; });
 
   boot();
+
+  /* واجهة صغيرة لموديل التوليد (assets/gen-questions.js) */
+  window.QZ_BANK = {
+    sessionId: function () { return curSession; },
+    useGenerated: useGenerated,
+    reload: function () { return loadQuestions(curSession); }
+  };
 })();
