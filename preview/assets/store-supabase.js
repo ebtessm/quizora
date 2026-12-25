@@ -136,9 +136,12 @@
       /* سحب أسئلة الاختبار: دالة قاعدة البيانات ترجع أسئلة مفعّلة فقط،
          عشوائية لكل محاولة، وبدون أي عمود إجابة. */
       drawQuestions: function (sessionId, count) {
+        var code = null;
+        try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
         return send('POST', 'rpc/qz_draw_questions', {
           p_session: Number(sessionId),
-          p_count: count || null
+          p_count: count || null,
+          p_code: code || null
         }).then(function (rows) { return S.mapQuestions(rows || []); });
       },
 

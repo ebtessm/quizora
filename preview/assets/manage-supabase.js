@@ -231,6 +231,18 @@
     /* ---------------------------- قبل وبعد ------------------------------- */
     exam_sessions: function (p) {
       var action = String(p.exam_action || 'list').toLowerCase();
+      if (action === 'create') {
+        var subs = ['windows', 'word', 'excel', 'powerpoint', 'email'];
+        var mins = Number(p.exam_minutes) || 20;
+        return Promise.all(subs.map(function (s) {
+          return rpc('qz_prepost_build', { p_group: p.group, p_subject: s, p_minutes: mins })
+            .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; })
+            .catch(function (e) { return { ok: false, reason: String(e) }; });
+        })).then(function (list) {
+          var ok = list.filter(function (x) { return x && x.ok; }).length;
+          return { ok: ok > 0, built: ok, results: list };
+        });
+      }
       if (action === 'delete') {
         return rest('sessions?id=eq.' + q(p.exam_id) + '&phase=in.(pre,post)', { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
           .then(function () { return { ok: true }; });
