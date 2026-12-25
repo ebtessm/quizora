@@ -364,6 +364,39 @@
       api.signOut().then(function () { user = null; renderLogin(); });
     };
     $('refreshBtn').addEventListener('click', function () { load(); });
+    var bcTo = $('bcTo');
+    if (bcTo) bcTo.addEventListener('change', function () {
+      var v = this.value;
+      var gw = $('bcGroupWrap'), cw = $('bcCodeWrap');
+      if (gw) gw.style.display = v === 'group' ? '' : 'none';
+      if (cw) cw.style.display = v === 'code' ? '' : 'none';
+    });
+    var bcSend = $('bcSend');
+    if (bcSend) bcSend.addEventListener('click', function () {
+      var to = ($('bcTo') || {}).value || 'all';
+      var body = ($('bcBody') || {}).value || '';
+      var title = ($('bcTitle') || {}).value || '';
+      var state = $('bcState');
+      if (body.trim().length < 2) { if (state) state.textContent = 'اكتب نص الرسالة أولًا.'; return; }
+      var opts = { title: title.trim(), body: body.trim(), all: to === 'all' };
+      if (to === 'group') opts.group = ($('bcGroup') || {}).value;
+      if (to === 'code') {
+        var c = (($('bcCode') || {}).value || '').trim().toUpperCase();
+        if (!c) { if (state) state.textContent = 'اكتب كود المتدرب.'; return; }
+        opts.codes = [c];
+      }
+      bcSend.disabled = true;
+      if (state) state.textContent = 'جار الإرسال…';
+      api.adminBroadcast(opts).then(function (res) {
+        if (state) state.textContent = 'تم الإرسال إلى ' + (res.recipients || 0) + ' متدرب.';
+        if ($('bcBody')) $('bcBody').value = '';
+        if ($('bcTitle')) $('bcTitle').value = '';
+        loadSent();
+        loadNotifications();
+      }).catch(function (e) {
+        if (state) state.textContent = 'تعذر الإرسال: ' + (e && e.message ? e.message : '');
+      }).then(function () { bcSend.disabled = false; });
+    });
     var attBtn = $('attLoad');
     if (attBtn) attBtn.addEventListener('click', function () {
       var sel = $('attPick');
@@ -780,6 +813,9 @@
         '<section class="dash-card dash-wide"><h2>محاولات دخول بكود غير صحيح</h2>' +
           '<div class="dash-hint" id="codeCount"></div>' +
           '<div id="tblCodes" class="table-wrap"></div></section>' +
+        '<section class="dash-card dash-wide"><h2>رسالة جديدة إلى المتدربين</h2>' +
+          '<div class="dash-hint">اكتب رسالة وحدّد المستلمين (كل المتدربين · مجموعة · متدرب بالكود). تُحفظ مرة واحدة لكل المستلمين وتظهر في «رسائلي» وفي الجرس.</div>' +
+          composeCardHtml() + '</section>' +
         '<section class="dash-card dash-wide"><h2>تسجيل الحضور</h2>' +
           '<div class="dash-hint">اختر الجلسة، ثم علّم كل متدرب: حاضر / بعذر / غائب. يُحفظ فورًا ويظهر للمتدرب في «حضوري».</div>' +
           attendanceCardHtml() + '</section>' +
@@ -834,6 +870,7 @@
       loadDevStats();
       loadCodeAttempts();
       loadMessages();
+      loadSent();
       loadNotifications();
       if (!window.__dashNotifPoll) window.__dashNotifPoll = setInterval(function () { loadNotifications(); }, 60000);
     }).catch(function (e) {
@@ -866,6 +903,50 @@
     renderTraineeAverages(list);
     renderCodes();
     renderControl();
+  }
+
+  /* ---------------- رسالة جديدة من الإدارة ---------------- */
+  function composeCardHtml() {
+    var groups = (cat.groups || []).map(function (g) {
+      return '<option value="' + esc(g.id) + '">' + esc(g.name) + ' (' + esc(g.id) + ')</option>';
+    }).join('');
+    return '<div class="dash-filters dash-filters-inline">' +
+        '<label>المستلمون<select id="bcTo">' +
+          '<option value="all">كل المتدربين</option>' +
+          '<option value="group">مجموعة كاملة</option>' +
+          '<option value="code">متدرب واحد بالكود</option>' +
+        '</select></label>' +
+        '<label id="bcGroupWrap" style="display:none">المجموعة<select id="bcGroup">' + groups + '</select></label>' +
+        '<label id="bcCodeWrap" style="display:none">كود المتدرب<input type="text" id="bcCode" dir="ltr" placeholder="مثال A1B2C3"></label>' +
+      '</div>' +
+      '<div style="display:grid;gap:8px;margin-top:8px">' +
+        '<input type="text" id="bcTitle" placeholder="عنوان الرسالة (اختياري)" style="padding:9px;border:1px solid #cbd5e1;border-radius:10px;font:inherit">' +
+        '<textarea id="bcBody" rows="3" placeholder="نص الرسالة" style="padding:9px;border:1px solid #cbd5e1;border-radius:10px;font:inherit"></textarea>' +
+        '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+          '<button class="btn btn-primary" id="bcSend" type="button">إرسال الرسالة</button>' +
+          '<span class="dash-hint" id="bcState"></span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dash-hint" style="margin-top:14px">الرسائل المرسلة وحالة قراءتها</div>' +
+      '<div id="bcSent" class="table-wrap"></div>';
+  }
+
+  function loadSent() {
+    var box = $('bcSent');
+    if (!box || !api || !api.adminSent) return;
+    api.adminSent().then(function (rows) {
+      if (!rows || !rows.length) { box.innerHTML = '<p class="dash-empty">لا توجد رسائل مرسلة بعد.</p>'; return; }
+      var html = '<table class="dash-table"><thead><tr><th>الوقت</th><th>العنوان</th><th>النص</th><th>المستلمون</th><th>قرأها</th></tr></thead><tbody>';
+      rows.forEach(function (r) {
+        html += '<tr><td data-l="الوقت">' + esc(fmtDate(r.at)) + '</td>' +
+          '<td data-l="العنوان">' + esc(r.title || '—') + '</td>' +
+          '<td data-l="النص">' + esc(r.body || '') + '</td>' +
+          '<td data-l="المستلمون">' + esc(String(r.recipients || 0)) + '</td>' +
+          '<td data-l="قرأها">' + esc(String(r.read || 0)) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      box.innerHTML = html;
+    }).catch(function () { box.innerHTML = '<p class="dash-empty">تعذر تحميل الرسائل</p>'; });
   }
 
   /* ---------------- تسجيل الحضور ---------------- */

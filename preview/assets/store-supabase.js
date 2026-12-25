@@ -202,6 +202,32 @@
           }).catch(function () { return []; });
       },
 
+      /* ---------- رسائل الإدارة (بث) ---------- */
+      adminBroadcast: function (opts) {
+        return send('POST', 'rpc/qz_admin_broadcast', {
+          p_title: (opts && opts.title) || null,
+          p_body: (opts && opts.body) || '',
+          p_codes: (opts && opts.codes) || null,
+          p_group: (opts && opts.group) || null,
+          p_all: !!(opts && opts.all)
+        }).then(function (r) {
+          var x = Array.isArray(r) ? r[0] : r;
+          if (!x || x.ok === false) throw new Error((x && x.reason) || 'تعذر إرسال الرسالة');
+          return x;
+        });
+      },
+      adminSent: function () {
+        return send('POST', 'rpc/qz_admin_sent', { p_limit: 50 })
+          .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return (x && x.ok && x.items) ? x.items : []; })
+          .catch(function () { return []; });
+      },
+      adminMessageRead: function (id) {
+        var code = null;
+        try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
+        if (!code) return Promise.resolve(null);
+        return send('POST', 'rpc/qz_admin_message_read', { p_code: code, p_id: Number(id) }).catch(function () { return null; });
+      },
+
       /* ---------- الإشعارات ---------- */
       notifications: function (opts) {
         var code = null;

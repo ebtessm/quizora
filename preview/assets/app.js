@@ -2117,22 +2117,30 @@
         box.innerHTML = '<div class="panel" style="text-align:center;padding:26px"><p class="hint" style="justify-content:center">مفيش رسائل لسه. أول رسالة تكتبها هتظهر هنا مع رد الإدارة.</p></div>';
         return;
       }
+      var unreadAdmin = [];
       box.innerHTML = list.map(function (m) {
+        var isAdmin = m.direction === 'admin';
+        if (isAdmin && !m.read) unreadAdmin.push(m.id);
         return '<div class="panel" style="margin-bottom:12px">' +
           '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
-            '<b style="font-size:14px">رسالتك</b>' +
+            '<b style="font-size:14px">' + (isAdmin ? esc(m.title || 'رسالة من الإدارة') : 'رسالتك') +
+              (isAdmin ? ' <span style="font-size:11.5px;color:#3b6ea8">— من الإدارة</span>' : '') + '</b>' +
             '<span class="hint" style="font-size:12px">' + esc(fmt(m.at)) + '</span>' +
           '</div>' +
           '<p style="margin:8px 0 0;line-height:1.9">' + esc(m.body) + '</p>' +
+          (isAdmin ? '' :
           (m.reply
             ? '<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#eef6ff;border:1px solid #cfe3ff">' +
                 '<b style="font-size:13px;color:#13315c">رد الإدارة</b>' +
                 '<p style="margin:6px 0 0;line-height:1.9">' + esc(m.reply) + '</p>' +
                 '<span class="hint" style="font-size:12px">' + esc(fmt(m.replied_at)) + '</span>' +
               '</div>'
-            : '<p class="hint" style="margin-top:8px;font-size:12px">لم يصل رد بعد.</p>') +
+            : '<p class="hint" style="margin-top:8px;font-size:12px">لم يصل رد بعد.</p>')) +
         '</div>';
       }).join('');
+      if (unreadAdmin.length && window.QUIZORA_API && window.QUIZORA_API.adminMessageRead) {
+        unreadAdmin.forEach(function (id) { window.QUIZORA_API.adminMessageRead(id); });
+      }
     }
 
     function loadList() {
