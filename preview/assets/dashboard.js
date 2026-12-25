@@ -911,6 +911,15 @@
         if (bprev) bg.value = bprev;
       }
       setTimeout(updateBcCount, 400);
+      var ap = $('attPick');
+      if (ap && !ap.options.length) {
+        var alist = (cat.sessions || []).slice().sort(function (a, b) {
+          return String(b.session_date || '').localeCompare(String(a.session_date || ''));
+        });
+        ap.innerHTML = alist.map(function (x) {
+          return '<option value="' + esc(x.id) + '">' + esc(x.group_id) + ' · اليوم ' + esc(x.day_no) + ' · ' + esc(x.title) + '</option>';
+        }).join('');
+      }
       fillSessionFilter();
       renderAll();
       loadDevStats();
