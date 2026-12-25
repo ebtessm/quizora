@@ -98,10 +98,11 @@
 
   function loadQuestions(sessionId) {
     curSession = sessionId;
-    return api('questions?select=id,position,body,choices_json,answer_index,answer_json,qtype,page_label,note&session_id=eq.' + encodeURIComponent(sessionId) + '&order=position')
+    return api('questions?select=id,position,body,choices_json,answer_index,answer_json,qtype,page_label,note,active&session_id=eq.' + encodeURIComponent(sessionId) + '&order=position')
       .then(function (rows) {
         questions = rows || [];
         renderTable();
+        loadExamState();
       });
   }
 
@@ -152,18 +153,111 @@
     var box = $('tblQuestions');
     $('countHint').textContent = questions.length + ' سؤال';
     if (!questions.length) { box.innerHTML = '<p class="dash-empty">لا توجد أسئلة في هذه الجلسة.</p>'; return; }
-    var html = '<table class="dash-table"><thead><tr><th>#</th><th>النوع</th><th>نص السؤال</th><th>الخيارات</th><th>الإجابة</th><th>الصفحة</th></tr></thead><tbody>';
+    var html = '<table class="dash-table"><thead><tr><th>#</th><th>النوع</th><th>نص السؤال</th><th>الخيارات</th><th>الإجابة</th><th>الصفحة</th><th>الاختبار</th></tr></thead><tbody>';
     questions.forEach(function (q) {
       var ch = Array.isArray(q.choices_json) ? q.choices_json.join(' · ') : '';
-      html += '<tr><td data-l="#">' + esc(q.position) + '</td>' +
+      var on = (q.active === false) ? false : true;
+      var btnStyle = 'style="padding:4px 10px;font-size:12px"';
+      html += '<tr' + (on ? '' : ' style="opacity:.55"') + '><td data-l="#">' + esc(q.position) + '</td>' +
         '<td data-l="النوع">' + esc(TYPES[q.qtype] || q.qtype) + '</td>' +
         '<td data-l="نص السؤال">' + esc(q.body) + '</td>' +
         '<td data-l="الخيارات">' + esc(ch) + '</td>' +
         '<td data-l="الإجابة">' + esc(answerLabel(q)) + '</td>' +
-        '<td data-l="الصفحة">' + esc(q.page_label || '') + '</td></tr>';
+        '<td data-l="الصفحة">' + esc(q.page_label || '') + '</td>' +
+        '<td data-l="الاختبار">' + (on
+          ? '<button class="btn btn-quiet" ' + btnStyle + ' data-swap="' + esc(q.id) + '" data-on="1">تبديل هذا السؤال</button>'
+          : '<b>مستبعد</b> <button class="btn btn-quiet" ' + btnStyle + ' data-swap="' + esc(q.id) + '" data-on="0">إرجاع</button>') +
+        '</td></tr>';
     });
     html += '</tbody></table>';
     box.innerHTML = html;
+  }
+
+  /* ---------------------------- تبديل الأسئلة ---------------------------- */
+  var examState = null;
+
+  function rpc(name, body) {
+    return fetch(BASE + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+        if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+
+  /* بطاقة «مجموعة الاختبار»: المفعّل/المستبعد، والمجموعة المسحوبة الآن */
+  function renderSwapCard(st) {
+    examState = st || null;
+    var card = $('swapCard');
+    if (!card) return;
+    card.hidden = false;
+    var total = (st && st.total !== undefined) ? st.total : questions.length;
+    var act = (st && st.active_count !== undefined) ? st.active_count : questions.filter(function (q) { return q.active !== false; }).length;
+    var drawn = (st && Array.isArray(st.drawn)) ? st.drawn : [];
+    var pinned = !!(st && st.pinned);
+    $('swapHint').innerHTML = 'أسئلة الجلسة: <b>' + total + '</b> · المفعّلة: <b>' + act + '</b> · ' +
+      (pinned
+        ? 'الاختبار مثبّت على المجموعة المعروضة تحت (كل المحاولات الجاية تاخدها) — «سحب عشوائي لكل محاولة» يلغي التثبيت.'
+        : 'كل محاولة تُسحب لها مجموعة عشوائية جديدة (١٠ أسئلة) من المفعّلة.');
+    var rnd = $('btnRandomEach');
+    rnd.disabled = !pinned;
+    rnd.textContent = pinned ? 'سحب عشوائي لكل محاولة (إلغاء التثبيت)' : 'السحب العشوائي لكل محاولة مفعّل';
+    var box = $('tblDrawn');
+    if (!drawn.length) { box.innerHTML = '<p class="dash-empty">لا توجد أسئلة مفعّلة في هذه الجلسة.</p>'; return; }
+    var html = '<table class="dash-table"><thead><tr><th>#</th><th>نص السؤال</th><th>النوع</th><th>الصفحة</th></tr></thead><tbody>';
+    drawn.forEach(function (q, i) {
+      html += '<tr><td data-l="#">' + (i + 1) + '</td>' +
+        '<td data-l="نص السؤال">' + esc(q.body) + '</td>' +
+        '<td data-l="النوع">' + esc(TYPES[q.qtype] || q.qtype || '') + '</td>' +
+        '<td data-l="الصفحة">' + esc(q.page_label || '') + '</td></tr>';
+    });
+    box.innerHTML = html + '</tbody></table>';
+  }
+
+  function loadExamState() {
+    if (!curSession) return;
+    rpc('qz_exam_state', { p_session: Number(curSession), p_count: 10 })
+      .then(renderSwapCard)
+      .catch(function (e) {
+        var card = $('swapCard');
+        if (card) { card.hidden = false; }
+        $('swapHint').textContent = 'تعذر قراءة مجموعة الاختبار: ' + (e.message || '') + ' — تأكدي أن سكربت قاعدة البيانات نُفِّذ.';
+        $('tblDrawn').innerHTML = '';
+      });
+  }
+
+  function swapQuestion(id, activate) {
+    rpc('qz_swap_question', { p_question_id: Number(id), p_active: !!activate })
+      .then(function (st) {
+        renderSwapCard(st);
+        return loadQuestions(curSession);
+      })
+      .then(function () { toast(activate ? 'تم إرجاع السؤال للاختبار' : 'تم استبعاد السؤال — السحب هيختار غيره'); })
+      .catch(function (e) { toast(e.message || 'تعذر التبديل'); });
+  }
+
+  function swapExam() {
+    if (!curSession) return;
+    var ok = window.confirm('هنعمل مجموعة جديدة من ١٠ أسئلة ونثبّتها لكل المحاولات الجاية في هذه الجلسة. نكمل؟');
+    if (!ok) return;
+    $('btnSwapExam').disabled = true;
+    rpc('qz_swap_exam', { p_session: Number(curSession), p_count: 10 })
+      .then(function (st) { renderSwapCard(st); toast('تم تجهيز مجموعة جديدة وتثبيتها'); })
+      .catch(function (e) { toast(e.message || 'تعذر تبديل الاختبار'); })
+      .then(function () { $('btnSwapExam').disabled = false; });
+  }
+
+  function unpinExam() {
+    if (!curSession) return;
+    rpc('qz_unpin_exam', { p_session: Number(curSession), p_count: 10 })
+      .then(function (st) { renderSwapCard(st); toast('رجعنا للسحب العشوائي لكل محاولة'); })
+      .catch(function (e) { toast(e.message || 'تعذر إلغاء التثبيت'); });
   }
 
   /* --------------------------------- CSV ----------------------------------- */
@@ -352,6 +446,16 @@
     rd.readAsText(f, 'utf-8');
     this.value = '';
   });
+  $('tblQuestions').addEventListener('click', function (ev) {
+    var el = ev.target;
+    while (el && el !== this && !(el.getAttribute && el.getAttribute('data-swap'))) el = el.parentNode;
+    if (!el || el === this) return;
+    var id = el.getAttribute('data-swap');
+    var on = el.getAttribute('data-on') === '1';
+    swapQuestion(id, !on);
+  });
+  $('btnSwapExam').addEventListener('click', swapExam);
+  $('btnRandomEach').addEventListener('click', unpinExam);
   $('btnSave').addEventListener('click', saveUpload);
   $('btnCancel').addEventListener('click', function () { $('uploadCard').hidden = true; parsed = []; });
 

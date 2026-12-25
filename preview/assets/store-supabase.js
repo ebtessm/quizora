@@ -133,6 +133,15 @@
 
       /* التسليم بقى عن طريق دالة في القاعدة: الكود هو اللي يحدد الاسم والجلسة،
          ومفيش إدخال مباشر على جدول المحاولات من المتصفح. */
+      /* سحب أسئلة الاختبار: دالة قاعدة البيانات ترجع أسئلة مفعّلة فقط،
+         عشوائية لكل محاولة، وبدون أي عمود إجابة. */
+      drawQuestions: function (sessionId, count) {
+        return send('POST', 'rpc/qz_draw_questions', {
+          p_session: Number(sessionId),
+          p_count: count || null
+        }).then(function (rows) { return S.mapQuestions(rows || []); });
+      },
+
       submitAttempt: function (p) {
         var code = null;
         try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
@@ -164,6 +173,29 @@
             if (!r || r.ok === false) return null;
             return { answer: (r.answer_json === null || r.answer_json === undefined) ? r.answer_index : r.answer_json };
           });
+      },
+
+      /* نتائج الاختبار المجمع للمدرب (جدول مستقل، قراءة للأدوار الإدارية فقط). */
+      finalResults: function () {
+        return get('final_exam_attempts?select=code,trainee_name,group_id,score,total,submitted_at&order=submitted_at.desc&limit=5000')
+          .then(function (rows) { return rows || []; });
+      },
+
+      /* الاختبار المجمع الشخصي: أسئلة من أخطاء المتدرب نفسه (دالة في القاعدة). */
+      finalExam: function (limit) {
+        var code = null;
+        try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
+        return send('POST', 'rpc/qz_final_exam', { p_code: code, p_limit: limit || 20 })
+          .then(function (r) { return Array.isArray(r) ? r[0] : r; });
+      },
+      finalExamSubmit: function (p) {
+        var code = null;
+        try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
+        return send('POST', 'rpc/qz_final_submit', {
+          p_code: code,
+          p_answers: (p && p.answers) || [],
+          p_seconds: (p && p.seconds) || 0
+        }).then(function (r) { return Array.isArray(r) ? r[0] : r; });
       },
 
       markMaterial: function (sessionId) {

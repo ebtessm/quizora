@@ -76,6 +76,22 @@
         var code = S.traineeCode();
         return get('progress', { code: code }).then(function (r) { return S.mapState(r.attempts, r.marks); });
       },
+      /* سحب أسئلة الاختبار من server/draw.asp — نفس فكرة النسخة السحابية:
+         أسئلة مفعّلة فقط، عشوائية لكل محاولة، وبدون أعمدة الإجابة. */
+      drawQuestions: function (sessionId, count) {
+        var q = ['session=' + encodeURIComponent(sessionId)];
+        if (count) q.push('count=' + encodeURIComponent(count));
+        var code = S.traineeCode();
+        if (code) q.push('code=' + encodeURIComponent(code));
+        q.push('device=' + encodeURIComponent(device));
+        return S.jsonFetch(base + 'draw.asp?' + q.join('&'), { credentials: 'same-origin' })
+          .then(function (r) {
+            if (r && r.error) throw new Error(r.error);
+            var rows = (r && r.questions) ? r.questions : (Array.isArray(r) ? r : []);
+            return S.mapQuestions(rows);
+          });
+      },
+
       submitAttempt: function (p) {
         var answers = JSON.stringify(p.answers || []);
         return post('submit', {
@@ -90,6 +106,37 @@
           return { id: r.id, score: r.score, total: r.total, at: r.at, seconds: r.seconds };
         });
       },
+      /* نتائج الاختبار المجمع للمدرب — من نفس الملف المستقل، ولو الصلاحية
+         مش متأكدة يرجع مصفوفة فاضية (العمود يفضل فاضي بدل ما يفتح قراءة). */
+      finalResults: function () {
+        return S.jsonFetch(base + 'final-exam.asp?a=list', { credentials: 'same-origin' })
+          .then(function (r) { return (r && r.ok && r.rows) ? r.rows : []; })
+          .catch(function () { return []; });
+      },
+
+      /* الاختبار المجمع الشخصي: ملف مستقل final-exam.asp بجانب api.asp */
+      finalExam: function (limit) {
+        var code = '';
+        try { code = S.traineeCode() || ((S.trainee() || {}).code) || ''; } catch (e) {}
+        var url = base + 'final-exam.asp?a=get&code=' + encodeURIComponent(code) + '&limit=' + (limit || 20);
+        return S.jsonFetch(url, { credentials: 'same-origin' });
+      },
+      finalExamSubmit: function (p) {
+        var code = '';
+        try { code = S.traineeCode() || ((S.trainee() || {}).code) || ''; } catch (e) {}
+        var body = new URLSearchParams();
+        body.set('a', 'submit');
+        body.set('code', code);
+        body.set('seconds', (p && p.seconds) || 0);
+        body.set('answers', JSON.stringify((p && p.answers) || []));
+        return S.jsonFetch(base + 'final-exam.asp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: body.toString(),
+          credentials: 'same-origin'
+        });
+      },
+
       markMaterial: function (sessionId) {
         return post('material', { session: sessionId }).then(function () { return { ok: true }; });
       },

@@ -6,6 +6,7 @@
   /* الصفحات المسموحة لكل دور */
   var POLICY = {
     'dashboard.html': ['admin', 'supervisor', 'trainer', 'viewer'],
+    'report.html': ['admin', 'supervisor', 'trainer', 'viewer'],
     'manage.html': ['admin', 'supervisor', 'data_entry', 'viewer'],
     'import.html': ['admin', 'supervisor', 'data_entry', 'viewer'],
     'questions.html': ['admin', 'supervisor', 'data_entry', 'viewer'],

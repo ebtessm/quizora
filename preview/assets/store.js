@@ -424,6 +424,10 @@
     normalizeFile: normalizeFile,
     appUrl: appUrl,
     mapCourse: mapCourse,
+    /* صفوف أسئلة خام (من دالة السحب أو من api.asp) → شكل الواجهة */
+    mapQuestions: function (rows) {
+      return (rows || []).map(mapQuestion);
+    },
     mapState: mapState,
     jsonFetch: jsonFetch
   };

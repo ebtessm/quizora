@@ -1,0 +1,50 @@
+/* مواهب — تنسيقات صفحة نقاط القوة والضعف (فوق dashboard.css) */
+
+.rep-table th { white-space: nowrap; }
+.rep-table td { text-align: center; }
+.rep-table td:first-child, .rep-table td:nth-child(3),
+.rep-table td:nth-last-child(4), .rep-table td:nth-last-child(3) { text-align: right; }
+
+.st-cell { font-variant-numeric: tabular-nums; }
+.st-strong { background: #e6f4ea; color: #137333; }
+.st-good   { background: #e8f0fe; color: #174ea6; }
+.st-mid    { background: #fff4e5; color: #a15c00; }
+.st-weak   { background: #fce8e6; color: #b3261e; }
+.st-none   { color: #94a3b8; }
+
+.st-badge {
+  display: inline-block; border-radius: 7px; padding: 1px 7px;
+  font-size: 13.5px; font-weight: 700; white-space: nowrap;
+}
+.st-badge.st-strong { background: #e6f4ea; color: #137333; }
+.st-badge.st-good   { background: #e8f0fe; color: #174ea6; }
+.st-badge.st-mid    { background: #fff4e5; color: #a15c00; }
+.st-badge.st-weak   { background: #fce8e6; color: #b3261e; }
+
+.st-legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 14px; }
+.st-legend .st-badge { font-weight: 600; }
+
+.rep-row { cursor: pointer; }
+.rep-row.is-open { background: #eef4fc !important; }
+.rep-row.is-open td { border-bottom-color: #cfe0f5; }
+
+.rep-detail { margin-top: 16px; }
+.rep-note {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
+  background: #f2f7fd; border: 1px solid #d9e6f5; color: #1f3b63;
+  font-size: 15px; line-height: 1.9;
+}
+.rep-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rep-cols .dash-table { font-size: 14px; }
+@media (max-width: 900px) { .rep-cols { grid-template-columns: 1fr; } }
+
+.bar { background: #eef2f7; border-radius: 6px; height: 9px; width: 90px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 6px; }
+.bar i.st-strong { background: #1e8e3e; }
+.bar i.st-good   { background: #3b6ea8; }
+.bar i.st-mid    { background: #e08a00; }
+.bar i.st-weak   { background: #c5342b; }
+.bar i.st-none   { background: #cbd5e1; }
+
+.kpi-name { font-size: 17px; display: inline-block; }
+.rep-table td:first-child { white-space: nowrap; }

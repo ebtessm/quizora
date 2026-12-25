@@ -438,10 +438,25 @@
     syncChrome();
   }
 
+  /* الاختبار المجمع النهائي: صفحة مستقلة تبني أسئلة كل متدرب من أخطائه هو */
+  function finalExamCard() {
+    var fin = C.sessions.filter(function (s) { return s.phase === 'final'; })[0];
+    if (!fin) return '';
+    var root = window.QUIZORA_ROOT || '';
+    return '<div class="grid" style="margin-bottom:14px">' +
+      '<article class="card" style="--c1:#13315c;--c2:#3b6ea8">' +
+        '<div class="card-head"><span class="status open">متاح</span><h3>الاختبار المجمع النهائي</h3></div>' +
+        '<p class="hint" style="margin:6px 0 10px">اختبار شخصي على كل المواد، أسئلته من الأخطاء التي وقعت فيها أنت في اختبارات الجلسات، فاختبارك يختلف عن اختبار أي متدرب آخر.</p>' +
+        '<div class="card-foot"><span class="test-badge">' + I.quiz + ' <b>حتى 20</b> سؤالًا · 25 دقيقة</span></div>' +
+        '<div class="actions"><a class="btn btn-primary btn-sm" href="' + root + 'final-exam.html">ابدأ الاختبار المجمع</a></div>' +
+      '</article></div>';
+  }
+
   /* اختبار قبل التدريب واختبار بعده: كارت لكل واحد لو موجود في بيانات المجموعة */
   function examCards() {
     var exams = C.sessions.filter(function (s) { return s.phase === 'pre' || s.phase === 'post'; });
-    if (!exams.length) return '';
+    var finalCard = finalExamCard();
+    if (!exams.length) return finalCard;
     return '<div class="grid" style="margin-bottom:14px">' + exams.map(function (s) {
       var best = L.bestScore(state, s.id);
       var isPre = s.phase === 'pre';
@@ -455,7 +470,7 @@
           '<h3>' + (isPre ? 'اختبار قبل التدريب' : 'اختبار بعد التدريب') + '</h3>' +
         '</div>' +
         '<div class="card-foot">' +
-          '<span class="test-badge">' + I.quiz + ' <b>' + s.quiz.length + '</b> أسئلة · ' + s.testMinutes + ' دقائق</span>' +
+          '<span class="test-badge">' + I.quiz + ' <b>' + quizSize(s) + '</b> أسئلة · ' + s.testMinutes + ' دقائق</span>' +
           (best ? '<span class="score-pill">نتيجتك ' + best.score + '/' + best.total + '</span>' : '') +
         '</div>' +
         '<div class="actions">' +
@@ -464,7 +479,7 @@
             : '<span class="muted">يفتحه المدرب من إدارة المواهب</span>') +
         '</div>' +
       '</article>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + finalCard;
   }
 
   /* ---------- جدولي ---------- */
@@ -1015,6 +1030,7 @@
   }
 
   function testPanel(s, p) {
+    s = withDrawn(s);
     if (!s.quiz.length) {
       return '' +
         '<div class="panel" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
@@ -1043,13 +1059,16 @@
           '<h2>اختبار اليوم ' + s.n + ' — ' + esc(s.title) + '</h2>' +
           '<p>' + (s.hasBook ? 'الأسئلة من صفحات هذه الجلسة (' + s.pagesLabel + ') — ' : 'أسئلة هذه الجلسة — ') + esc(C.subjects[s.subject].name) + '.</p>' +
           '<div class="rules">' +
-            '<div class="rule"><b>' + s.quiz.length + '</b><span>أسئلة متنوعة الأنواع</span></div>' +
+            '<div class="rule"><b>' + quizSize(s) + '</b><span>أسئلة متنوعة الأنواع</span></div>' +
             (settings.timer
               ? '<div class="rule"><b>' + s.testMinutes + ' دقائق</b><span>مؤقت يبدأ مع أول سؤال</span></div>'
               : '<div class="rule"><b>بدون وقت</b><span>أوقف المدرب مؤقت الاختبار</span></div>') +
-            '<div class="rule"><b>' + s.quiz.length + '</b><span>درجة، تظهر نتيجتك فورا</span></div>' +
+            '<div class="rule"><b>' + quizSize(s) + '</b><span>درجة، تظهر نتيجتك فورا</span></div>' +
           '</div>' +
           typeChips(s.quiz) +
+          (s.quiz.length > quizSize(s)
+            ? '<p class="hint" style="justify-content:center">كل محاولة تُسحب لها ' + quizSize(s) + ' أسئلة عشوائيًا من ' + s.quiz.length + ' سؤالًا في هذه الجلسة — فكل متدرب يرى ترتيبًا ومجموعة مختلفة.</p>'
+            : '') +
           (last ? '<p class="hint" style="justify-content:center;margin-bottom:14px">' + I.check +
             (p.count > 1
               ? ' أفضل نتيجة سابقة: ' + last.score + ' من ' + last.total + ' · عدد محاولاتك ' + p.count
@@ -1270,9 +1289,44 @@
       .catch(function () { return false; });
   }
 
-  function startTest(s) {
+  /* ---------- سحب أسئلة عشوائية لكل محاولة ---------- */
+  var QUIZ_N = 10;
+
+  /* حجم الاختبار: ١٠ أسئلة، أو كل أسئلة الجلسة لو أقل من ١٠ */
+  function quizSize(s) {
+    return s.quiz.length > QUIZ_N ? QUIZ_N : s.quiz.length;
+  }
+
+  /* الأسئلة المسحوبة لهذه المحاولة: من المسودة لو موجودة، وإلا أسئلة الجلسة */
+  function drawnQuiz(s) {
+    if (activeTest && String(activeTest.id) === String(s.id) &&
+        Array.isArray(activeTest.quiz) && activeTest.quiz.length) {
+      return activeTest.quiz;
+    }
+    return s.quiz;
+  }
+
+  /* نسخة من الجلسة بأسئلة المحاولة المسحوبة، عشان إعادة تحميل الصفحة
+     ترجّع نفس الأسئلة ونفس الترتيب */
+  function withDrawn(s) {
+    var q = drawnQuiz(s);
+    if (q === s.quiz) return s;
+    var copy = {};
+    for (var k in s) copy[k] = s[k];
+    copy.quiz = q;
+    return copy;
+  }
+
+  function startTest(s, drawn) {
+    if (Array.isArray(drawn) && drawn.length) {
+      var copy = {};
+      for (var k in s) copy[k] = s[k];
+      copy.quiz = drawn;
+      s = copy;
+    }
     activeTest = {
       id: s.id,
+      quiz: (Array.isArray(drawn) && drawn.length) ? drawn : null,
       index: 0,
       answers: new Array(s.quiz.length).fill(null),
       revealed: new Array(s.quiz.length).fill(false),
@@ -1303,7 +1357,26 @@
     }
   }
 
+  /* محاولة جديدة: نسحب مجموعة أسئلة من قاعدة البيانات ثم نبدأ.
+     لو السحب مش متاح أو فشل، نكمل بأسئلة الجلسة زي الأول. */
+  function beginTest(s, btn) {
+    var api = window.QUIZORA_API;
+    var label = btn ? btn.innerHTML : '';
+    if (!api || typeof api.drawQuestions !== 'function') { startTest(s); return; }
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ تجهيز الأسئلة…'; }
+    api.drawQuestions(s.id, quizSize(s)).then(function (list) {
+      if (btn) { btn.disabled = false; btn.innerHTML = label; }
+      if (!list || !list.length) { startTest(s); return; }
+      startTest(s, list);
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.innerHTML = label; }
+      toast('تعذر سحب أسئلة جديدة — بدأنا بأسئلة الجلسة');
+      startTest(s);
+    });
+  }
+
   function bindTest(s, p) {
+    s = withDrawn(s);
     var nameInput = document.getElementById('traineeName');
     if (nameInput) nameInput.addEventListener('input', function () {
       if (nameInput.readOnly) return;
@@ -1318,19 +1391,19 @@
         if (n) n.focus();
         return;
       }
-      startTest(s);
+      beginTest(s, start);
     });
     var bm = document.getElementById('backMaterial');
     if (bm) bm.addEventListener('click', function () { location.hash = '#/session/' + s.id + '/material'; });
 
     if (!activeTest || activeTest.id !== s.id) {
       var retry0 = document.getElementById('retryTest');
-      if (retry0) retry0.addEventListener('click', function () { lastResult = null; startTest(s); });
+      if (retry0) retry0.addEventListener('click', function () { lastResult = null; beginTest(s, retry0); });
       var back0 = document.getElementById('backList');
       if (back0) back0.addEventListener('click', function () { location.hash = '#/'; });
       var exp0 = document.getElementById('exportResult');
       if (exp0) exp0.addEventListener('click', function () { exportResult(s, lastResult.attempt); });
-      fillReview(s, lastResult.attempt);
+      if (lastResult) fillReview(s, lastResult.attempt);
       return;
     }
 
