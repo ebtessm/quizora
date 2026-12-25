@@ -229,6 +229,28 @@
     },
 
     /* ---------------------------- قبل وبعد ------------------------------- */
+    exam_questions: function (p) {
+      return rpc('qz_exam_questions', { p_session: Number(p.session) }).then(function (r) {
+        var x = Array.isArray(r) ? r[0] : r; return x || { ok: false };
+      });
+    },
+
+    exam_bank: function (p) {
+      return rpc('qz_bank_questions', { p_group: p.group, p_subject: p.subject, p_session: Number(p.session) }).then(function (r) {
+        var x = Array.isArray(r) ? r[0] : r; return x || { ok: false, bank: [] };
+      });
+    },
+
+    exam_edit: function (p) {
+      return rpc('qz_exam_edit', {
+        p_session: Number(p.session), p_action: p.action,
+        p_question_id: p.question_id ? Number(p.question_id) : null,
+        p_source_question: p.source_question ? Number(p.source_question) : null,
+        p_minutes: p.minutes ? Number(p.minutes) : null,
+        p_draw_count: p.draw_count ? Number(p.draw_count) : null
+      }).then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
+    },
+
     exam_sessions: function (p) {
       var action = String(p.exam_action || 'list').toLowerCase();
       if (action === 'create') {

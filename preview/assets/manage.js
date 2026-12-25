@@ -888,18 +888,93 @@
         '<td>' + esc(x.session_date || '—') + '</td>' +
         '<td>' + esc(x.minutes || '—') + ' دقيقة</td>' +
         '<td>' + esc(x.attempts || 0) + '</td>' +
-        '<td><button class="quiet" data-exam-del="' + esc(x.id) + '">حذف</button></td>' +
+        '<td><button class="quiet" data-exam-edit="' + esc(x.id) + '">تعديل الأسئلة</button></td>' +
       '</tr>';
     }).join('');
-    Array.prototype.forEach.call(box.querySelectorAll('[data-exam-del]'), function (b) {
-      b.onclick = function () {
-        if (!window.confirm('حذف هذا الاختبار؟ ستبقى النتائج المسجلة في السجل ولن تظهر في الإحصائية.')) return;
-        api('exam_sessions', { exam_action: 'delete', exam_id: b.getAttribute('data-exam-del') }).then(function (r) {
-          el('examMsg').textContent = (r && r.ok) ? 'تم الحذف.' : ('تعذر الحذف: ' + ((r && r.error) || ''));
-          loadExams();
+    Array.prototype.forEach.call(box.querySelectorAll('[data-exam-edit]'), function (b) {
+      b.onclick = function () { openExamEdit(b.getAttribute('data-exam-edit')); };
+    });
+  }
+
+  /* ---------- تعديل أسئلة الاختبار (بصلاحية المدرب) ---------- */
+  var examEdit = { id: null, subject: null, group: null };
+
+  function openExamEdit(id) {
+    var panel = el('examEditPanel');
+    if (!panel) return;
+    panel.style.display = 'block';
+    panel.innerHTML = '<p class="muted">جار التحميل…</p>';
+    api('exam_questions', { session: id }).then(function (r) {
+      if (!r || !r.ok) { panel.innerHTML = '<p class="err">تعذر تحميل أسئلة الاختبار.</p>'; return; }
+      examEdit.id = id; examEdit.subject = r.subject; examEdit.group = r.group_id;
+      api('exam_bank', { group: r.group_id, subject: r.subject, session: id }).then(function (b) {
+        paintExamEdit(r, (b && b.bank) || []);
+      });
+    });
+  }
+
+  function paintExamEdit(r, bank) {
+    var panel = el('examEditPanel');
+    var locked = !!r.locked;
+    var qs = r.questions || [];
+    var active = qs.filter(function (q) { return q.active; }).length;
+    var html = '<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">' +
+      '<b>أسئلة الاختبار (' + active + ' مفعّل من ' + qs.length + ')</b>' +
+      '<label class="muted">المدة <input id="eeMinutes" type="number" min="1" max="180" value="' + esc(r.minutes || 20) + '" style="width:90px"' + (locked ? ' disabled' : '') + '></label>' +
+      '<label class="muted">عدد الأسئلة لكل محاولة <input id="eeDraw" type="number" min="1" max="100" value="' + esc(r.draw_count || 10) + '" style="width:90px"' + (locked ? ' disabled' : '') + '></label>' +
+      '<button class="primary" id="eeSave" type="button"' + (locked ? ' disabled' : '') + '>حفظ المدة والعدد</button>' +
+      '<button class="quiet" id="eeClose" type="button">إغلاق</button>' +
+      '<span class="muted" id="eeMsg"></span></div>';
+    if (locked) {
+      html += '<p class="err" style="margin:8px 0">بدأ متدربون هذا الاختبار، فالتعديل متوقف. (الأسئلة والمدة محفوظة زي ما هي)</p>';
+    } else {
+      html += '<div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><label class="muted">إضافة من البنك <select id="eeBank" style="min-width:320px">' +
+        '<option value="">— اختر سؤالًا —</option>' +
+        bank.map(function (q) { return '<option value="' + esc(q.id) + '">' + esc(String(q.body || '').slice(0, 90)) + '</option>'; }).join('') +
+        '</select></label><button class="quiet" id="eeAdd" type="button">إضافة</button></div>';
+    }
+    html += '<div class="table-wrap"><table><thead><tr><th>#</th><th>السؤال</th><th>النوع</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>';
+    qs.forEach(function (q, i) {
+      html += '<tr><td>' + (i + 1) + '</td><td>' + esc(String(q.body || '').slice(0, 110)) + '</td><td>' + esc(q.qtype || '') + '</td>' +
+        '<td>' + (q.active ? '<span class="tag">مفعّل</span>' : '<span class="tag off">مستبعد</span>') + '</td>' +
+        '<td>' + (locked ? '<span class="muted">—</span>' :
+          (q.active
+            ? '<button class="quiet" data-ee-remove="' + esc(q.id) + '">إزالة</button> <button class="quiet" data-ee-swap="' + esc(q.id) + '">تبديل</button>'
+            : '<button class="quiet" data-ee-restore="' + esc(q.id) + '">إرجاع</button>')) + '</td></tr>';
+    });
+    html += '</tbody></table></div><p class="muted">كل تعديل بيتسجل في سجل تغييرات الاختبار (مين، إمتى، إيه اللي اتغير)، ومفيش سؤال بيتمسح نهائيًا.</p>';
+    panel.innerHTML = html;
+
+    el('eeClose').onclick = function () { panel.style.display = 'none'; };
+    if (!locked) {
+      el('eeSave').onclick = function () {
+        api('exam_edit', { session: examEdit.id, action: 'minutes', minutes: el('eeMinutes').value })
+          .then(function () { return api('exam_edit', { session: examEdit.id, action: 'draw_count', draw_count: el('eeDraw').value }); })
+          .then(function (res) { el('eeMsg').textContent = (res && res.ok) ? 'تم الحفظ.' : ('تعذر الحفظ: ' + ((res && res.message) || (res && res.reason) || '')); openExamEdit(examEdit.id); });
+      };
+      el('eeAdd').onclick = function () {
+        var src = el('eeBank').value;
+        if (!src) { el('eeMsg').textContent = 'اختر سؤالًا من البنك أولًا.'; return; }
+        api('exam_edit', { session: examEdit.id, action: 'add', source_question: src }).then(function (res) {
+          if (!(res && res.ok)) { el('eeMsg').textContent = 'تعذر الإضافة: ' + ((res && res.message) || ''); return; }
+          openExamEdit(examEdit.id);
         });
       };
-    });
+      Array.prototype.forEach.call(panel.querySelectorAll('[data-ee-remove]'), function (b) {
+        b.onclick = function () { api('exam_edit', { session: examEdit.id, action: 'remove', question_id: b.getAttribute('data-ee-remove') }).then(function () { openExamEdit(examEdit.id); }); };
+      });
+      Array.prototype.forEach.call(panel.querySelectorAll('[data-ee-restore]'), function (b) {
+        b.onclick = function () { api('exam_edit', { session: examEdit.id, action: 'restore', question_id: b.getAttribute('data-ee-restore') }).then(function () { openExamEdit(examEdit.id); }); };
+      });
+      Array.prototype.forEach.call(panel.querySelectorAll('[data-ee-swap]'), function (b) {
+        b.onclick = function () {
+          var src = el('eeBank').value;
+          if (!src) { el('eeMsg').textContent = 'اختار سؤال البديل من قائمة البنك الأول.'; return; }
+          api('exam_edit', { session: examEdit.id, action: 'swap', question_id: b.getAttribute('data-ee-swap'), source_question: src })
+            .then(function () { openExamEdit(examEdit.id); });
+        };
+      });
+    }
   }
 
   if (el('examCreate')) el('examCreate').onclick = function () {
