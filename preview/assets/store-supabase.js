@@ -176,18 +176,20 @@
       },
 
       /* ---------- الإشعارات ---------- */
-      notifications: function () {
+      notifications: function (opts) {
         var code = null;
         try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
+        if (opts && opts.staff) code = null;
         return send('POST', 'rpc/qz_notif_list', { p_code: code || null })
           .then(function (r) {
             var x = Array.isArray(r) ? r[0] : r;
             return (x && x.ok) ? { items: x.items || [], unread: x.unread || 0 } : { items: [], unread: 0 };
           }).catch(function () { return { items: [], unread: 0 }; });
       },
-      notificationsRead: function (keys) {
+      notificationsRead: function (keys, opts) {
         var code = null;
         try { if (S.traineeCode) code = S.traineeCode(); } catch (e) {}
+        if (opts && opts.staff) code = null;
         return send('POST', 'rpc/qz_notif_read', { p_code: code || null, p_keys: keys || [] })
           .catch(function () { return null; });
       },

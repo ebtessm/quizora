@@ -868,7 +868,7 @@
 
   function loadNotifications() {
     if (!api || !api.notifications) return;
-    api.notifications().then(function (res) {
+    api.notifications({ staff: true }).then(function (res) {
       notifItems = (res && res.items) || [];
       notifUnread = (res && res.unread) || 0;
       notifBadge();
@@ -897,7 +897,7 @@
     if (close) close.addEventListener('click', function () { p.remove(); });
     var keys = notifItems.filter(function (it) { return !it.read; }).map(function (it) { return it.key; });
     if (keys.length && api.notificationsRead) {
-      api.notificationsRead(keys).then(function () {
+      api.notificationsRead(keys, { staff: true }).then(function () {
         notifItems = notifItems.map(function (it) { it.read = true; return it; });
         notifUnread = 0;
         notifBadge();
