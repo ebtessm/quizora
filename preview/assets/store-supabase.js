@@ -216,6 +216,16 @@
           return x;
         });
       },
+      cancel: function (kind, id, reason) {
+        return send('POST', 'rpc/qz_cancel', { p_kind: kind, p_id: String(id), p_reason: reason || null })
+          .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; })
+          .catch(function () { return { ok: false }; });
+      },
+      uncancel: function (kind, id) {
+        return send('POST', 'rpc/qz_uncancel', { p_kind: kind, p_id: String(id) })
+          .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; })
+          .catch(function () { return { ok: false }; });
+      },
       attendanceCancel: function (code, sessionId, reason) {
         return send('POST', 'rpc/qz_attendance_cancel', { p_code: code, p_session: Number(sessionId), p_reason: reason || null })
           .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; })

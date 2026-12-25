@@ -1544,22 +1544,40 @@
         '<td data-l="الزمن">' + durationCell(r.duration_seconds) + '</td>' +
         '<td data-l="وقت التسليم">' + fmtDate(r.submitted_at) + (r.timed_out ? ' <span class="tag warn">انتهى الوقت</span>' : '') + '</td>' +
         '<td data-l="تاريخ الجلسة">' + (dmyText(sessionDateOf(r)) || '—') + '</td>' +
-        '<td data-l="">' + ((!staffScope || ['admin','supervisor'].includes(staffScope.staff_role)) && !demoAdmin() ? '<button class="linklike del" data-id="' + esc(r.id) + '">حذف</button>' : '') + '</td>' +
+        '<td data-l="">' + ((!staffScope || ['admin','supervisor'].includes(staffScope.staff_role)) && !demoAdmin()
+          ? (r.cancelled
+              ? '<span class="tag" style="background:#fee2e2;color:#991b1b">ملغى</span> <button class="linklike" data-undo="' + esc(r.id) + '">رجوع</button>'
+              : '<button class="linklike" data-cancel="' + esc(r.id) + '" style="color:#b91c1c">إلغاء</button>')
+          : '') + '</td>' +
         '</tr>';
     });
     html += '</tbody></table>';
     if (list.length > 500) html += '<p class="dash-hint">تظهر أول 500 محاولة.</p>';
     box.innerHTML = html;
     bindSort(box);
-    box.querySelectorAll('button.del').forEach(function (b) {
+    box.querySelectorAll('button[data-cancel]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var id = b.getAttribute('data-id');
-        if (!confirm('حذف هذه المحاولة نهائيا من قاعدة البيانات؟')) return;
-        api.deleteAttempt(id).then(function () {
-          rows = rows.filter(function (r) { return r.id !== id; });
-          toast('تم حذف المحاولة');
-          renderAll();
-        }).catch(function (e) { toast('تعذر الحذف: ' + (e && e.message ? e.message : '')); });
+        var id = b.getAttribute('data-cancel');
+        if (!confirm('إلغاء هذه المحاولة؟ البيانات تفضل في القاعدة وممكن ترجعها.')) return;
+        api.cancel('attempt', id, 'إلغاء من شاشة النتائج').then(function (res) {
+          if (res && res.ok) {
+            rows.forEach(function (r) { if (r.id === id) r.cancelled = true; });
+            toast('تم إلغاء المحاولة');
+            renderAll();
+          } else { toast('تعذر الإلغاء'); }
+        }).catch(function () { toast('تعذر الإلغاء'); });
+      });
+    });
+    box.querySelectorAll('button[data-undo]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-undo');
+        api.uncancel('attempt', id).then(function (res) {
+          if (res && res.ok) {
+            rows.forEach(function (r) { if (r.id === id) r.cancelled = false; });
+            toast('تم الرجوع');
+            renderAll();
+          } else { toast('تعذر الرجوع'); }
+        }).catch(function () { toast('تعذر الرجوع'); });
       });
     });
   }
