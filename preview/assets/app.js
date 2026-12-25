@@ -2196,7 +2196,7 @@
     if (p) { p.remove(); return; }
     p = document.createElement('div');
     p.id = 'qzNotifPanel';
-    p.style.cssText = 'position:fixed;top:120px;left:16px;z-index:80;width:min(360px,92vw);max-height:70vh;overflow:auto;' +
+    p.style.cssText = 'position:fixed;top:172px;left:16px;z-index:80;width:min(360px,92vw);max-height:70vh;overflow:auto;' +
       'background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 18px 40px rgba(15,23,42,.18);padding:10px;font-size:13.5px';
     p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px">' +
         '<b>الإشعارات</b><button type="button" id="qzNotifClose" style="border:0;background:transparent;font:inherit;cursor:pointer;color:#64748b">إغلاق</button></div>' +
