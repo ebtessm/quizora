@@ -911,7 +911,7 @@
         if (!window.confirm('إلغاء هذا الاختبار؟ البيانات هتفضل في القاعدة وممكن ترجعها.')) return;
         api('session_cancel', { session: id, reason: 'إلغاء اختبار من شاشة الإدارة' }).then(function (r) {
           if (!(r && r.ok)) { window.alert('تعذر الإلغاء'); return; }
-          loadExams();
+          setTimeout(loadExams, 500);
         });
       };
     });
@@ -919,7 +919,7 @@
       b.onclick = function () {
         api('session_uncancel', { session: Number(b.getAttribute('data-undel')) }).then(function (r) {
           if (!(r && r.ok)) { window.alert('تعذر الرجوع'); return; }
-          loadExams(); load();
+          setTimeout(function () { loadExams(); load(); }, 500);
         });
       };
     });
