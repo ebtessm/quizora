@@ -294,7 +294,7 @@
       fab.id = 'qzMsgFab';
       fab.href = '#/messages';
       fab.setAttribute('aria-label', 'تواصل مع الإدارة');
-      fab.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:60;display:inline-flex;align-items:center;gap:8px;' +
+      fab.style.cssText = 'position:fixed;bottom:70px;left:16px;z-index:60;display:inline-flex;align-items:center;gap:8px;' +
         'padding:11px 16px;border-radius:999px;background:#13315c;color:#fff;font:inherit;font-size:13.5px;font-weight:700;' +
         'box-shadow:0 10px 24px rgba(15,23,42,.22);text-decoration:none';
       fab.textContent = '✉ تواصل مع الإدارة';
