@@ -407,6 +407,40 @@
     return html;
   }
 
+  /* ---------- مستوى المتدرب ورسم الأعمدة (SVG بدون أي مكتبة) ---------- */
+  function levelOf(p) {
+    if (p === null || p === undefined || isNaN(Number(p))) return { key: 'none', label: '—' };
+    var n = Number(p);
+    if (n >= 85) return { key: 'strong', label: 'قوي' };
+    if (n >= 70) return { key: 'good', label: 'جيد' };
+    if (n >= 50) return { key: 'mid', label: 'متوسط' };
+    return { key: 'weak', label: 'ضعيف' };
+  }
+  function levelColor(p) {
+    var k = levelOf(p).key;
+    return k === 'strong' ? '#1e8e3e' : k === 'good' ? '#3b6ea8' : k === 'mid' ? '#e08a00' : k === 'weak' ? '#c5342b' : '#cbd5e1';
+  }
+  function chartCols(series, opts) {
+    opts = opts || {};
+    var list = series || [];
+    if (!list.length) return '';
+    var h = opts.height || 170, barW = opts.barW || 30, gap = opts.gap || 14, pad = 30;
+    var n = list.length;
+    var w = pad * 2 + n * barW + (n - 1) * gap;
+    var out = [];
+    out.push('<line x1="' + pad + '" y1="' + (h - 22) + '" x2="' + (w - pad) + '" y2="' + (h - 22) + '" stroke="#e3eaf4" stroke-width="1"></line>');
+    list.forEach(function (it, i) {
+      var v = (it.value === null || it.value === undefined || isNaN(Number(it.value))) ? null : Math.max(0, Math.min(100, Number(it.value)));
+      var bh = v === null ? 2 : Math.round((h - 52) * v / 100);
+      var x = pad + i * (barW + gap);
+      var y = h - 22 - bh;
+      out.push('<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + bh + '" rx="4" fill="' + (it.color || levelColor(v)) + '"></rect>');
+      out.push('<text x="' + (x + barW / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#132340">' + (v === null ? '—' : Math.round(v) + '%') + '</text>');
+      out.push('<text x="' + (x + barW / 2) + '" y="' + (h - 7) + '" text-anchor="middle" font-size="10" fill="#64748b">' + esc(it.label) + '</text>');
+    });
+    return '<div class="qz-chart" style="overflow-x:auto;margin:8px 0 4px"><svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(opts.title || 'رسم بياني') + '">' + out.join('') + '</svg></div>';
+  }
+
   function matrixHtml() {
     var head = '<tr><th>المتدرب</th><th>الكود</th><th>المجموعة</th>' +
       rep.subjects.map(function (s) { return '<th>' + esc(s.name) + '</th>'; }).join('') +
@@ -468,6 +502,14 @@
     return '<div class="dash-card dash-wide rep-detail">' +
       '<h2>تفاصيل ' + esc(t.name) + (t.code ? ' — ' + esc(t.code) : '') + '</h2>' +
       '<p class="rep-note">' + esc(t.note) + '</p>' +
+      (function () {
+        var series = rep.subjects.map(function (s) {
+          var c = t.cells[s.id];
+          return { label: s.name, value: c.pct, color: levelColor(c.pct) };
+        });
+        return '<div class="rep-chart"><div class="dash-hint" style="margin:10px 0 0"><b>رسم بياني: نسبة ' + esc(t.name) + ' في كل مادة</b></div>' +
+          chartCols(series, { height: 190, barW: 40, gap: 16, title: 'نسبة المتدرب في كل مادة' }) + '</div>';
+      })() +
       '<div class="rep-cols">' +
         '<div class="table-wrap"><table class="dash-table"><thead><tr><th>المادة</th><th>النسبة</th><th>الصحيح</th><th>المحاولات</th><th>أفضل نتيجة</th><th>المستوى</th><th>التقدير</th></tr></thead><tbody>' + subjRows + '</tbody></table></div>' +
         '<div class="table-wrap"><table class="dash-table"><thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>الدرجة</th><th>النسبة</th><th>التسليم</th></tr></thead><tbody>' + sessRows + '</tbody></table></div>' +
@@ -493,7 +535,16 @@
         '<td class="st-cell st-' + level(pct(c, tt)).key + '"><b>' + fmtPct(pct(c, tt)) + '</b></td>' +
         '<td>' + mine.length + '</td></tr>';
     }).join('');
+    var gseries = ids.sort().map(function (g) {
+      var mine = rep.trainees.filter(function (t) { return t.group === g; });
+      var c = 0, tt = 0;
+      mine.forEach(function (t) { c += t.overall.correct; tt += t.overall.total; });
+      var p = pct(c, tt);
+      return { label: groupName(g), value: p, color: levelColor(p) };
+    });
     return '<div class="dash-card dash-wide"><h2>متوسط المواد لكل مجموعة</h2>' +
+      '<div class="dash-hint" style="margin:4px 0 0"><b>رسم بياني: متوسط كل مجموعة</b></div>' +
+      chartCols(gseries, { height: 190, barW: 40, gap: 16, title: 'متوسط كل مجموعة' }) +
       '<div class="table-wrap"><table class="dash-table"><thead><tr><th>المجموعة</th>' +
       rep.subjects.map(function (s) { return '<th>' + esc(s.name) + '</th>'; }).join('') +
       '<th>المتوسط</th><th>عدد المتدربين</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';

@@ -150,6 +150,41 @@
     });
   }
   function pctOf(a) { return (a && a.total) ? Math.round(a.score / a.total * 100) : 0; }
+
+  /* ---------- مستوى المتدرب ورسم الأعمدة (SVG بدون أي مكتبة) ---------- */
+  function levelOf(p) {
+    if (p === null || p === undefined || isNaN(Number(p))) return { key: 'none', label: '—' };
+    var n = Number(p);
+    if (n >= 85) return { key: 'strong', label: 'قوي' };
+    if (n >= 70) return { key: 'good', label: 'جيد' };
+    if (n >= 50) return { key: 'mid', label: 'متوسط' };
+    return { key: 'weak', label: 'ضعيف' };
+  }
+  function levelColor(p) {
+    var k = levelOf(p).key;
+    return k === 'strong' ? '#1e8e3e' : k === 'good' ? '#3b6ea8' : k === 'mid' ? '#e08a00' : k === 'weak' ? '#c5342b' : '#cbd5e1';
+  }
+  function chartCols(series, opts) {
+    opts = opts || {};
+    var list = series || [];
+    if (!list.length) return '';
+    var h = opts.height || 170, barW = opts.barW || 30, gap = opts.gap || 14, pad = 30;
+    var n = list.length;
+    var w = pad * 2 + n * barW + (n - 1) * gap;
+    var out = [];
+    out.push('<line x1="' + pad + '" y1="' + (h - 22) + '" x2="' + (w - pad) + '" y2="' + (h - 22) + '" stroke="#e3eaf4" stroke-width="1"></line>');
+    list.forEach(function (it, i) {
+      var v = (it.value === null || it.value === undefined || isNaN(Number(it.value))) ? null : Math.max(0, Math.min(100, Number(it.value)));
+      var bh = v === null ? 2 : Math.round((h - 52) * v / 100);
+      var x = pad + i * (barW + gap);
+      var y = h - 22 - bh;
+      out.push('<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + bh + '" rx="4" fill="' + (it.color || levelColor(v)) + '"></rect>');
+      out.push('<text x="' + (x + barW / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#132340">' + (v === null ? '—' : Math.round(v) + '%') + '</text>');
+      out.push('<text x="' + (x + barW / 2) + '" y="' + (h - 7) + '" text-anchor="middle" font-size="10" fill="#64748b">' + esc(it.label) + '</text>');
+    });
+    return '<div class="qz-chart" style="overflow-x:auto;margin:8px 0 4px"><svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(opts.title || 'رسم بياني') + '">' + out.join('') + '</svg></div>';
+  }
+
   function whenLabel(iso) {
     if (!iso) return '—';
     var d = new Date(iso);
@@ -367,6 +402,7 @@
               '<div class="pstat"><b>' + prog.materialCount + '/' + prog.totalSessions + '</b><span>مواد مقروءة</span></div>' +
               '<div class="pstat"><b>' + prog.testCount + '/' + prog.totalSessions + '</b><span>اختبارات مؤداة</span></div>' +
               '<div class="pstat"><b>' + (prog.average === null ? '—' : prog.average + '%') + '</b><span>متوسط الدرجات</span></div>' +
+              '<div class="pstat"><b>' + levelOf(prog.average).label + '</b><span>مستواك</span></div>' +
             '</div>' +
             (missingCount ? '<div class="progress-note">' + I.warn + ' ' + missingCount + ' جلسة بدون كتاب، محسوبة بالاختبار</div>' : '') +
             '<div class="next-session">' + I.calendar + ' <span>' + nextSessionLine() + '</span></div>' +
@@ -1960,11 +1996,62 @@
           '<div class="pstat"><b>' + avg + '%</b><span>المتوسط</span></div>' +
         '</div>' +
       '</div>' +
+      myLevelBlock(rows, avg, best) +
       '<div class="section-head"><div><h2>كل محاولاتي</h2>' +
       '<p>الدرجة والنسبة وتاريخ التسليم لكل محاولة، مرتبة من الأحدث.</p></div></div>' +
       attemptsTable(rows, true) +
       '<p style="margin-top:16px"><a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a></p>';
     syncChrome();
+  }
+
+  /* مستوى المتدرب وتطوره عبر محاولاته — كلها من محاولاته المسجلة بكوده */
+  function myLevelBlock(rows, avg, best) {
+    var chron = rows.slice().reverse();
+    var lv = levelOf(avg);
+    var first = chron.length ? pctOf(chron[0].a) : null;
+    var lastP = chron.length ? pctOf(chron[chron.length - 1].a) : null;
+    var diff = (first === null || lastP === null) ? null : lastP - first;
+    var tail = chron.slice(-12);
+    var series = tail.map(function (r) {
+      var p = pctOf(r.a);
+      return { label: (r.s ? 'ي' + r.s.n : '—'), value: p, color: levelColor(p) };
+    });
+    var bySub = {}, order = [];
+    rows.forEach(function (r) {
+      var s = r.s;
+      if (!s) return;
+      var k = String(s.subject);
+      if (!bySub[k]) { bySub[k] = { name: (C.subjects[k] || {}).name || '—', correct: 0, total: 0, n: 0 }; order.push(k); }
+      bySub[k].correct += r.a.score;
+      bySub[k].total += r.a.total;
+      bySub[k].n++;
+    });
+    var subRows = order.map(function (k) {
+      var o = bySub[k];
+      var p = o.total ? Math.round(o.correct / o.total * 100) : null;
+      var l = levelOf(p);
+      return '<tr>' +
+        '<td>' + esc(o.name) + '</td>' +
+        '<td>' + o.n + '</td>' +
+        '<td><b>' + (p === null ? '—' : p + '%') + '</b></td>' +
+        '<td><span style="padding:2px 9px;border-radius:999px;font-size:12px;color:#fff;background:' + levelColor(p) + '">' + l.label + '</span></td>' +
+        '<td><div class="bar" style="width:110px"><div class="bar-fill" style="width:' + (p || 0) + '%;background:' + levelColor(p) + '"></div></div></td>' +
+      '</tr>';
+    }).join('');
+    return '<div class="progress-card" style="margin-bottom:16px">' +
+      '<div class="progress-top"><b>' + lv.label + '</b><span>مستواك العام</span></div>' +
+      '<div class="progress-label">تطور نسبتك في آخر ' + tail.length + ' محاولة (من الأقدم إلى الأحدث)</div>' +
+      chartCols(series, { height: 170, title: 'تطور نسبتك' }) +
+      '<div class="progress-legend">' +
+        '<span>أول محاولة ' + (first === null ? '—' : first + '%') + '</span>' +
+        '<span>آخر محاولة ' + (lastP === null ? '—' : lastP + '%') + '</span>' +
+        '<span>الفرق ' + (diff === null ? '—' : (diff > 0 ? '+' : '') + diff + ' نقطة') + '</span>' +
+        '<span>أفضل نسبة ' + best + '%</span>' +
+      '</div>' +
+      (order.length ? '<div class="table-wrap" style="margin-top:12px"><table class="qz-table"><thead><tr>' +
+        '<th>المادة</th><th>محاولات</th><th>النسبة</th><th>المستوى</th><th></th></tr></thead><tbody>' + subRows + '</tbody></table></div>' : '') +
+      '<p class="hint" style="margin-top:10px">مستواك محسوب من كل محاولاتك المسجلة بكودك، على أي جهاز تدخل منه.</p>' +
+    '</div>';
   }
 
   /* ---------- الرسم الرئيسي ---------- */

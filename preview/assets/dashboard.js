@@ -758,6 +758,7 @@
         '<section class="dash-card"><h2>متوسط كل متدرب</h2><div id="tblTrainees" class="table-wrap"></div></section>' +
         '<section class="dash-card dash-wide"><h2>إحصائية التطوير — قبل التدريب وبعده</h2>' +
           '<div id="devSummary" class="dev-sum"></div>' +
+          '<div id="devChart" class="dev-chart"></div>' +
           '<div id="tblDev" class="table-wrap"></div>' +
           '<div class="dash-actions" style="margin-top:10px"><button class="btn btn-quiet" id="devCsvBtn">تنزيل CSV للإحصائية</button></div>' +
         '</section>' +
@@ -970,6 +971,21 @@
       }).join('');
     }
 
+    var chartBox = $('devChart');
+    if (chartBox) {
+      var series = [];
+      groups.forEach(function (g) {
+        var nm = String(g.group_name || g.group_id || '');
+        series.push({ label: nm + ' قبل', value: (g.pre_avg === null || g.pre_avg === undefined) ? null : g.pre_avg, color: '#9db8d6' });
+        series.push({ label: nm + ' بعد', value: (g.post_avg === null || g.post_avg === undefined) ? null : g.post_avg, color: '#13315c' });
+      });
+      var hasVals = series.some(function (x) { return x.value !== null && x.value !== undefined; });
+      chartBox.innerHTML = (series.length && hasVals)
+        ? '<div class="dev-group-head" style="margin:4px 0 2px"><b>الرسم البياني: قبل التدريب مقابل بعده</b></div>' +
+          chartCols(series, { height: 190, barW: 34, gap: 10, title: 'إحصائية التطوير' })
+        : '';
+    }
+
     var rows = (dev.trainees || []).filter(function (t) { return !filter.group || t.group_id === filter.group; });
     if (!rows.length) {
       box.innerHTML = '<p class="dash-empty">لا توجد نتائج لاختبار قبل التدريب أو بعده.</p>';
@@ -1024,6 +1040,40 @@
     a.click();
     setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1200);
     toast('نزل ملف CSV للإحصائية');
+  }
+
+  /* ---------- مستوى المتدرب ورسم الأعمدة (SVG بدون أي مكتبة) ---------- */
+  function levelOf(p) {
+    if (p === null || p === undefined || isNaN(Number(p))) return { key: 'none', label: '—' };
+    var n = Number(p);
+    if (n >= 85) return { key: 'strong', label: 'قوي' };
+    if (n >= 70) return { key: 'good', label: 'جيد' };
+    if (n >= 50) return { key: 'mid', label: 'متوسط' };
+    return { key: 'weak', label: 'ضعيف' };
+  }
+  function levelColor(p) {
+    var k = levelOf(p).key;
+    return k === 'strong' ? '#1e8e3e' : k === 'good' ? '#3b6ea8' : k === 'mid' ? '#e08a00' : k === 'weak' ? '#c5342b' : '#cbd5e1';
+  }
+  function chartCols(series, opts) {
+    opts = opts || {};
+    var list = series || [];
+    if (!list.length) return '';
+    var h = opts.height || 170, barW = opts.barW || 30, gap = opts.gap || 14, pad = 30;
+    var n = list.length;
+    var w = pad * 2 + n * barW + (n - 1) * gap;
+    var out = [];
+    out.push('<line x1="' + pad + '" y1="' + (h - 22) + '" x2="' + (w - pad) + '" y2="' + (h - 22) + '" stroke="#e3eaf4" stroke-width="1"></line>');
+    list.forEach(function (it, i) {
+      var v = (it.value === null || it.value === undefined || isNaN(Number(it.value))) ? null : Math.max(0, Math.min(100, Number(it.value)));
+      var bh = v === null ? 2 : Math.round((h - 52) * v / 100);
+      var x = pad + i * (barW + gap);
+      var y = h - 22 - bh;
+      out.push('<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + bh + '" rx="4" fill="' + (it.color || levelColor(v)) + '"></rect>');
+      out.push('<text x="' + (x + barW / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#132340">' + (v === null ? '—' : Math.round(v) + '%') + '</text>');
+      out.push('<text x="' + (x + barW / 2) + '" y="' + (h - 7) + '" text-anchor="middle" font-size="10" fill="#64748b">' + esc(it.label) + '</text>');
+    });
+    return '<div class="qz-chart" style="overflow-x:auto;margin:8px 0 4px"><svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(opts.title || 'رسم بياني') + '">' + out.join('') + '</svg></div>';
   }
 
   function card(label, value) {
@@ -1091,7 +1141,13 @@
     if (!box) return;
     var sums = summarizeSessions(list, sessionMap);
     if (!sums.length) { box.innerHTML = '<p class="dash-empty">لا توجد نتائج بعد.</p>'; return; }
-    var html = '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>المادة</th><th>عدد المحاولات</th><th>متوسط النسبة</th><th>متوسط الزمن</th></tr></thead><tbody>';
+    var chartSeries = sums.slice(0, 12).map(function (s) {
+      var v = (s.avgPct === null || s.avgPct === undefined) ? null : s.avgPct;
+      return { label: s.group + ' ي' + (s.dayNo || '?'), value: v, color: levelColor(v) };
+    });
+    var html = '<div class="dash-hint" style="margin:0 0 4px"><b>رسم بياني: متوسط النسبة لكل جلسة</b></div>' +
+      chartCols(chartSeries, { height: 180, barW: 34, gap: 10, title: 'متوسط كل جلسة' }) +
+      '<table class="dash-table"><thead><tr><th>المجموعة</th><th>الجلسة</th><th>المادة</th><th>عدد المحاولات</th><th>متوسط النسبة</th><th>متوسط الزمن</th></tr></thead><tbody>';
     sums.forEach(function (s) {
       var sub = subjectMap[s.subjectId] || {};
       html += '<tr><td data-l="المجموعة"><span class="tag">' + esc(s.group) + '</span></td>' +
