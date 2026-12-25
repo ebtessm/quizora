@@ -176,12 +176,12 @@
     },
 
     code_cancel: function (p) {
-      return rpc('qz_cancel', { p_kind: 'code', p_id: String(p.code_id), p_reason: p.reason || null })
+      return rpc('qz_cancel', { p_kind: 'code', p_id: String(p.code), p_reason: p.reason || null })
         .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
     },
 
     code_uncancel: function (p) {
-      return rpc('qz_uncancel', { p_kind: 'code', p_id: String(p.code_id) })
+      return rpc('qz_uncancel', { p_kind: 'code', p_id: String(p.code) })
         .then(function (r) { var x = Array.isArray(r) ? r[0] : r; return x || { ok: false }; });
     },
 
