@@ -1405,7 +1405,7 @@
                 (activeTest.index === s.quiz.length - 1 ? 'إنهاء الاختبار وإظهار النتيجة' : 'السؤال التالي') + '</button>'
             : (L.needsConfirm(q)
                 ? '<button class="btn btn-primary" id="nextQ">تأكيد الإجابة</button>'
-                : '<button class="btn btn-quiet" id="nextQ">تخطي السؤال</button>')) +
+                : '<button class="btn btn-quiet" id="nextQ">التالي</button>')) +
         '</div>' +
       '</div>';
   }
@@ -1880,6 +1880,16 @@
 
   function submitTest(s, timedOut) {
     if (!activeTest || activeTest.id !== s.id) return;
+    /* تحذير قبل التسليم لو فيه أسئلة من غير إجابة (٢٨ ديسمبر ٢٠٢٦):
+       زر «تخطي» كان بيسمح بتسليم ناقص من غير ما الطالب ياخد باله. */
+    if (!timedOut) {
+      var blank = 0;
+      for (var bi = 0; bi < s.quiz.length; bi++) {
+        if (!L.isAnswered(s.quiz[bi], activeTest.answers[bi])) blank++;
+      }
+      if (blank > 0 && !window.confirm('فيه ' + blank + ' سؤال من غير إجابة من ' + s.quiz.length +
+          '. تأكيد تسليم الاختبار؟')) return;
+    }
     if (window.QZ_PROGRESS) window.QZ_PROGRESS.finish(s.id);
     var startedAt = new Date(activeTest.startedAt).toISOString();
     var answers = activeTest.answers.slice();
