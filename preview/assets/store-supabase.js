@@ -170,17 +170,25 @@
         var body = { p_question_id: questionId };
         try { if (S.traineeCode) body.p_code = S.traineeCode(); } catch (e) {}
         try { if (S.traineeName) body.p_name = S.traineeName(); } catch (e) {}
-        return send('POST', 'rpc/qz_answer_check', body)
-          .catch(function () { return send('POST', 'rpc/qz_reveal_answer', body); })
-          .then(function (rows) {
-            var r = Array.isArray(rows) ? rows[0] : rows;
-            if (!r || r.ok === false) return null;
-            return {
-              answer: (r.answer_json === null || r.answer_json === undefined) ? r.answer_index : r.answer_json,
-              correct: (typeof r.correct === 'boolean') ? r.correct : null,
-              note: r.note || null
-            };
-          });
+        /* الإجابة بتتحفظ في المسودة قبل الكشف؛ لو الحفظ لسه ما وصلش نعيد المحاولة
+           بدل ما نرجع «لم يجب» غلط. */
+        function attempt(n) {
+          return send('POST', 'rpc/qz_answer_check', body)
+            .catch(function () { return send('POST', 'rpc/qz_reveal_answer', body); })
+            .then(function (rows) {
+              var r = Array.isArray(rows) ? rows[0] : rows;
+              if (r && r.ok === false && r.reason === 'not answered yet' && n > 0) {
+                return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return attempt(n - 1); });
+              }
+              if (!r || r.ok === false) return null;
+              return {
+                answer: (r.answer_json === null || r.answer_json === undefined) ? r.answer_index : r.answer_json,
+                correct: (typeof r.correct === 'boolean') ? r.correct : null,
+                note: r.note || null
+              };
+            });
+        }
+        return attempt(3);
       },
 
       /* ---------- الحضور (الإدارة) ---------- */
