@@ -487,7 +487,29 @@
     }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort().join('|');
   }
 
+  /* تطبيع إجابة نصية: همزات وألف مقصورة وتاء مربوطة وأرقام عربية وعلامات */
+  function normText(v) {
+    var t = String(v === null || v === undefined ? '' : v).trim().toLowerCase();
+    t = t.replace(/[\u064B-\u0652\u0640]/g, '');
+    t = t.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+    t = t.replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
+    t = t.replace(/[()\[\]«»"'`]/g, ' ');
+    t = t.replace(/[.,،؛:!?؟]/g, ' ');
+    t = t.replace(/\s+/g, ' ').trim();
+    return t;
+  }
+
   function check(task, typed) {
+    if (task.kind === 'text') {
+      var got = normText(typed);
+      if (!got) return { ok: false, error: 'اكتب الإجابة أولا' };
+      var acc = (task.accept || [task.expect]).map(normText);
+      if (acc.indexOf(got) >= 0) return { ok: true, value: String(typed).trim() };
+      if (task.acceptContains && acc.some(function (a) { return got.indexOf(a) >= 0; })) {
+        return { ok: true, value: String(typed).trim() };
+      }
+      return { ok: false, error: 'الإجابة مختلفة عن المطلوب' };
+    }
     if (task.requireRe) {
       var re = new RegExp(task.requireRe, 'i');
       if (!re.test(String(typed || ''))) return { ok: false, error: 'المطلوب استخدام المرجع المطلق $G$4 في المعادلة' };
@@ -609,7 +631,7 @@
           '<div class="sim-q">' + (i + 1) + '. ' + esc(t.prompt) +
           '<span class="sim-cell">' + esc(t.cell) + '</span></div>' +
           '<div class="sim-row">' +
-          '<input class="sim-in" dir="ltr" autocomplete="off" spellcheck="false" placeholder="=...">' +
+          '<input class="sim-in" dir="' + (t.kind === 'text' ? 'auto' : 'ltr') + '" autocomplete="off" spellcheck="false" placeholder="' + (t.kind === 'text' ? 'اكتب الإجابة…' : '=...') + '">' +
           '<button class="btn btn-primary btn-sm sim-go" type="button">تحقق</button>' +
           '</div><div class="sim-fb"></div></li>';
       }).join('') + '</ol>';
@@ -664,7 +686,34 @@
     return true;
   }
 
-  var SESSIONS = { '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10 };
+  var TASKS15 = [
+    { id: 'addr', kind: 'text', cell: 'م1', prompt: 'اكتب العنوان البريدي كامل: اسم المستخدم ahmed.ali والنطاق company.com.eg',
+      accept: ['ahmed.ali@company.com.eg'], hint: 'العنوان = اسم المستخدم + @ + النطاق، بدون مسافات.' },
+    { id: 'at', kind: 'text', cell: 'م2', prompt: 'اكتب الرمز الذي يفصل اسم المستخدم عن النطاق في العنوان البريدي',
+      accept: ['@'], hint: 'الرمز @ هو الفاصل بين اسم المستخدم واسم النطاق.' },
+    { id: 'domain', kind: 'text', cell: 'م3', prompt: 'ما اسم الجزء الذي يحدد الجهة التي تستضيف البريد في العنوان؟',
+      accept: ['النطاق', 'domain', 'اسم النطاق'], hint: 'الجزء الأخير بعد @ هو النطاق، ومثال المادة company.com.eg.' },
+    { id: 'pwd', kind: 'text', cell: 'م4', prompt: 'كلمة المرور القوية يجب أن تكون كم حرفًا على الأقل؟',
+      accept: ['12', '12 حرف', 'اثنا عشر'], hint: 'المادة تقول 12 حرفًا أو أكثر بحروف كبيرة وصغيرة وأرقام ورموز.' },
+    { id: 'sent', kind: 'text', cell: 'م5', prompt: 'اكتب اسم المجلد الذي تُحفظ فيه الرسائل التي أرسلتها',
+      accept: ['المرسل', 'Sent', 'المرسل Sent'], hint: 'المرسل (Sent) فيه الرسائل التي أرسلتها.' },
+    { id: 'drafts', kind: 'text', cell: 'م6', prompt: 'اكتب اسم المجلد الذي تُحفظ فيه الرسائل التي لم تُرسل بعد',
+      accept: ['المسودات', 'Drafts', 'مسودات'], hint: 'المسودات (Drafts) للرسائل غير المرسلة.' },
+    { id: 'bcc', kind: 'text', cell: 'م7', prompt: 'اكتب اسم الخانة التي تضيف مستلمين لا تظهر عناوينهم لبقية المستلمين',
+      accept: ['نسخة مخفية', 'Bcc', 'نسخة مخفية Bcc'], hint: 'النسخة المخفية (Bcc) تخفي العناوين عن بقية المستلمين.' },
+    { id: 'cc', kind: 'text', cell: 'م8', prompt: 'اكتب اسم الخانة التي تضيف من يحتاج العلم بالمحتوى دون أن يكون هو المستلم الأساسي',
+      accept: ['نسخة', 'Cc', 'نسخة Cc'], hint: 'نسخة (Cc) لمن يحتاج العلم بالمحتوى.' },
+    { id: 'zip', kind: 'text', cell: 'م9', prompt: 'لو هتبعت عدة ملفات في رسالة واحدة، المادة تقول تجمعهم في إيه؟',
+      accept: ['مجلد مضغوط', 'مجلد مضغوط واحد', 'zip'], hint: 'المادة تنصح بجمع الملفات المتعددة في مجلد مضغوط واحد.' },
+    { id: 'unknown', kind: 'text', cell: 'م10', prompt: 'وصلتك رسالة من مرسل غير معروف فيها مرفق، ما الإجراء الصحيح؟',
+      accept: ['لا أفتح المرفق', 'لا تفتح المرفق', 'لا أفتح المرفقات', 'أحذف الرسالة'],
+      acceptContains: true, hint: 'المادة: لا تُفتح مرفقات أو روابط من مرسل غير معروف.' },
+    { id: 'replyall', kind: 'text', cell: 'م11', prompt: 'أمر «الرد على الكل» يبعث الرسالة إلى مَن؟',
+      accept: ['المرسل وكل المستقبلين', 'المرسل وجميع المستلمين', 'المرسل وكل من في نسخة'],
+      hint: 'الرد على الكل يذهب للمرسل وكل من كان في نسخة والمستلمين.' }
+  ];
+
+  var SESSIONS = { '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10, '15': TASKS15 };
 
   root.QZ_SIM = {
     rows: ROWS, tasks: TASKS9, evaluate: evaluate, check: check, norm: norm,
