@@ -737,7 +737,30 @@
       accept: ['خصائص', 'Properties', 'خصائص الملف'], hint: 'أمر «خصائص» يعرض الاسم والامتداد والحجم وغيرها.' }
   ];
 
-  var SESSIONS = { '1': TASKS1, '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10, '15': TASKS15 };
+  var TASKS2 = [
+    { id: 'titlebar', kind: 'text', cell: 'م1', prompt: 'ما اسم الشريط الذي يحتوي على اسم النافذة المفتوحة وأزرار التحكم؟',
+      accept: ['شريط العنوان', 'Address bar'], hint: 'المادة: شريط العنوان (Address bar) فيه اسم النافذة وأزرار التحكم.' },
+    { id: 'btns', kind: 'text', cell: 'م2', prompt: 'كم عدد أزرار التحكم الرئيسة في النافذة؟',
+      accept: ['3', 'ثلاثة', 'ثلاث'], hint: 'المادة: ثلاثة أزرار رئيسة في الجهة اليمنى من شريط العنوان.' },
+    { id: 'min', kind: 'text', cell: 'م3', prompt: 'أي زر يستخدم لإخفاء النافذة وإنزالها أيقونة في شريط المهام؟',
+      accept: ['إخفاء', 'زر إخفاء النافذة', 'إخفاء النافذة', 'تصغير'], hint: 'زر الإخفاء ينزل النافذة أيقونة في شريط المهام.' },
+    { id: 'max', kind: 'text', cell: 'م4', prompt: 'أي زر يستخدم لتكبير أو تصغير النافذة إلى أقصى حد؟',
+      accept: ['تكبير', 'تكبير/تصغير', 'تكبير تصغير', 'زر تكبير'], hint: 'زر التكبير/التصغير يوسّع النافذة لأقصى حد أو يرجّعها.' },
+    { id: 'close', kind: 'text', cell: 'م5', prompt: 'أي زر يستخدم لإغلاق النافذة؟',
+      accept: ['إغلاق', 'زر إغلاق', 'close'], hint: 'زر الإغلاق ينهي النافذة.' },
+    { id: 'newwin', kind: 'text', cell: 'م6', prompt: 'ما الأمر الذي يفتح نافذة جديدة لنفس المسار؟',
+      accept: ['Open New Window'], hint: 'المادة: الأمر Open New Window يفتح نافذة جديدة لنفس المسار.' },
+    { id: 'ps', kind: 'text', cell: 'م7', prompt: 'ما الأمر الذي يفتح نافذة برنامج Windows PowerShell؟',
+      accept: ['Open Windows PowerShell', 'PowerShell'], hint: 'الأمر Open Windows PowerShell يفتح نافذة PowerShell.' },
+    { id: 'tabs', kind: 'text', cell: 'م8', prompt: 'نافذة خيارات المجلدات تحتوي على كم تبويب رئيسي؟',
+      accept: ['3', 'ثلاثة', 'ثلاث'], hint: 'المادة: نافذة الخصائص فيها ثلاثة تبويبات رئيسة.' },
+    { id: 'qa', kind: 'text', cell: 'م9', prompt: 'ما اسم قائمة الوصول السريع في ويندوز 10؟',
+      accept: ['Quick Access', 'الوصول السريع'], hint: 'الوصول السريع = Quick Access.' },
+    { id: 'thispc', kind: 'text', cell: 'م10', prompt: 'ما اسم نافذة الحاسوب في ويندوز 10؟',
+      accept: ['This PC', 'هذا الكمبيوتر'], hint: 'نافذة الحاسوب اسمها This PC.' }
+  ];
+
+  var SESSIONS = { '1': TASKS1, '2': TASKS2, '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10, '15': TASKS15 };
 
   root.QZ_SIM = {
     rows: ROWS, tasks: TASKS9, evaluate: evaluate, check: check, norm: norm,
