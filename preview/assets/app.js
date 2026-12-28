@@ -1337,12 +1337,26 @@
 
   function feedbackHtml(q, v, sess) {
     var ok = L.isCorrect(q, v);
+    /* مفيش مفتاح متاح (مفتاح غير مسجل أو الكشف رجع فاضي): مانديش حكم غلط
+       على إجابة ممكن تكون صح — بنقول إنها اتسجلت والتصحيح بعد التسليم. */
+    var unknown = !!(q && (q.keyMissing === true ||
+      q.answer === null || q.answer === undefined ||
+      (Array.isArray(q.answer) && q.answer.length === 0) ||
+      (typeof q.answer === 'string' && q.answer.trim() === '')));
     var note = q.note ? String(q.note).trim() : '';
     var right = ok ? '' : plainText(L.correctText(q));
     var partial = '';
     if (q.type === 'drag') {
       var r = L.dragResult(q, v);
       partial = '<div class="q-feedback-answer">العناصر في مجموعتها: ' + r.right + ' من ' + r.total + '</div>';
+    }
+    if (unknown) {
+      return '<div class="q-feedback">' +
+        '<div class="q-feedback-head">' + I.clock + ' تم تسجيل إجابتك</div>' +
+        '<div class="q-feedback-note">التصحيح النهائي بيظهر بعد تسليم الاختبار.</div>' +
+        (note ? '<div class="q-feedback-note" dir="auto">السبب: ' + esc(note) + '</div>' : '') +
+        pageLine(q, sess) +
+      '</div>';
     }
     return '<div class="q-feedback ' + (ok ? 'ok' : 'bad') + '">' +
       '<div class="q-feedback-head">' + (ok ? I.check + ' إجابة صحيحة' : I.warn + ' إجابة غير صحيحة') + '</div>' +
