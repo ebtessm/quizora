@@ -8,27 +8,33 @@
 
   /* ---------- بيانات الجلسة ---------- */
   var ROWS = [
-    { r: 4,  no: 1,  name: 'أحمد محمد علي',        dept: 'المبيعات',       hire: 2019, salary: 8500, sales: 62000, comm: 0.02,  note: '   ممتاز   ' },
-    { r: 5,  no: 2,  name: 'سمر إبراهيم حسن',       dept: 'المشتريات',      hire: 2021, salary: 7200, sales: 41000, comm: 0.015, note: 'جيد' },
-    { r: 6,  no: 3,  name: 'محمود عبد الله',        dept: 'المبيعات',       hire: 2018, salary: 9100, sales: 78000, comm: 0.025, note: 'ممتاز' },
-    { r: 7,  no: 4,  name: 'هدى سمير فؤاد',         dept: 'الموارد البشرية', hire: 2022, salary: 6800, sales: 15000, comm: 0.01,  note: 'مقبول' },
-    { r: 8,  no: 5,  name: 'كريم أنور سعيد',        dept: 'المبيعات',       hire: 2020, salary: 7900, sales: 55000, comm: 0.02,  note: 'جيد' },
-    { r: 9,  no: 6,  name: 'نهى مصطفى كامل',        dept: 'المشتريات',      hire: 2019, salary: 7600, sales: 38000, comm: 0.015, note: 'جيد' },
-    { r: 10, no: 7,  name: 'طارق فتحي عبد الرحمن',  dept: 'المبيعات',       hire: 2023, salary: 6400, sales: 47000, comm: 0.02,  note: 'جيد' },
-    { r: 11, no: 8,  name: 'دينا وليد شاكر',        dept: 'الموارد البشرية', hire: 2021, salary: 7000, sales: 12000, comm: 0.01,  note: 'مقبول' },
-    { r: 12, no: 9,  name: 'عمر حسام الدين',        dept: 'المبيعات',       hire: 2017, salary: 9800, sales: 91000, comm: 0.03,  note: 'ممتاز' },
-    { r: 13, no: 10, name: 'رنا أشرف محمود',        dept: 'المشتريات',      hire: 2022, salary: 6600, sales: 33000, comm: 0.015, note: 'جيد' },
-    { r: 14, no: 11, name: 'يوسف علي زكي',          dept: 'المبيعات',       hire: 2020, salary: 8100, sales: 58000, comm: 0.02,  note: 'جيد' },
-    { r: 15, no: 12, name: 'مريم صبحي عطية',        dept: 'الموارد البشرية', hire: 2023, salary: 6200, sales: 9000,  comm: 0.01,  note: 'مقبول' }
+    { r: 4,  no: 1,  name: 'أحمد محمد علي',        dept: 'المبيعات',       hire: 2019, salary: 8500, sales: 62000, comm: 0.02,  note: '   ممتاز   ', balance: -1200, rating: 'ممتاز' },
+    { r: 5,  no: 2,  name: 'سمر إبراهيم حسن',       dept: 'المشتريات',      hire: 2021, salary: 7200, sales: 41000, comm: 0.015, note: 'جيد', balance: -800, rating: 'جيد' },
+    { r: 6,  no: 3,  name: 'محمود عبد الله',        dept: 'المبيعات',       hire: 2018, salary: 9100, sales: 78000, comm: 0.025, note: 'ممتاز', balance: 2400, rating: 'ممتاز' },
+    { r: 7,  no: 4,  name: 'هدى سمير فؤاد',         dept: 'الموارد البشرية', hire: 2022, salary: 6800, sales: 15000, comm: 0.01,  note: 'مقبول', balance: -150, rating: 'مقبول' },
+    { r: 8,  no: 5,  name: 'كريم أنور سعيد',        dept: 'المبيعات',       hire: 2020, salary: 7900, sales: 55000, comm: 0.02,  note: 'جيد', balance: 1800, rating: 'جيد' },
+    { r: 9,  no: 6,  name: 'نهى مصطفى كامل',        dept: 'المشتريات',      hire: 2019, salary: 7600, sales: 38000, comm: 0.015, note: 'جيد', balance: -640, rating: 'جيد' },
+    { r: 10, no: 7,  name: 'طارق فتحي عبد الرحمن',  dept: 'المبيعات',       hire: 2023, salary: 6400, sales: 47000, comm: 0.02,  note: 'جيد', balance: 3200, rating: 'جيد' },
+    { r: 11, no: 8,  name: 'دينا وليد شاكر',        dept: 'الموارد البشرية', hire: 2021, salary: 7000, sales: 12000, comm: 0.01,  note: 'مقبول', balance: -90, rating: 'مقبول' },
+    { r: 12, no: 9,  name: 'عمر حسام الدين',        dept: 'المبيعات',       hire: 2017, salary: 9800, sales: 91000, comm: 0.03,  note: 'ممتاز', balance: 5100, rating: 'ممتاز' },
+    { r: 13, no: 10, name: 'رنا أشرف محمود',        dept: 'المشتريات',      hire: 2022, salary: 6600, sales: 33000, comm: 0.015, note: 'جيد', balance: -2100, rating: 'جيد' },
+    { r: 14, no: 11, name: 'يوسف علي زكي',          dept: 'المبيعات',       hire: 2020, salary: 8100, sales: 58000, comm: 0.02,  note: 'جيد', balance: 900, rating: 'جيد' },
+    { r: 15, no: 12, name: 'مريم صبحي عطية',        dept: 'الموارد البشرية', hire: 2023, salary: 6200, sales: 9000,  comm: 0.01,  note: 'مقبول', balance: -330, rating: 'مقبول' }
   ];
 
-  var COLS = { A: 'no', B: 'name', C: 'dept', D: 'hire', E: 'salary', F: 'sales', G: 'comm', H: 'note' };
+  var COLS = { A: 'no', B: 'name', C: 'dept', D: 'hire', E: 'salary', F: 'sales', G: 'comm', H: 'note', I: 'balance', J: 'rating' };
+
+  /* جداول مساعدة للدوال البحثية والمالية (أعمدة K:L و K:N و خلايا القرض) */
+  var TABLE_V = { 4: ['المشتريات', 0.02], 5: ['المبيعات', 0.03], 6: ['الموارد البشرية', 0.015], 7: ['الإدارة', 0.025] };
+  var TABLE_H = { months: [1, 2, 3, 4], factors: [1, 1.05, 1.1, 1.2] };
+  var LOAN = { amount: 100000, rate: 0.12, years: 5, cost: 50000, salvage: 5000, life: 5 };
 
   var OVERRIDE = null;
   function cell(ref) {
-    var m = /^([A-H])(\d{1,3})$/.exec(String(ref).toUpperCase());
+    var m = /^([A-N])(\d{1,3})$/.exec(String(ref).toUpperCase());
     if (!m) return undefined;
     var key = COLS[m[1]], rr = Number(m[2]);
+    if (!key) return tableCell(m[1], rr);
     if (OVERRIDE && OVERRIDE[rr] && Object.prototype.hasOwnProperty.call(OVERRIDE[rr], key)) return OVERRIDE[rr][key];
     var row = null;
     for (var i = 0; i < ROWS.length; i++) { if (ROWS[i].r === rr) { row = ROWS[i]; break; } }
@@ -36,17 +42,30 @@
     return row[key];
   }
 
+  function tableCell(col, row) {
+    if (col === 'K' && TABLE_V[row]) return TABLE_V[row][0];
+    if (col === 'L' && TABLE_V[row]) return TABLE_V[row][1];
+    if (row === 10 && col >= 'K' && col <= 'N') return TABLE_H.months[col.charCodeAt(0) - 75];
+    if (row === 11 && col >= 'K' && col <= 'N') return TABLE_H.factors[col.charCodeAt(0) - 75];
+    if (row === 14) { if (col === 'K') return LOAN.amount; if (col === 'L') return LOAN.rate; if (col === 'M') return LOAN.years; }
+    if (row === 15) { if (col === 'K') return LOAN.cost; if (col === 'L') return LOAN.salvage; if (col === 'M') return LOAN.life; }
+    return undefined;
+  }
+
   function rangeValues(a, b) {
-    var m1 = /^([A-H])(\d{1,3})$/.exec(a), m2 = /^([A-H])(\d{1,3})$/.exec(b);
+    var m1 = /^([A-N])(\d{1,3})$/.exec(a), m2 = /^([A-N])(\d{1,3})$/.exec(b);
     if (!m1 || !m2) throw new Error('نطاق غير صحيح');
     var out = [];
-    var c1 = m1[1], c2 = m2[1];
+    var c1 = m1[1].charCodeAt(0), c2 = m2[1].charCodeAt(0);
     var r1 = Number(m1[2]), r2 = Number(m2[2]);
-    if (c1 !== c2) throw new Error('النطاق لازم يكون في عمود واحد');
+    var ca = Math.min(c1, c2), cb = Math.max(c1, c2);
     for (var r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
-      var v = cell(c1 + r);
-      if (v !== undefined && v !== null && v !== '') out.push(v);
+      for (var c = ca; c <= cb; c++) {
+        var v = cell(String.fromCharCode(c) + r);
+        if (v !== undefined && v !== null && v !== '') out.push(v);
+      }
     }
+    out.__box = { c1: ca, r1: Math.min(r1, r2), c2: cb, r2: Math.max(r1, r2) };
     return out;
   }
 
@@ -67,7 +86,9 @@
         while (i < s.length && /[0-9.]/.test(s[i])) { num += s[i]; i++; }
         out.push({ t: 'num', v: Number(num) }); continue;
       }
-      var ref = /^\$?([A-Ha-h])\$?(\d{1,3})(?::\$?([A-Ha-h])\$?(\d{1,3}))?/.exec(s.slice(i));
+      var bool = /^(TRUE|FALSE)(?![A-Za-z0-9])/i.exec(s.slice(i));
+      if (bool) { out.push({ t: 'bool', v: /^TRUE$/i.test(bool[1]) }); i += bool[0].length; continue; }
+      var ref = /^\$?([A-Na-n])\$?(\d{1,3})(?::\$?([A-Na-n])\$?(\d{1,3}))?/.exec(s.slice(i));
       if (ref) {
         var a = ref[1].toUpperCase() + ref[2];
         if (ref[3]) out.push({ t: 'range', a: a, b: ref[3].toUpperCase() + ref[4] });
@@ -155,6 +176,7 @@
     if (!tok) throw new Error('معادلة غير مكتملة');
     if (tok.t === 'num') return tok.v;
     if (tok.t === 'str') return tok.v;
+    if (tok.t === 'bool') return tok.v;
     if (tok.t === 'ref') { var v = cell(tok.v); return v === undefined ? '' : v; }
     if (tok.t === 'range') return rangeValues(tok.a, tok.b);
     if (tok.t === 'op' && tok.v === '(') {
@@ -286,6 +308,64 @@
       case 'YEAR': { var y = flat([args[0]])[0]; return typeof y === 'number' ? y : Number(String(y).slice(0, 4)); }
       case 'TODAY': return todayISO();
       case 'NOW': return todayISO();
+      case 'ABS': return Math.abs(num(flat([args[0]])[0]));
+      case 'ROUND': { var d1 = args.length > 1 ? num(args[1]) : 0; var f1 = Math.pow(10, d1); var v1 = num(flat([args[0]])[0]); return Math.round((v1 + (v1 >= 0 ? 1e-9 : -1e-9)) * f1) / f1; }
+      case 'ROUNDUP': { var d2 = args.length > 1 ? num(args[1]) : 0; var f2 = Math.pow(10, d2); var v2 = num(flat([args[0]])[0]); return (v2 >= 0 ? Math.ceil(v2 * f2 - 1e-9) : Math.floor(v2 * f2 + 1e-9)) / f2; }
+      case 'ROUNDDOWN': { var d3 = args.length > 1 ? num(args[1]) : 0; var f3 = Math.pow(10, d3); var v3 = num(flat([args[0]])[0]); return (v3 >= 0 ? Math.floor(v3 * f3 + 1e-9) : Math.ceil(v3 * f3 - 1e-9)) / f3; }
+      case 'INT': return Math.floor(num(flat([args[0]])[0]));
+      case 'TRUNC': { var d4 = args.length > 1 ? num(args[1]) : 0; var f4 = Math.pow(10, d4); var v4 = num(flat([args[0]])[0]); return (v4 >= 0 ? Math.floor(v4 * f4) : Math.ceil(v4 * f4)) / f4; }
+      case 'MOD': { var a1 = num(flat([args[0]])[0]), b1 = num(flat([args[1]])[0]); if (!b1) throw new Error('#DIV/0!'); return a1 - b1 * Math.floor(a1 / b1); }
+      case 'POWER': return Math.pow(num(flat([args[0]])[0]), num(flat([args[1]])[0]));
+      case 'SQRT': { var q1 = num(flat([args[0]])[0]); if (q1 < 0) throw new Error('#NUM!'); return Math.sqrt(q1); }
+      case 'PRODUCT': return numbers(args).reduce(function (a, b) { return a * b; }, 1);
+      case 'MEDIAN': { var md = numbers(args).slice().sort(function (a, b) { return a - b; }); if (!md.length) return 0; var mh = Math.floor(md.length / 2); return md.length % 2 ? md[mh] : (md[mh - 1] + md[mh]) / 2; }
+      case 'LARGE': { var lg = numbers([args[0]]).slice().sort(function (a, b) { return b - a; }); return lg[num(args[1]) - 1]; }
+      case 'SMALL': { var sm = numbers([args[0]]).slice().sort(function (a, b) { return a - b; }); return sm[num(args[1]) - 1]; }
+      case 'SUMPRODUCT': { var p1 = flat([args[0]]), p2 = flat([args[1]]); var t1 = 0; for (var k1 = 0; k1 < p1.length; k1++) t1 += num(p1[k1]) * num(p2[k1]); return t1; }
+      case 'SUBTOTAL': { var code = num(flat([args[0]])[0]) % 100; var vals = numbers([args[1]]); if (code === 1) return vals.reduce(function (a, b) { return a + b; }, 0) / vals.length; if (code === 2) return vals.length; if (code === 4) return Math.max.apply(null, vals); if (code === 5) return Math.min.apply(null, vals); return vals.reduce(function (a, b) { return a + b; }, 0); }
+      case 'VLOOKUP': {
+        var key = norm(flat([args[0]])[0]);
+        var box = args[1] && args[1].__box;
+        if (!box) throw new Error('نطاق الجدول غير صحيح');
+        var colIdx = num(args[2]);
+        for (var rr1 = box.r1; rr1 <= box.r2; rr1++) {
+          var first = cell(String.fromCharCode(box.c1) + rr1);
+          if (norm(first) === key) return cell(String.fromCharCode(box.c1 + colIdx - 1) + rr1);
+        }
+        throw new Error('#N/A');
+      }
+      case 'HLOOKUP': {
+        var key2 = norm(flat([args[0]])[0]);
+        var box2 = args[1] && args[1].__box;
+        if (!box2) throw new Error('نطاق الجدول غير صحيح');
+        var rowIdx = num(args[2]);
+        for (var cc1 = box2.c1; cc1 <= box2.c2; cc1++) {
+          var head = cell(String.fromCharCode(cc1) + box2.r1);
+          if (norm(head) === key2) return cell(String.fromCharCode(cc1) + (box2.r1 + rowIdx - 1));
+        }
+        throw new Error('#N/A');
+      }
+      case 'MATCH': {
+        var key3 = norm(flat([args[0]])[0]);
+        var vals3 = flat([args[1]]);
+        for (var i3 = 0; i3 < vals3.length; i3++) if (norm(vals3[i3]) === key3) return i3 + 1;
+        throw new Error('#N/A');
+      }
+      case 'INDEX': {
+        var vals4 = flat([args[0]]);
+        var idx = num(args[1]);
+        if (idx < 1 || idx > vals4.length) throw new Error('#REF!');
+        return vals4[idx - 1];
+      }
+      case 'PMT': {
+        var rate = num(flat([args[0]])[0]), nper = num(flat([args[1]])[0]), pv = num(flat([args[2]])[0]);
+        if (!rate) return -(pv / nper);
+        return -(pv * rate) / (1 - Math.pow(1 + rate, -nper));
+      }
+      case 'SLN': {
+        var cost = num(flat([args[0]])[0]), salv = num(flat([args[1]])[0]), life = num(flat([args[2]])[0]);
+        return (cost - salv) / life;
+      }
     }
     throw new Error('دالة غير مدعومة: ' + name);
   }
@@ -340,6 +420,52 @@
     { id: 'concat',   prompt: 'اكتب معادلة تدمج اسم الموظف الأول وقسمه وبينهما شرطة', cell: 'I11', expect: 'أحمد محمد علي - المبيعات', answer: '=B4&" - "&C4' },
     { id: 'and',      prompt: 'اكتب معادلة: إذا كانت مبيعات الموظف الأول أكبر من 40000 وراتبه أقل من 9000 اكتب «نعم» وإلا «لا»', cell: 'I12', expect: 'نعم', answer: '=IF(AND(F4>40000,E4<9000),"نعم","لا")',
       verify: [ { overrides: { 4: { sales: 40000 } }, expect: 'لا' }, { overrides: { 4: { salary: 9000 } }, expect: 'لا' } ] }
+  ];
+
+  var TASKS10 = [
+    { id: 'abs', prompt: "اكتب معادلة ترجع القيمة المطلقة لرصيد الموظف الأول (I4)", cell: 'L17', expect: 1200, answer: "=ABS(I4)" },
+    { id: 'round', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول (الراتب E4 × النسبة G4) مقربة لرقم عشري واحد", cell: 'L18', expect: 170, answer: "=ROUND(E4*G4,1)" },
+    { id: 'roundup', prompt: "اكتب معادلة تقسم راتب الموظف الأول على 3 وتقرّب الناتج لأعلى لعدد صحيح", cell: 'L19', expect: 2834, answer: "=ROUNDUP(E4/3,0)" },
+    { id: 'int', prompt: "اكتب معادلة ترجع الجزء الصحيح من راتب الموظف الأول بعد القسمة على 1000", cell: 'L20', expect: 8, answer: "=INT(E4/1000)" },
+    { id: 'mod', prompt: "اكتب معادلة ترجع باقي قسمة مبيعات الموظف الأول (F4) على 7", cell: 'L21', expect: 1, answer: "=MOD(F4,7)" },
+    { id: 'power', prompt: "اكتب معادلة ترفع راتب الموظف الأول (E4) للأس 2", cell: 'L22', expect: 72250000, answer: "=POWER(E4,2)" },
+    { id: 'sqrt', prompt: "اكتب معادلة ترجع الجذر التربيعي لمبيعات الموظف الأول (F4)", cell: 'L23', expect: 248.99799195977465, tol: 0.01, answer: "=SQRT(F4)" },
+    { id: 'median', prompt: "اكتب معادلة ترجع الوسيط لمبيعات كل الموظفين (F4:F15)", cell: 'L24', expect: 44000, answer: "=MEDIAN(F4:F15)" },
+    { id: 'large', prompt: "اكتب معادلة ترجع ثاني أعلى قيمة في المبيعات", cell: 'L25', expect: 78000, answer: "=LARGE(F4:F15,2)" },
+    { id: 'small', prompt: "اكتب معادلة ترجع ثالث أقل قيمة في المبيعات", cell: 'L26', expect: 15000, answer: "=SMALL(F4:F15,3)" },
+    { id: 'subtotal', prompt: "اكتب معادلة تجمع المبيعات باستخدام SUBTOTAL بدالة الجمع (رقم الدالة 9)", cell: 'L27', expect: 539000, answer: "=SUBTOTAL(9,F4:F15)" },
+    { id: 'sumproduct', prompt: "اكتب معادلة تحسب إجمالي حاصل ضرب الرواتب في نسب المكافأة (E4:E15 × G4:G15)", cell: 'L28', expect: 1660.5, answer: "=SUMPRODUCT(E4:E15,G4:G15)" },
+    { id: 'vlookup', prompt: "اكتب معادلة ترجع نسبة مكافأة قسم الموظف الأول (C4) من جدول الأقسام K4:L7 (العمود الثاني، مطابقة تامة)", cell: 'M17', expect: 0.03, answer: "=VLOOKUP(C4,K4:L7,2,FALSE)" },
+    { id: 'hlookup', prompt: "اكتب معادلة ترجع معامل الشهر 3 من الجدول الأفقي K10:N11 (الصف الثاني، مطابقة تامة)", cell: 'M18', expect: 1.1, answer: "=HLOOKUP(3,K10:N11,2,FALSE)" },
+    { id: 'indexmatch', prompt: "اكتب معادلة ترجع نسبة مكافأة قسم «المبيعات» باستخدام INDEX وMATCH على الجدول K4:L7", cell: 'M19', expect: 0.03, answer: "=INDEX(L4:L7,MATCH(\"المبيعات\",K4:K7,0))" },
+    { id: 'pmt', prompt: "اكتب معادلة تحسب القسط الشهري لقرض قيمته K14 بفائدة L14 سنويًا (على 12 شهر) ومدة M14 بالسنوات", cell: 'M20', expect: 2224.444768490176, tol: 0.01, answer: "=PMT(L14/12,M14*12,-K14)" },
+    { id: 'sln', prompt: "اكتب معادلة تحسب قسط الإهلاك الثابت السنوي لأصل تكلفته K15 وقيمته المتبقية L15 وعمره M15", cell: 'M21', expect: 9000, answer: "=SLN(K15,L15,M15)" }
+  ];
+
+  var TASKS7 = [
+    { id: 'add', prompt: "اكتب معادلة تجمع راتب الموظف الأول ومبيعاته (E4 + F4)", cell: 'H18', expect: 70500, answer: "=E4+F4" },
+    { id: 'sub', prompt: "اكتب معادلة تطرح راتب الموظف الأول من مبيعاته (F4 - E4)", cell: 'H19', expect: 53500, answer: "=F4-E4" },
+    { id: 'mul', prompt: "اكتب معادلة تحسب راتب الموظف الأول لمدة سنة كاملة (12 شهر)", cell: 'H20', expect: 102000, answer: "=E4*12" },
+    { id: 'div', prompt: "اكتب معادلة تحسب متوسط مبيعات الموظف الأول الشهري (على 12 شهر)", cell: 'H21', expect: 5166.666666666667, tol: 0.01, answer: "=F4/12" },
+    { id: 'order', prompt: "اكتب معادلة تحسب متوسط الراتب والمبيعات معًا للموظف الأول (المجموع ÷ 2)", cell: 'H22', expect: 35250, answer: "=(E4+F4)/2" },
+    { id: 'cell2', prompt: "اكتب معادلة تجمع راتب الموظف الأول وراتب الموظف الثاني (E4 + E5)", cell: 'H23', expect: 15700, answer: "=E4+E5" },
+    { id: 'sumsal', prompt: "اكتب معادلة تجمع رواتب كل الموظفين من E4 إلى E15", cell: 'H24', expect: 91200, answer: "=SUM(E4:E15)" },
+    { id: 'sumsales', prompt: "اكتب معادلة تجمع مبيعات كل الموظفين من F4 إلى F15", cell: 'H25', expect: 539000, answer: "=SUM(F4:F15)" },
+    { id: 'bonus', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول (الراتب × نسبة المكافأة G4)", cell: 'H26', expect: 170, tol: 0.01, answer: "=E4*G4" },
+    { id: 'mixed', prompt: "اكتب معادلة تحسب ضعف مبيعات الموظف الأول مضافًا إليه راتبه (F4 × 2 + E4)", cell: 'H27', expect: 132500, answer: "=F4*2+E4" }
+  ];
+
+  var TASKS8 = [
+    { id: 'avgsal', prompt: "اكتب معادلة تحسب متوسط رواتب الموظفين", cell: 'J18', expect: 7600, tol: 0.01, answer: "=AVERAGE(E4:E15)" },
+    { id: 'ratio', prompt: "اكتب معادلة تحسب نسبة إجمالي الرواتب إلى إجمالي المبيعات (قسمة مجموعين)", cell: 'J19', expect: 0.1692022263450835, tol: 0.0001, answer: "=SUM(E4:E15)/SUM(F4:F15)" },
+    { id: 'absref', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول بضرب راتبه في نسبة المكافأة الموجودة في G4 مع تثبيت الخلية G4 بمرجع مطلق", cell: 'J20', expect: 170, tol: 0.01, answer: "=E4*$G$4" },
+    { id: 'roundpct', prompt: "اكتب معادلة تحسب 5% من مبيعات الموظف الأول مقربة لعدد صحيح", cell: 'J21', expect: 3100, answer: "=ROUND(F4*0.05,0)" },
+    { id: 'countsal', prompt: "اكتب معادلة تعد خلايا الرواتب المسجلة", cell: 'J22', expect: 12, answer: "=COUNT(E4:E15)" },
+    { id: 'maxsal', prompt: "اكتب معادلة ترجع أعلى راتب", cell: 'J23', expect: 9800, answer: "=MAX(E4:E15)" },
+    { id: 'minsales', prompt: "اكتب معادلة ترجع أقل مبيعات", cell: 'J24', expect: 9000, answer: "=MIN(F4:F15)" },
+    { id: 'twosum', prompt: "اكتب معادلة تجمع رواتب أول ثلاثة موظفين ومبيعات الموظفين من السابع للتاسع (مجموعين)", cell: 'J25', expect: 132800, answer: "=SUM(E4:E6)+SUM(F7:F9)" },
+    { id: 'diffavg', prompt: "اكتب معادلة تحسب الفرق بين متوسط المبيعات ومتوسط الرواتب", cell: 'J26', expect: 37316.666666666664, tol: 0.01, answer: "=AVERAGE(F4:F15)-AVERAGE(E4:E15)" },
+    { id: 'bonustotal', prompt: "اكتب معادلة تحسب إجمالي المكافآت (مجموع حاصل ضرب كل راتب في نسبته)", cell: 'J27', expect: 1660.5, tol: 0.01, answer: "=SUMPRODUCT(E4:E15,G4:G15)" }
   ];
 
   function sameValue(a, b, tol, strict) {
@@ -400,6 +526,10 @@
       '.sim-tbl td.nm{text-align:right}' +
       '.sim-tbl tr:nth-child(even) td{background:#f8fafc}' +
       '.sim-tbl .rn{color:#64748b;font-size:11px}' +
+      '.sim-helper{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px;font-size:11.5px}' +
+      '.sim-helper>div{flex:1;min-width:170px}' +
+      '.sim-helper b{display:block;color:#13315c;margin-bottom:4px;font-size:12px}' +
+      '.sim-mini{margin:0}' +
       '.sim-tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}' +
       '.sim-tasks li{border:1px solid #e5e9ef;border-radius:12px;padding:12px}' +
       '.sim-q{font-size:13.5px;color:#0f172a;margin-bottom:8px;line-height:1.8}' +
@@ -418,20 +548,42 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function dataTable() {
-    var head = '<tr><th></th><th>F المبيعات</th><th>E الراتب</th><th>D سنة التعيين</th><th>C القسم</th><th>B الاسم</th><th>A م</th></tr>';
+  function dataTable(day) {
+    var extra = String(day) === '10';
+    var cols = [['A', 'م'], ['B', 'الاسم'], ['C', 'القسم'], ['D', 'سنة التعيين'], ['E', 'الراتب'], ['F', 'المبيعات'], ['G', 'النسبة'], ['H', 'ملاحظات']];
+    if (extra) cols.push(['I', 'الرصيد'], ['J', 'الفئة']);
+    var head = '<tr><th></th>' + cols.slice().reverse().map(function (c) {
+      return '<th dir="ltr">' + c[0] + ' ' + c[1] + '</th>';
+    }).join('') + '</tr>';
     var body = ROWS.map(function (x) {
-      return '<tr>' +
-        '<td class="rn">' + x.r + '</td>' +
-        '<td dir="ltr">' + x.sales.toLocaleString('en-US') + '</td>' +
-        '<td dir="ltr">' + x.salary.toLocaleString('en-US') + '</td>' +
-        '<td dir="ltr">' + x.hire + '</td>' +
-        '<td>' + esc(x.dept) + '</td>' +
-        '<td class="nm">' + esc(x.name) + '</td>' +
-        '<td>' + x.no + '</td>' +
-        '</tr>';
+      return '<tr><td class="rn">' + x.r + '</td>' + cols.slice().reverse().map(function (c) {
+        var v = cell(c[0] + x.r);
+        var txt = (typeof v === 'number') ? v.toLocaleString('en-US') : esc(v === undefined ? '' : v);
+        var cls = (c[0] === 'B') ? ' class="nm"' : '';
+        return '<td' + cls + ' dir="auto">' + txt + '</td>';
+      }).join('') + '</tr>';
     }).join('');
-    return '<table class="sim-tbl"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+    var html = '<table class="sim-tbl"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+    if (extra) html += helperTables();
+    return html;
+  }
+
+  function helperTables() {
+    var v = '<table class="sim-tbl sim-mini"><thead><tr><th>K</th><th>L</th></tr></thead><tbody>' +
+      [4, 5, 6, 7].map(function (r) {
+        return '<tr><td>' + esc(cell('K' + r)) + '</td><td dir="ltr">' + cell('L' + r) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    var h = '<table class="sim-tbl sim-mini"><thead><tr><th>K</th><th>L</th><th>M</th><th>N</th></tr></thead><tbody>' +
+      '<tr>' + ['K', 'L', 'M', 'N'].map(function (c) { return '<td dir="ltr">' + cell(c + 10) + '</td>'; }).join('') + '</tr>' +
+      '<tr>' + ['K', 'L', 'M', 'N'].map(function (c) { return '<td dir="ltr">' + cell(c + 11) + '</td>'; }).join('') + '</tr>' +
+      '</tbody></table>';
+    var loan = '<table class="sim-tbl sim-mini"><thead><tr><th>K</th><th>L</th><th>M</th></tr></thead><tbody>' +
+      '<tr>' + ['K', 'L', 'M'].map(function (c) { return '<td dir="ltr">' + cell(c + 14) + '</td>'; }).join('') + '</tr>' +
+      '<tr>' + ['K', 'L', 'M'].map(function (c) { return '<td dir="ltr">' + cell(c + 15) + '</td>'; }).join('') + '</tr>' +
+      '</tbody></table>';
+    return '<div class="sim-helper"><div><b>جدول الأقسام K4:L7</b>' + v + '</div>' +
+      '<div><b>معاملات الشهور K10:N11</b>' + h + '</div>' +
+      '<div><b>بيانات القرض K14:M15</b>' + loan + '</div></div>';
   }
 
   function render(container, day) {
@@ -446,7 +598,7 @@
     box.innerHTML =
       '<div class="sim-head"><h3>محاكاة عملية — اكتب المعادلة بنفسك</h3>' +
       '<span class="sim-score" id="simScore">صحيح ٠ من ' + tasks.length + '</span></div>' +
-      dataTable() +
+      dataTable(day) +
       '<ol class="sim-tasks">' + tasks.map(function (t, i) {
         return '<li data-task="' + t.id + '">' +
           '<div class="sim-q">' + (i + 1) + '. ' + esc(t.prompt) +
@@ -495,9 +647,12 @@
     return true;
   }
 
+  var SESSIONS = { '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10 };
+
   root.QZ_SIM = {
     rows: ROWS, tasks: TASKS9, evaluate: evaluate, check: check, norm: norm,
-    bySession: function (day) { return String(day) === '9' ? TASKS9 : null; },
+    bySession: function (day) { return SESSIONS[String(day)] || null; },
+    getCell: function (ref) { return cell(ref); },
     render: render
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.QZ_SIM;
