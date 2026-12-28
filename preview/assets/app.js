@@ -1560,7 +1560,9 @@
         render();
       }
       function afterSave() {
-        if (q && (q.answer === undefined || q.answer === null) && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
+        var needAnswer = q && (q.answer === undefined || q.answer === null || q.answer === '' ||
+          (Array.isArray(q.answer) && q.answer.length === 0));
+        if (needAnswer && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
           window.QUIZORA_API.revealAnswer(q.id).then(function (r) {
             if (r) { if (!absorbDragAnswer(q, r.answer)) q.answer = r.answer; }
             show(r);
