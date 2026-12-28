@@ -417,7 +417,7 @@
   }
 
   function render(container, day) {
-    var tasks = bySession(day);
+    var tasks = String(day) === '9' ? TASKS9 : null;
     if (!tasks || !container) return false;
     styles();
     var solved = {};
