@@ -65,6 +65,39 @@
     if (t && t.full_name) return t.full_name;
     return S && S.traineeName ? S.traineeName() : '';
   }
+
+  /* ---------------------------------------------------------------------
+     ثبات مجموعة الأسئلة المسحوبة مع الكود.
+     السحب في القاعدة عشوائي في كل مرة، والمسودة ترجع الإجابات بأرقامها
+     فقط، فلو المتدرب خرج من الاختبار ورجع كان بياخد أسئلة جديدة وإجاباته
+     القديمة بتتقفل عليها بالترتيب. هنا بنحفظ الأسئلة المسحوبة نفسها مع
+     الكود والجلسة، والرجوع بيرجّعها كما هي، والإجابات المحفوظة تُرجع فقط
+     لو المجموعة الحالية هي نفسها بالترتيب.
+     --------------------------------------------------------------------- */
+  function drawKey(s) {
+    var t = me();
+    return 'qz-draw-v2:' + ((t && t.code) || '') + ':' + s.id;
+  }
+  function saveDraw(s, list) {
+    try {
+      var ids = (list || []).map(function (q) { return q.id; });
+      if (!ids.length) return;
+      localStorage.setItem(drawKey(s), JSON.stringify({ ids: ids, quiz: list }));
+    } catch (e) {}
+  }
+  function savedDraw(s) {
+    try {
+      var raw = localStorage.getItem(drawKey(s));
+      var o = raw ? JSON.parse(raw) : null;
+      if (!o || !Array.isArray(o.ids) || !o.ids.length || !Array.isArray(o.quiz)) return null;
+      if (o.quiz.length !== o.ids.length) return null;
+      var ok = o.quiz.every(function (q) { return q && q.id !== undefined && q.body; });
+      return ok ? o : null;
+    } catch (e) { return null; }
+  }
+  function clearDraw(s) {
+    try { localStorage.removeItem(drawKey(s)); } catch (e) {}
+  }
   function setMyName(v) {
     if (S && S.setTraineeName) return S.setTraineeName(v);
     return v;
@@ -73,19 +106,7 @@
   /* ---------- مساعدات ---------- */
   function todayISO() { return preview.on && preview.date ? preview.date : L.isoDate(new Date()); }
   function nowMinutes() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
-  /* صلاحيات الأكواد: الجلسة تفتح فقط لو مفعّلة لكود المتدرب.
-     لو مفيش قائمة مسموحة (كود قديم أو وضع السيرفر) لا نقيّد شيئًا. */
-  function codeAllowed(s) {
-    var t = window.QUIZORA_TRAINEE;
-    if (!t || !Array.isArray(t.sessions) || !t.sessions.length) return true;
-    return t.sessions.indexOf(Number(s.id)) >= 0;
-  }
-  function codeLocked(s) {
-    var t = window.QUIZORA_TRAINEE;
-    return !!(t && Array.isArray(t.sessions) && t.sessions.length && !codeAllowed(s));
-  }
   function unlocked(s) {
-    if (codeLocked(s)) return false;
     if (s.openOverride === false) return false;
     if (s.openOverride === true) return true;
     return L.isUnlocked(s, todayISO(), nowMinutes(), C.meta.unlockRule);
@@ -709,8 +730,8 @@
       app.innerHTML = '<a class="back" href="#/">' + I.arrow + ' رجوع إلى الجلسات</a>' +
         '<div class="panel" style="text-align:center;padding:40px">' +
         '<div style="font-size:34px;margin-bottom:10px">' + I.lock + '</div>' +
-        '<h2 style="font-size:20px;margin-bottom:8px">' + (codeLocked(s) ? 'هذه الجلسة غير مفعّلة لكودك' : (s.openOverride === false ? 'هذه الجلسة مقفلة الآن' : 'هذه الجلسة لم تفتح بعد')) + '</h2>' +
-        '<p class="hint" style="justify-content:center">' + (codeLocked(s) ? 'كودك مفتوح على جلسات محددة فقط — اطلب من المدرب تفعيل هذه الجلسة لك.' : (s.openOverride === false ? 'يفتحها المدرب من إدارة المواهب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time)) + '</p>' +
+        '<h2 style="font-size:20px;margin-bottom:8px">' + (s.openOverride === false ? 'هذه الجلسة مقفلة الآن' : 'هذه الجلسة لم تفتح بعد') + '</h2>' +
+        '<p class="hint" style="justify-content:center">' + (s.openOverride === false ? 'يفتحها المدرب من إدارة المواهب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
         '<p style="margin-top:18px"><a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a></p></div>';
       syncChrome();
       return;
@@ -745,11 +766,7 @@
 
     var panel = r.tab === 'test' ? testPanel(s, p) : materialPanel(s, p);
 
-    app.innerHTML = head + exFilesBlock(s) + '<div id="qzSimSlot"></div>' + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
-    if (window.QZ_SIM && typeof window.QZ_SIM.render === 'function') {
-      var simSlot = document.getElementById('qzSimSlot');
-      if (simSlot && /Excel/i.test(s.subjectName || '')) { try { window.QZ_SIM.render(simSlot, s.n); } catch (e) {} }
-    }
+    app.innerHTML = head + exFilesBlock(s) + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
     app.style.setProperty('--c1', s.c1);
     app.style.setProperty('--c2', s.c2);
 
@@ -784,18 +801,16 @@
   }
 
   /* ---------- ملفات التمرين ----------
-     خريطة ثابتة: رقم اليوم → ملفات الجلسة. الملفات تُرفع في مجلد
-     preview/files/exercises/ ويُضاف سطر لكل ملف. لا تغيير في قاعدة البيانات. */
+     خريطة ثابتة: رقم الجلسة → ملفاتها. الملفات تُرفع في مجلد preview/files/
+     ويُضاف سطر لكل ملف. لا تغيير في قاعدة البيانات. */
   var EXFILES = {
-    '9': [
-      { name: 'شيت تمرين — دوال الإكسل', file: 'exercises/s09-exercise.xlsx' },
-      { name: 'حل شيت التمرين', file: 'exercises/s09-solution.xlsx' }
-    ]
+    /* '9': [
+      { name: 'شيت تمرين — دوال الإكسل', file: 'session-9-exercise.xlsx' },
+      { name: 'حل شيت التمرين', file: 'session-9-solution.xlsx' }
+    ] */
   };
   function exFilesBlock(s) {
-    /* الخريطة بمفتاح رقم اليوم (s.n) عشان نفس الجلسة تخدم كل المجموعات،
-       لأن رقم صف الجلسة مختلف بين مجموعة وأخرى. */
-    var list = EXFILES[String(s.n)] || EXFILES[String(s.id)] || [];
+    var list = EXFILES[String(s.id)] || [];
     if (!list.length) return '';
     var base = String(window.QUIZORA_ROOT || '');
     var rows = list.map(function (f) {
@@ -1305,7 +1320,7 @@
   }
 
   function feedbackHtml(q, v, sess) {
-    var ok = (typeof q.correct === 'boolean') ? q.correct : L.isCorrect(q, v);
+    var ok = L.isCorrect(q, v);
     var note = q.note ? String(q.note).trim() : '';
     var right = ok ? '' : plainText(L.correctText(q));
     var partial = '';
@@ -1426,7 +1441,13 @@
   }
 
   function startTest(s, drawn) {
+    var saved = savedDraw(s);
+    var drawnIds = (Array.isArray(drawn) && drawn.length) ? drawn.map(function (q) { return q.id; }) : null;
+    /* نفس المجموعة المحفوظة بنفس الترتيب؟ الإجابات المحفوظة تُرجع في هذه الحالة فقط */
+    var sameSet = !!(saved && drawnIds && saved.ids.length === drawnIds.length &&
+      saved.ids.every(function (id, i) { return String(id) === String(drawnIds[i]); }));
     if (Array.isArray(drawn) && drawn.length) {
+      saveDraw(s, drawn);
       var copy = {};
       for (var k in s) copy[k] = s[k];
       copy.quiz = drawn;
@@ -1435,6 +1456,7 @@
     activeTest = {
       id: s.id,
       quiz: (Array.isArray(drawn) && drawn.length) ? drawn : null,
+      pinned: sameSet,
       index: 0,
       answers: new Array(s.quiz.length).fill(null),
       revealed: new Array(s.quiz.length).fill(false),
@@ -1452,6 +1474,13 @@
           return;
         }
         if (Array.isArray(d.answers) && d.answers.length) {
+          /* الإجابات المحفوظة تُرجع فقط لو الأسئلة الحالية هي نفس المسحوبة
+             المحفوظة. غير ذلك تُصفَّر المسودة ويبدأ المتدرب نظيف، بدل ما
+             إجابته تتقفل على سؤال تاني وتُحسب غلط. */
+          if (!activeTest.pinned) {
+            resetDraft(s.id).then(function () { render(); });
+            return;
+          }
           var arr = new Array(s.quiz.length).fill(null);
           d.answers.forEach(function (v, i) { if (i < arr.length) arr[i] = v; });
           activeTest.answers = arr;
@@ -1472,15 +1501,22 @@
     var label = btn ? btn.innerHTML : '';
     if (!api || typeof api.drawQuestions !== 'function') { startTest(s); return; }
     if (btn) { btn.disabled = true; btn.textContent = 'جارٍ تجهيز الأسئلة…'; }
-    api.drawQuestions(s.id, quizSize(s)).then(function (list) {
-      if (btn) { btn.disabled = false; btn.innerHTML = label; }
-      if (!list || !list.length) { startTest(s); return; }
-      startTest(s, list);
-    }).catch(function () {
-      if (btn) { btn.disabled = false; btn.innerHTML = label; }
-      toast('تعذر سحب أسئلة جديدة — بدأنا بأسئلة الجلسة');
-      startTest(s);
-    });
+    var done = function () { if (btn) { btn.disabled = false; btn.innerHTML = label; } };
+    var draw = function () {
+      api.drawQuestions(s.id, quizSize(s)).then(function (list) {
+        done();
+        if (!list || !list.length) { startTest(s); return; }
+        startTest(s, list);
+      }).catch(function () {
+        done();
+        toast('تعذر سحب أسئلة جديدة — بدأنا بأسئلة الجلسة');
+        startTest(s);
+      });
+    };
+    /* فيه محاولة سابقة لنفس الكود والجلسة: نكمل بنفس الأسئلة بدل سحب جديد */
+    var prev = savedDraw(s);
+    if (prev) { done(); startTest(s, prev.quiz); return; }
+    draw();
   }
 
   function bindTest(s, p) {
@@ -1537,8 +1573,7 @@
           var cell = document.getElementById('revC' + r.i);
           if (!cell || !res) return;
           if (!absorbDragAnswer(r.q, res.answer)) r.q.answer = res.answer;
-          if (res.note) r.q.note = res.note;
-          var ok = (typeof res.correct === 'boolean') ? res.correct : L.isCorrect(r.q, r.v);
+          var ok = L.isCorrect(r.q, r.v);
           cell.innerHTML = (ok ? '<span class="rev-ok">✓ صحيحة</span>' : '<span class="rev-no">✗ غير صحيحة</span>') +
             ' — الإجابة الصحيحة: <b>' + esc(L.answerText(r.q, r.q.answer)) + '</b>' +
             (r.q.page ? ' · <span class="muted">' + esc(String(r.q.page)) + '</span>' : '');
@@ -1563,25 +1598,18 @@
       if (!activeTest.revealed) activeTest.revealed = [];
       var q = s.quiz[activeTest.index];
       var i = activeTest.index;
-      function show(server) {
+      function show() {
         activeTest.revealed[i] = true;
-        /* التصحيح من قاعدة البيانات: الدالة ترجع صح/غلط مع الإجابة والملاحظة */
-        if (q && server) {
-          if (typeof server.correct === 'boolean') q.correct = server.correct;
-          if (server.note) q.note = server.note;
-        }
         saveJSON(testKey(), activeTest);
         /* كل الأنواع الستة تمر من هنا عند كشف الإجابة */
-        playFeedback((q && typeof q.correct === 'boolean') ? q.correct : L.isCorrect(s.quiz[i], activeTest.answers[i]));
+        playFeedback(L.isCorrect(s.quiz[i], activeTest.answers[i]));
         render();
       }
       function afterSave() {
-        var needAnswer = q && (q.answer === undefined || q.answer === null || q.answer === '' ||
-          (Array.isArray(q.answer) && q.answer.length === 0));
-        if (needAnswer && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
+        if (q && (q.answer === undefined || q.answer === null) && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
           window.QUIZORA_API.revealAnswer(q.id).then(function (r) {
             if (r) { if (!absorbDragAnswer(q, r.answer)) q.answer = r.answer; }
-            show(r);
+            show();
           }, function () { show(); });
           return;
         }
@@ -1872,6 +1900,7 @@
       attempt.at = res.at || attempt.at;
       attempt.pending = false;
       attempt.saved = true;
+      clearDraw(s);
       attempt.serverId = res.id;
       var st = state.sessions[String(s.id)] || (state.sessions[String(s.id)] = {});
       if (!Array.isArray(st.attempts)) st.attempts = [];
