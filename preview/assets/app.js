@@ -1352,8 +1352,9 @@
     }
     if (unknown) {
       return '<div class="q-feedback">' +
-        '<div class="q-feedback-head">' + I.clock + ' تم تسجيل إجابتك</div>' +
-        '<div class="q-feedback-note">التصحيح النهائي بيظهر بعد تسليم الاختبار.</div>' +
+        '<div class="q-feedback-head">' + I.warn + (q && q.keyMissing
+            ? ' مفتاح هذا السؤال غير مسجل في بنك الأسئلة — بلّغي المدربة'
+            : ' تعذر جلب الإجابة الصحيحة من السيرفر — أعد فتح السؤال') + '</div>' +
         (note ? '<div class="q-feedback-note" dir="auto">السبب: ' + esc(note) + '</div>' : '') +
         pageLine(q, sess) +
       '</div>';
