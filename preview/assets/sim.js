@@ -760,7 +760,30 @@
       accept: ['This PC', 'هذا الكمبيوتر'], hint: 'نافذة الحاسوب اسمها This PC.' }
   ];
 
-  var SESSIONS = { '1': TASKS1, '2': TASKS2, '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10, '15': TASKS15 };
+  var TASKS3 = [
+    { id: 'first', kind: 'text', cell: 'م1', prompt: 'في أي عام صدرت أول نسخة من برنامج Word؟',
+      accept: ['1983', '١٩٨٣'], hint: 'المادة: أول نسخة 1983 ولم تكن رائجة.' },
+    { id: 'famous', kind: 'text', cell: 'م2', prompt: 'في أي عام اشتهر برنامج Word؟',
+      accept: ['1987', '١٩٨٧'], hint: 'المادة: اشتهر في 1987.' },
+    { id: 'last', kind: 'text', cell: 'م3', prompt: 'في أي عام صدرت آخر نسخة من Word حسب المادة؟',
+      accept: ['2019', '٢٠١٩'], hint: 'المادة: آخر نسخة 2019.' },
+    { id: 'suite', kind: 'text', cell: 'م4', prompt: 'ما اسم بيئة البرامج المكتبية التي يُسوَّق فيها Word؟',
+      accept: ['Microsoft Office', 'أوفيس', 'مايكروسوفت أوفيس'], hint: 'وورد جزء من بيئة Microsoft Office.' },
+    { id: 'cloud', kind: 'text', cell: 'م5', prompt: 'ما اسم خدمة التخزين السحابي التي يمكن حفظ الملفات الكبيرة عليها؟',
+      accept: ['OneDrive', 'ون درايف'], hint: 'المادة: OneDrive للتخزين السحابي.' },
+    { id: 'bing', kind: 'text', cell: 'م6', prompt: 'ميزة البحث الذكي في Word تعتمد على محرك بحث أي شركة؟',
+      accept: ['Bing', 'بينج'], hint: 'البحث الذكي يعتمد على محرك Bing.' },
+    { id: 'pdf', kind: 'text', cell: 'م7', prompt: 'ما صيغة الملفات للقراءة فقط التي يمكن نشر المستند بها؟',
+      accept: ['PDF', 'بي دي إف'], hint: 'المادة: النشر كـ PDF أو SPS.' },
+    { id: 'allprog', kind: 'text', cell: 'م8', prompt: 'من زر ابدأ، أي قائمة تفتحها للوصول إلى Word؟',
+      accept: ['All Programs', 'كل البرامج', 'جميع البرامج'], hint: 'ابدأ ← All Programs ثم تبويب W.' },
+    { id: 'search', kind: 'text', cell: 'م9', prompt: 'من شريط المهام، أين تكتب كلمة Word لتشغيل البرنامج؟',
+      accept: ['أيقونة البحث', 'البحث', 'مربع البحث', 'شريط البحث'], hint: 'من أيقونة البحث في شريط المهام اكتب Word.' },
+    { id: 'dbl', kind: 'text', cell: 'م10', prompt: 'لتشغيل Word من أيقونته على سطح المكتب، بكم نقرة بالزر الأيسر؟',
+      accept: ['مرتين', 'نقرتين', '2', 'نقرتين متتاليتين', 'نقرة مزدوجة'], hint: 'المادة: نقرتان متتاليتان بالزر الأيسر.' }
+  ];
+
+  var SESSIONS = { '1': TASKS1, '2': TASKS2, '3': TASKS3, '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10, '15': TASKS15 };
 
   root.QZ_SIM = {
     rows: ROWS, tasks: TASKS9, evaluate: evaluate, check: check, norm: norm,
