@@ -138,8 +138,20 @@
     } catch (e) {}
   }
 
+  /* البوابة مفتوحة: نستبدل سطر «جار تحميل الجلسات» بنص واضح للمتدرب */
+  function quietPlaceholder() {
+    try {
+      var app = document.getElementById('app');
+      if (!app) return;
+      if ((app.textContent || '').indexOf('جار تحميل') < 0) return;
+      app.innerHTML = '<div class="panel" style="max-width:520px;margin:48px auto;text-align:center">' +
+        '<p style="color:#475569;font-size:15px">أدخل كودك في الأعلى لعرض جلسات مجموعتك.</p></div>';
+    } catch (e) {}
+  }
+
   function lock() {
     styles();
+    quietPlaceholder();
     var box = document.createElement('div');
     box.id = 'qzGate';
     box.innerHTML = '<div class="qzcard">' +
