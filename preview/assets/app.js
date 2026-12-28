@@ -768,8 +768,8 @@
   }
 
   /* ---------- ملفات التمرين ----------
-     خريطة ثابتة: رقم الجلسة → ملفاتها. الملفات تُرفع في مجلد preview/files/
-     ويُضاف سطر لكل ملف. لا تغيير في قاعدة البيانات. */
+     خريطة ثابتة: رقم اليوم → ملفات الجلسة. الملفات تُرفع في مجلد
+     preview/files/exercises/ ويُضاف سطر لكل ملف. لا تغيير في قاعدة البيانات. */
   var EXFILES = {
     '9': [
       { name: 'شيت تمرين — دوال الإكسل', file: 'exercises/s09-exercise.xlsx' },
@@ -777,7 +777,9 @@
     ]
   };
   function exFilesBlock(s) {
-    var list = EXFILES[String(s.id)] || [];
+    /* الخريطة بمفتاح رقم اليوم (s.n) عشان نفس الجلسة تخدم كل المجموعات،
+       لأن رقم صف الجلسة مختلف بين مجموعة وأخرى. */
+    var list = EXFILES[String(s.n)] || EXFILES[String(s.id)] || [];
     if (!list.length) return '';
     var base = String(window.QUIZORA_ROOT || '');
     var rows = list.map(function (f) {
