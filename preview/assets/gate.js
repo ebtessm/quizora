@@ -139,7 +139,7 @@
       '<h2>مواهب</h2>' +
       '<p>أدخل الكود الخاص بك للوصول إلى المجموعة والاختبار.</p>' +
       '<input id="qzCode" maxlength="6" autocomplete="off" placeholder="------" inputmode="latin">' +
-      '<input id="qzName" class="qzName" maxlength="60" placeholder="الاسم الكامل" autocomplete="off">' +
+      '<input id="qzName" class="qzName" maxlength="60" placeholder="الاسم الكامل" autocomplete="off" hidden>' +
       '<button id="qzGo">دخول</button>' +
       '<div class="qzerr" id="qzErr"></div>' +
       '<div class="qzhint">اطلب الكود من المدرب.</div>' +
@@ -160,17 +160,10 @@
       var CFG0 = window.QUIZORA_CONFIG || {};
       if (String(CFG0.mode || '') === 'supabase') {
         var here = pathGroup();
-        var typed = clean(nm.value);
-        sbRedeem(code, typed).then(function (res) {
+        sbRedeem(code, '').then(function (res) {
           var reason = res && res.reason;
           if (!res || !res.ok) {
-            if (reason === 'name required') {
-              nm.hidden = false;
-              nm.focus();
-              err.textContent = 'أدخل الاسم الكامل.';
-            } else if (reason === 'name mismatch') {
-              err.textContent = 'هذا الكود مستخدم باسم ' + clean(res.trainee_name) + '.';
-            } else if (reason === 'inactive') {
+            if (reason === 'inactive') {
               err.textContent = 'الكود موقوف. راجع المدرب.';
             } else {
               err.textContent = 'الكود غير صحيح.';
@@ -185,7 +178,7 @@
             btn.disabled = false;
             return;
           }
-          var holder = clean(res.trainee_name) || typed;
+          var holder = clean(res.trainee_name) || 'متدرب';
           saveCode({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder, sb: 1 });
           setName(holder);
           markUnlocked();
