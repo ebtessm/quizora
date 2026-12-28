@@ -67,7 +67,7 @@
         while (i < s.length && /[0-9.]/.test(s[i])) { num += s[i]; i++; }
         out.push({ t: 'num', v: Number(num) }); continue;
       }
-      var ref = /^([A-Ha-h])(\d{1,3})(?::([A-Ha-h])(\d{1,3}))?/.exec(s.slice(i));
+      var ref = /^\$?([A-Ha-h])\$?(\d{1,3})(?::\$?([A-Ha-h])\$?(\d{1,3}))?/.exec(s.slice(i));
       if (ref) {
         var a = ref[1].toUpperCase() + ref[2];
         if (ref[3]) out.push({ t: 'range', a: a, b: ref[3].toUpperCase() + ref[4] });
@@ -347,6 +347,20 @@
     return strict ? String(a) === String(b) : norm(a) === norm(b);
   }
 
+  /* نطاقات المعادلة (مثل F4:F15) بعد تجاهل $ وترتيب الطرفين */
+  function rangesOf(f) {
+    var m = String(f || '').toUpperCase().replace(/\$/g, '').match(/[A-Z]{1,3}\d+:[A-Z]{1,3}\d+/g);
+    if (!m) return null;
+    return m.map(function (r) {
+      var p = r.split(':');
+      var k = function (x) { var mm = x.match(/^([A-Z]+)(\d+)$/); return [mm[1], parseInt(mm[2], 10)]; };
+      var p1 = k(p[0]), p2 = k(p[1]);
+      var first = (p1[1] < p2[1] || (p1[1] === p2[1] && p1[0] <= p2[0])) ? p1 : p2;
+      var last = (first === p1) ? p2 : p1;
+      return first[0] + first[1] + ':' + last[0] + last[1];
+    }).sort().join('|');
+  }
+
   function check(task, typed) {
     var res = evaluate(typed);
     if (!res.ok) return { ok: false, error: res.error };
@@ -360,6 +374,10 @@
       if (!r2.ok || !sameValue(r2.value, extra[i].expect, extra[i].tol, extra[i].strict)) {
         return { ok: false, value: res.value, error: 'المعادلة مش مظبوطة في حالة تانية من نفس البيانات' };
       }
+    }
+    if (!task.strict) {
+      var wantR = rangesOf(task.answer), gotR = rangesOf(typed);
+      if (wantR && gotR && wantR !== gotR) return { ok: false, value: res.value, error: 'النطاق مختلف عن المطلوب' };
     }
     return { ok: true, value: res.value };
   }
