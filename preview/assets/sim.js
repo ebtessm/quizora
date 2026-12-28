@@ -307,7 +307,7 @@
       case 'CONCATENATE': return flat(args).join('');
       case 'YEAR': { var y = flat([args[0]])[0]; return typeof y === 'number' ? y : Number(String(y).slice(0, 4)); }
       case 'TODAY': return todayISO();
-      case 'NOW': return todayISO();
+      case 'NOW': return todayISO() + ' ' + String(new Date().getHours()).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
       case 'ABS': return Math.abs(num(flat([args[0]])[0]));
       case 'ROUND': { var d1 = args.length > 1 ? num(args[1]) : 0; var f1 = Math.pow(10, d1); var v1 = num(flat([args[0]])[0]); return Math.round((v1 + (v1 >= 0 ? 1e-9 : -1e-9)) * f1) / f1; }
       case 'ROUNDUP': { var d2 = args.length > 1 ? num(args[1]) : 0; var f2 = Math.pow(10, d2); var v2 = num(flat([args[0]])[0]); return (v2 >= 0 ? Math.ceil(v2 * f2 - 1e-9) : Math.floor(v2 * f2 + 1e-9)) / f2; }
@@ -402,70 +402,70 @@
 
   /* ---------- تمارين الجلسة ---------- */
   var TASKS9 = [
-    { id: 'sum',      prompt: 'اكتب معادلة تجمع كل قيم عمود المبيعات (F4:F15)', cell: 'F17', expect: 539000,  answer: '=SUM(F4:F15)' },
-    { id: 'average',  prompt: 'اكتب معادلة تحسب متوسط المبيعات', cell: 'F18', expect: 44916.6667, answer: '=AVERAGE(F4:F15)', tol: 0.01 },
-    { id: 'max',      prompt: 'اكتب معادلة ترجع أعلى قيمة في المبيعات', cell: 'F19', expect: 91000, answer: '=MAX(F4:F15)' },
-    { id: 'min',      prompt: 'اكتب معادلة ترجع أقل قيمة في المبيعات', cell: 'F20', expect: 9000, answer: '=MIN(F4:F15)' },
-    { id: 'count',    prompt: 'اكتب معادلة تعد الخلايا التي فيها مبيعات مسجلة', cell: 'F21', expect: 12, answer: '=COUNT(F4:F15)' },
-    { id: 'countif',  prompt: 'اكتب معادلة تعد الموظفين في قسم «المبيعات»', cell: 'F22', expect: 6, answer: '=COUNTIF(C4:C15,"المبيعات")' },
-    { id: 'sumif',    prompt: 'اكتب معادلة تجمع مبيعات قسم «المبيعات» فقط', cell: 'F23', expect: 391000, answer: '=SUMIF(C4:C15,"المبيعات",F4:F15)' },
-    { id: 'if',       prompt: 'اكتب معادلة: إذا كانت مبيعات الموظف الأول (F4) 50000 أو أكثر اكتب «ممتاز» وإلا «مقبول»', cell: 'I4', expect: 'ممتاز', answer: '=IF(F4>=50000,"ممتاز","مقبول")',
+    { id: 'sum',      prompt: 'اكتب معادلة تجمع كل قيم عمود المبيعات (F4:F15)', cell: 'F17', expect: 539000,  answer: '=SUM(F4:F15)', hint: "SUM بتجمع كل قيم النطاق F4:F15 مرة واحدة." },
+    { id: 'average',  prompt: 'اكتب معادلة تحسب متوسط المبيعات', cell: 'F18', expect: 44916.6667, answer: '=AVERAGE(F4:F15)', tol: 0.01, hint: "AVERAGE بتجمع القيم وتقسم على عددها." },
+    { id: 'max',      prompt: 'اكتب معادلة ترجع أعلى قيمة في المبيعات', cell: 'F19', expect: 91000, answer: '=MAX(F4:F15)', hint: "MAX بترجع أكبر رقم في النطاق." },
+    { id: 'min',      prompt: 'اكتب معادلة ترجع أقل قيمة في المبيعات', cell: 'F20', expect: 9000, answer: '=MIN(F4:F15)', hint: "MIN بترجع أصغر رقم في النطاق." },
+    { id: 'count',    prompt: 'اكتب معادلة تعد الخلايا التي فيها مبيعات مسجلة', cell: 'F21', expect: 12, answer: '=COUNT(F4:F15)', hint: "COUNT بتعد الخلايا الرقمية فقط." },
+    { id: 'countif',  prompt: 'اكتب معادلة تعد الموظفين في قسم «المبيعات»', cell: 'F22', expect: 6, answer: '=COUNTIF(C4:C15,"المبيعات")', hint: "COUNTIF بتعد الصفوف اللي قسمها «المبيعات»." },
+    { id: 'sumif',    prompt: 'اكتب معادلة تجمع مبيعات قسم «المبيعات» فقط', cell: 'F23', expect: 391000, answer: '=SUMIF(C4:C15,"المبيعات",F4:F15)', hint: "SUMIF بتجمع مبيعات الصفوف اللي قسمها «المبيعات» فقط." },
+    { id: 'if',       prompt: 'اكتب معادلة: إذا كانت مبيعات الموظف الأول (F4) 50000 أو أكثر اكتب «ممتاز» وإلا «مقبول»', cell: 'I4', expect: 'ممتاز', answer: '=IF(F4>=50000,"ممتاز","مقبول")', hint: 'IF بترجع «ممتاز» لو المبيعات 50000 أو أكثر، و«مقبول» غير كده.',
       verify: [ { overrides: { 4: { sales: 50000 } }, expect: 'ممتاز' }, { overrides: { 4: { sales: 49999 } }, expect: 'مقبول' } ] },
-    { id: 'iferror',  prompt: 'اكتب معادلة تقسم F4 على صفر وترجع نص «لا يجوز القسمة على صفر» بدل الخطأ', cell: 'I5', expect: 'لا يجوز القسمة على صفر', answer: '=IFERROR(F4/0,"لا يجوز القسمة على صفر")' },
-    { id: 'len',      prompt: 'اكتب معادلة ترجع عدد حروف اسم الموظف الأول (B4)', cell: 'I6', expect: 13, answer: '=LEN(B4)' },
-    { id: 'left',     prompt: 'اكتب معادلة ترجع أول ثلاثة حروف من اسم الموظف الأول', cell: 'I7', expect: 'أحم', answer: '=LEFT(B4,3)' },
-    { id: 'trim',     prompt: 'اكتب معادلة تحذف المسافات الزائدة من ملاحظات الموظف الأول (H4)', cell: 'I8', expect: 'ممتاز', answer: '=TRIM(H4)', strict: true },
-    { id: 'year',     prompt: 'اكتب معادلة ترجع سنة تعيين الموظف الأول (D4)', cell: 'I9', expect: 2019, answer: '=YEAR(D4)' },
-    { id: 'today',    prompt: 'اكتب معادلة ترجع تاريخ اليوم بدون وقت', cell: 'I10', expect: todayISO(), answer: '=TODAY()' },
-    { id: 'concat',   prompt: 'اكتب معادلة تدمج اسم الموظف الأول وقسمه وبينهما شرطة', cell: 'I11', expect: 'أحمد محمد علي - المبيعات', answer: '=B4&" - "&C4' },
-    { id: 'and',      prompt: 'اكتب معادلة: إذا كانت مبيعات الموظف الأول أكبر من 40000 وراتبه أقل من 9000 اكتب «نعم» وإلا «لا»', cell: 'I12', expect: 'نعم', answer: '=IF(AND(F4>40000,E4<9000),"نعم","لا")',
+    { id: 'iferror',  prompt: 'اكتب معادلة تقسم F4 على صفر وترجع نص «لا يجوز القسمة على صفر» بدل الخطأ', cell: 'I5', expect: 'لا يجوز القسمة على صفر', answer: '=IFERROR(F4/0,"لا يجوز القسمة على صفر")', hint: "IFERROR بتستبدل رسالة الخطأ بنص واضح." },
+    { id: 'len',      prompt: 'اكتب معادلة ترجع عدد حروف اسم الموظف الأول (B4)', cell: 'I6', expect: 13, answer: '=LEN(B4)', hint: "LEN بتعد حروف النص." },
+    { id: 'left',     prompt: 'اكتب معادلة ترجع أول ثلاثة حروف من اسم الموظف الأول', cell: 'I7', expect: 'أحم', answer: '=LEFT(B4,3)', hint: "LEFT بتأخذ أول عدد محدد من الحروف." },
+    { id: 'trim',     prompt: 'اكتب معادلة تحذف المسافات الزائدة من ملاحظات الموظف الأول (H4)', cell: 'I8', expect: 'ممتاز', answer: '=TRIM(H4)', strict: true, hint: "TRIM بتحذف المسافات الزائدة من الطرفين وبين الكلمات." },
+    { id: 'year',     prompt: 'اكتب معادلة ترجع سنة تعيين الموظف الأول (D4)', cell: 'I9', expect: 2019, answer: '=YEAR(D4)', hint: "YEAR بتستخرج السنة من التاريخ." },
+    { id: 'today',    prompt: 'اكتب معادلة ترجع تاريخ اليوم بدون وقت', cell: 'I10', expect: todayISO(), answer: '=TODAY()', hint: "TODAY بترجع تاريخ اليوم بدون وقت." },
+    { id: 'concat',   prompt: 'اكتب معادلة تدمج اسم الموظف الأول وقسمه وبينهما شرطة', cell: 'I11', expect: 'أحمد محمد علي - المبيعات', answer: '=B4&" - "&C4', hint: "علامة & بتدمج النصوص مع فاصل بينهم." },
+    { id: 'and',      prompt: 'اكتب معادلة: إذا كانت مبيعات الموظف الأول أكبر من 40000 وراتبه أقل من 9000 اكتب «نعم» وإلا «لا»', cell: 'I12', expect: 'نعم', answer: '=IF(AND(F4>40000,E4<9000),"نعم","لا")', hint: 'AND بتتحقق من الشرطين مع بعض جوه IF.',
       verify: [ { overrides: { 4: { sales: 40000 } }, expect: 'لا' }, { overrides: { 4: { salary: 9000 } }, expect: 'لا' } ] }
   ];
 
   var TASKS10 = [
-    { id: 'abs', prompt: "اكتب معادلة ترجع القيمة المطلقة لرصيد الموظف الأول (I4)", cell: 'L17', expect: 1200, answer: "=ABS(I4)" },
-    { id: 'round', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول (الراتب E4 × النسبة G4) مقربة لرقم عشري واحد", cell: 'L18', expect: 170, answer: "=ROUND(E4*G4,1)" },
-    { id: 'roundup', prompt: "اكتب معادلة تقسم راتب الموظف الأول على 3 وتقرّب الناتج لأعلى لعدد صحيح", cell: 'L19', expect: 2834, answer: "=ROUNDUP(E4/3,0)" },
-    { id: 'int', prompt: "اكتب معادلة ترجع الجزء الصحيح من راتب الموظف الأول بعد القسمة على 1000", cell: 'L20', expect: 8, answer: "=INT(E4/1000)" },
-    { id: 'mod', prompt: "اكتب معادلة ترجع باقي قسمة مبيعات الموظف الأول (F4) على 7", cell: 'L21', expect: 1, answer: "=MOD(F4,7)" },
-    { id: 'power', prompt: "اكتب معادلة ترفع راتب الموظف الأول (E4) للأس 2", cell: 'L22', expect: 72250000, answer: "=POWER(E4,2)" },
-    { id: 'sqrt', prompt: "اكتب معادلة ترجع الجذر التربيعي لمبيعات الموظف الأول (F4)", cell: 'L23', expect: 248.99799195977465, tol: 0.01, answer: "=SQRT(F4)" },
-    { id: 'median', prompt: "اكتب معادلة ترجع الوسيط لمبيعات كل الموظفين (F4:F15)", cell: 'L24', expect: 44000, answer: "=MEDIAN(F4:F15)" },
-    { id: 'large', prompt: "اكتب معادلة ترجع ثاني أعلى قيمة في المبيعات", cell: 'L25', expect: 78000, answer: "=LARGE(F4:F15,2)" },
-    { id: 'small', prompt: "اكتب معادلة ترجع ثالث أقل قيمة في المبيعات", cell: 'L26', expect: 15000, answer: "=SMALL(F4:F15,3)" },
-    { id: 'subtotal', prompt: "اكتب معادلة تجمع المبيعات باستخدام SUBTOTAL بدالة الجمع (رقم الدالة 9)", cell: 'L27', expect: 539000, answer: "=SUBTOTAL(9,F4:F15)" },
-    { id: 'sumproduct', prompt: "اكتب معادلة تحسب إجمالي حاصل ضرب الرواتب في نسب المكافأة (E4:E15 × G4:G15)", cell: 'L28', expect: 1660.5, answer: "=SUMPRODUCT(E4:E15,G4:G15)" },
-    { id: 'vlookup', prompt: "اكتب معادلة ترجع نسبة مكافأة قسم الموظف الأول (C4) من جدول الأقسام K4:L7 (العمود الثاني، مطابقة تامة)", cell: 'M17', expect: 0.03, answer: "=VLOOKUP(C4,K4:L7,2,FALSE)" },
-    { id: 'hlookup', prompt: "اكتب معادلة ترجع معامل الشهر 3 من الجدول الأفقي K10:N11 (الصف الثاني، مطابقة تامة)", cell: 'M18', expect: 1.1, answer: "=HLOOKUP(3,K10:N11,2,FALSE)" },
-    { id: 'indexmatch', prompt: "اكتب معادلة ترجع نسبة مكافأة قسم «المبيعات» باستخدام INDEX وMATCH على الجدول K4:L7", cell: 'M19', expect: 0.03, answer: "=INDEX(L4:L7,MATCH(\"المبيعات\",K4:K7,0))" },
-    { id: 'pmt', prompt: "اكتب معادلة تحسب القسط الشهري لقرض قيمته K14 بفائدة L14 سنويًا (على 12 شهر) ومدة M14 بالسنوات", cell: 'M20', expect: 2224.444768490176, tol: 0.01, answer: "=PMT(L14/12,M14*12,-K14)" },
-    { id: 'sln', prompt: "اكتب معادلة تحسب قسط الإهلاك الثابت السنوي لأصل تكلفته K15 وقيمته المتبقية L15 وعمره M15", cell: 'M21', expect: 9000, answer: "=SLN(K15,L15,M15)" }
+    { id: 'abs', prompt: "اكتب معادلة ترجع القيمة المطلقة لرصيد الموظف الأول (I4)", cell: 'L17', expect: 1200, answer: "=ABS(I4)", hint: "ABS بتحول القيمة السالبة لموجبة." },
+    { id: 'round', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول (الراتب E4 × النسبة G4) مقربة لرقم عشري واحد", cell: 'L18', expect: 170, answer: "=ROUND(E4*G4,1)", hint: "ROUND بتقرّب الناتج لعدد عشري محدد." },
+    { id: 'roundup', prompt: "اكتب معادلة تقسم راتب الموظف الأول على 3 وتقرّب الناتج لأعلى لعدد صحيح", cell: 'L19', expect: 2834, answer: "=ROUNDUP(E4/3,0)", hint: "ROUNDUP بتقرّب لأعلى دائمًا." },
+    { id: 'int', prompt: "اكتب معادلة ترجع الجزء الصحيح من راتب الموظف الأول بعد القسمة على 1000", cell: 'L20', expect: 8, answer: "=INT(E4/1000)", hint: "INT بترجع الجزء الصحيح من الرقم." },
+    { id: 'mod', prompt: "اكتب معادلة ترجع باقي قسمة مبيعات الموظف الأول (F4) على 7", cell: 'L21', expect: 1, answer: "=MOD(F4,7)", hint: "MOD بترجع باقي القسمة." },
+    { id: 'power', prompt: "اكتب معادلة ترفع راتب الموظف الأول (E4) للأس 2", cell: 'L22', expect: 72250000, answer: "=POWER(E4,2)", hint: "POWER بترفع الرقم لأس معين." },
+    { id: 'sqrt', prompt: "اكتب معادلة ترجع الجذر التربيعي لمبيعات الموظف الأول (F4)", cell: 'L23', expect: 248.99799195977465, tol: 0.01, answer: "=SQRT(F4)", hint: "SQRT بترجع الجذر التربيعي." },
+    { id: 'median', prompt: "اكتب معادلة ترجع الوسيط لمبيعات كل الموظفين (F4:F15)", cell: 'L24', expect: 44000, answer: "=MEDIAN(F4:F15)", hint: "MEDIAN بترجع القيمة الوسطى بعد الترتيب." },
+    { id: 'large', prompt: "اكتب معادلة ترجع ثاني أعلى قيمة في المبيعات", cell: 'L25', expect: 78000, answer: "=LARGE(F4:F15,2)", hint: "LARGE بترجع الرقم بالترتيب من الأكبر." },
+    { id: 'small', prompt: "اكتب معادلة ترجع ثالث أقل قيمة في المبيعات", cell: 'L26', expect: 15000, answer: "=SMALL(F4:F15,3)", hint: "SMALL بترجع الرقم بالترتيب من الأصغر." },
+    { id: 'subtotal', prompt: "اكتب معادلة تجمع المبيعات باستخدام SUBTOTAL بدالة الجمع (رقم الدالة 9)", cell: 'L27', expect: 539000, answer: "=SUBTOTAL(9,F4:F15)", hint: "SUBTOTAL بالرقم 9 بتجمع زي SUM لكن تتجاهل الصفوف المخفية." },
+    { id: 'sumproduct', prompt: "اكتب معادلة تحسب إجمالي حاصل ضرب الرواتب في نسب المكافأة (E4:E15 × G4:G15)", cell: 'L28', expect: 1660.5, answer: "=SUMPRODUCT(E4:E15,G4:G15)", hint: "SUMPRODUCT بتضرب الصفوف في بعضها وتجمع النواتج." },
+    { id: 'vlookup', prompt: "اكتب معادلة ترجع نسبة مكافأة قسم الموظف الأول (C4) من جدول الأقسام K4:L7 (العمود الثاني، مطابقة تامة)", cell: 'M17', expect: 0.03, answer: "=VLOOKUP(C4,K4:L7,2,FALSE)", hint: "VLOOKUP بتدور في العمود الأول من الجدول وترجع العمود الثاني." },
+    { id: 'hlookup', prompt: "اكتب معادلة ترجع معامل الشهر 3 من الجدول الأفقي K10:N11 (الصف الثاني، مطابقة تامة)", cell: 'M18', expect: 1.1, answer: "=HLOOKUP(3,K10:N11,2,FALSE)", hint: "HLOOKUP بتدور أفقيًا في الصف الأول وترجع الصف الثاني." },
+    { id: 'indexmatch', prompt: "اكتب معادلة ترجع نسبة مكافأة قسم «المبيعات» باستخدام INDEX وMATCH على الجدول K4:L7", cell: 'M19', expect: 0.03, answer: "=INDEX(L4:L7,MATCH(\"المبيعات\",K4:K7,0))", hint: "MATCH بتجيب موقع القسم، وINDEX بتجيب القيمة المقابلة ليه." },
+    { id: 'pmt', prompt: "اكتب معادلة تحسب القسط الشهري لقرض قيمته K14 بفائدة L14 سنويًا (على 12 شهر) ومدة M14 بالسنوات", cell: 'M20', expect: 2224.444768490176, tol: 0.01, answer: "=PMT(L14/12,M14*12,-K14)", hint: "PMT بتحسب القسط: الفائدة مقسومة على 12 وعدد الشهور × 12." },
+    { id: 'sln', prompt: "اكتب معادلة تحسب قسط الإهلاك الثابت السنوي لأصل تكلفته K15 وقيمته المتبقية L15 وعمره M15", cell: 'M21', expect: 9000, answer: "=SLN(K15,L15,M15)", hint: "SLN بتقسم (التكلفة − القيمة المتبقية) على عدد السنوات." }
   ];
 
   var TASKS7 = [
-    { id: 'add', prompt: "اكتب معادلة تجمع راتب الموظف الأول ومبيعاته (E4 + F4)", cell: 'H18', expect: 70500, answer: "=E4+F4" },
-    { id: 'sub', prompt: "اكتب معادلة تطرح راتب الموظف الأول من مبيعاته (F4 - E4)", cell: 'H19', expect: 53500, answer: "=F4-E4" },
-    { id: 'mul', prompt: "اكتب معادلة تحسب راتب الموظف الأول لمدة سنة كاملة (12 شهر)", cell: 'H20', expect: 102000, answer: "=E4*12" },
-    { id: 'div', prompt: "اكتب معادلة تحسب متوسط مبيعات الموظف الأول الشهري (على 12 شهر)", cell: 'H21', expect: 5166.666666666667, tol: 0.01, answer: "=F4/12" },
-    { id: 'order', prompt: "اكتب معادلة تحسب متوسط الراتب والمبيعات معًا للموظف الأول (المجموع ÷ 2)", cell: 'H22', expect: 35250, answer: "=(E4+F4)/2" },
-    { id: 'cell2', prompt: "اكتب معادلة تجمع راتب الموظف الأول وراتب الموظف الثاني (E4 + E5)", cell: 'H23', expect: 15700, answer: "=E4+E5" },
-    { id: 'sumsal', prompt: "اكتب معادلة تجمع رواتب كل الموظفين من E4 إلى E15", cell: 'H24', expect: 91200, answer: "=SUM(E4:E15)" },
-    { id: 'sumsales', prompt: "اكتب معادلة تجمع مبيعات كل الموظفين من F4 إلى F15", cell: 'H25', expect: 539000, answer: "=SUM(F4:F15)" },
-    { id: 'bonus', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول (الراتب × نسبة المكافأة G4)", cell: 'H26', expect: 170, tol: 0.01, answer: "=E4*G4" },
-    { id: 'mixed', prompt: "اكتب معادلة تحسب ضعف مبيعات الموظف الأول مضافًا إليه راتبه (F4 × 2 + E4)", cell: 'H27', expect: 132500, answer: "=F4*2+E4" }
+    { id: 'add', prompt: "اكتب معادلة تجمع راتب الموظف الأول ومبيعاته (E4 + F4)", cell: 'H18', expect: 70500, answer: "=E4+F4", hint: "علامة + بتجمع قيمتين من خليتين." },
+    { id: 'sub', prompt: "اكتب معادلة تطرح راتب الموظف الأول من مبيعاته (F4 - E4)", cell: 'H19', expect: 53500, answer: "=F4-E4", hint: "علامة - بتطرح قيمة من قيمة." },
+    { id: 'mul', prompt: "اكتب معادلة تحسب راتب الموظف الأول لمدة سنة كاملة (12 شهر)", cell: 'H20', expect: 102000, answer: "=E4*12", hint: "علامة * بتضرب الراتب في عدد الشهور." },
+    { id: 'div', prompt: "اكتب معادلة تحسب متوسط مبيعات الموظف الأول الشهري (على 12 شهر)", cell: 'H21', expect: 5166.666666666667, tol: 0.01, answer: "=F4/12", hint: "علامة / بتقسم المبيعات على 12 شهر." },
+    { id: 'order', prompt: "اكتب معادلة تحسب متوسط الراتب والمبيعات معًا للموظف الأول (المجموع ÷ 2)", cell: 'H22', expect: 35250, answer: "=(E4+F4)/2", hint: "الأقواس بتخلي الجمع يحصل الأول، وبعدين القسمة." },
+    { id: 'cell2', prompt: "اكتب معادلة تجمع راتب الموظف الأول وراتب الموظف الثاني (E4 + E5)", cell: 'H23', expect: 15700, answer: "=E4+E5", hint: "كل خلية ليها مرجع، فبتجمع E4 وE5." },
+    { id: 'sumsal', prompt: "اكتب معادلة تجمع رواتب كل الموظفين من E4 إلى E15", cell: 'H24', expect: 91200, answer: "=SUM(E4:E15)", hint: "SUM بتجمع مدى الرواتب كله مرة واحدة." },
+    { id: 'sumsales', prompt: "اكتب معادلة تجمع مبيعات كل الموظفين من F4 إلى F15", cell: 'H25', expect: 539000, answer: "=SUM(F4:F15)", hint: "SUM على عمود المبيعات من F4 لـ F15." },
+    { id: 'bonus', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول (الراتب × نسبة المكافأة G4)", cell: 'H26', expect: 170, tol: 0.01, answer: "=E4*G4", hint: "الراتب × نسبة المكافأة الموجودة في G4." },
+    { id: 'mixed', prompt: "اكتب معادلة تحسب ضعف مبيعات الموظف الأول مضافًا إليه راتبه (F4 × 2 + E4)", cell: 'H27', expect: 132500, answer: "=F4*2+E4", hint: "الضرب بيتنفذ قبل الجمع، فبنضرب F4 في 2 الأول." }
   ];
 
   var TASKS8 = [
-    { id: 'avgsal', prompt: "اكتب معادلة تحسب متوسط رواتب الموظفين", cell: 'J18', expect: 7600, tol: 0.01, answer: "=AVERAGE(E4:E15)" },
-    { id: 'ratio', prompt: "اكتب معادلة تحسب نسبة إجمالي الرواتب إلى إجمالي المبيعات (قسمة مجموعين)", cell: 'J19', expect: 0.1692022263450835, tol: 0.0001, answer: "=SUM(E4:E15)/SUM(F4:F15)" },
-    { id: 'absref', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول بضرب راتبه في نسبة المكافأة الموجودة في G4 مع تثبيت الخلية G4 بمرجع مطلق", cell: 'J20', expect: 170, tol: 0.01, answer: "=E4*$G$4" },
-    { id: 'roundpct', prompt: "اكتب معادلة تحسب 5% من مبيعات الموظف الأول مقربة لعدد صحيح", cell: 'J21', expect: 3100, answer: "=ROUND(F4*0.05,0)" },
-    { id: 'countsal', prompt: "اكتب معادلة تعد خلايا الرواتب المسجلة", cell: 'J22', expect: 12, answer: "=COUNT(E4:E15)" },
-    { id: 'maxsal', prompt: "اكتب معادلة ترجع أعلى راتب", cell: 'J23', expect: 9800, answer: "=MAX(E4:E15)" },
-    { id: 'minsales', prompt: "اكتب معادلة ترجع أقل مبيعات", cell: 'J24', expect: 9000, answer: "=MIN(F4:F15)" },
-    { id: 'twosum', prompt: "اكتب معادلة تجمع رواتب أول ثلاثة موظفين ومبيعات الموظفين من السابع للتاسع (مجموعين)", cell: 'J25', expect: 132800, answer: "=SUM(E4:E6)+SUM(F7:F9)" },
-    { id: 'diffavg', prompt: "اكتب معادلة تحسب الفرق بين متوسط المبيعات ومتوسط الرواتب", cell: 'J26', expect: 37316.666666666664, tol: 0.01, answer: "=AVERAGE(F4:F15)-AVERAGE(E4:E15)" },
-    { id: 'bonustotal', prompt: "اكتب معادلة تحسب إجمالي المكافآت (مجموع حاصل ضرب كل راتب في نسبته)", cell: 'J27', expect: 1660.5, tol: 0.01, answer: "=SUMPRODUCT(E4:E15,G4:G15)" }
+    { id: 'avgsal', prompt: "اكتب معادلة تحسب متوسط رواتب الموظفين", cell: 'J18', expect: 7600, tol: 0.01, answer: "=AVERAGE(E4:E15)", hint: "AVERAGE بتحسب متوسط الرواتب." },
+    { id: 'ratio', prompt: "اكتب معادلة تحسب نسبة إجمالي الرواتب إلى إجمالي المبيعات (قسمة مجموعين)", cell: 'J19', expect: 0.1692022263450835, tol: 0.0001, answer: "=SUM(E4:E15)/SUM(F4:F15)", hint: "قسمة مجموعين: مجموع الرواتب ÷ مجموع المبيعات." },
+    { id: 'absref', requireRe: '\\$G\\$4', prompt: "اكتب معادلة تحسب مكافأة الموظف الأول بضرب راتبه في نسبة المكافأة الموجودة في G4 مع تثبيت الخلية G4 بمرجع مطلق", cell: 'J20', expect: 170, tol: 0.01, answer: "=E4*$G$4", hint: "علامة $ بتثبت الخلية G4 عند نسخ المعادلة." },
+    { id: 'roundpct', prompt: "اكتب معادلة تحسب 5% من مبيعات الموظف الأول مقربة لعدد صحيح", cell: 'J21', expect: 3100, answer: "=ROUND(F4*0.05,0)", hint: "5% من المبيعات، وROUND بتقرّب الناتج لعدد صحيح." },
+    { id: 'countsal', prompt: "اكتب معادلة تعد خلايا الرواتب المسجلة", cell: 'J22', expect: 12, answer: "=COUNT(E4:E15)", hint: "COUNT بتعد خلايا الرواتب الرقمية." },
+    { id: 'maxsal', prompt: "اكتب معادلة ترجع أعلى راتب", cell: 'J23', expect: 9800, answer: "=MAX(E4:E15)", hint: "MAX بترجع أعلى راتب." },
+    { id: 'minsales', prompt: "اكتب معادلة ترجع أقل مبيعات", cell: 'J24', expect: 9000, answer: "=MIN(F4:F15)", hint: "MIN بترجع أقل مبيعات." },
+    { id: 'twosum', prompt: "اكتب معادلة تجمع رواتب أول ثلاثة موظفين ومبيعات الموظفين من السابع للتاسع (مجموعين)", cell: 'J25', expect: 132800, answer: "=SUM(E4:E6)+SUM(F7:F9)", hint: "مجموعين في معادلة واحدة بعلامة +." },
+    { id: 'diffavg', prompt: "اكتب معادلة تحسب الفرق بين متوسط المبيعات ومتوسط الرواتب", cell: 'J26', expect: 37316.666666666664, tol: 0.01, answer: "=AVERAGE(F4:F15)-AVERAGE(E4:E15)", hint: "الفرق بين متوسط المبيعات ومتوسط الرواتب." },
+    { id: 'bonustotal', prompt: "اكتب معادلة تحسب إجمالي المكافآت (مجموع حاصل ضرب كل راتب في نسبته)", cell: 'J27', expect: 1660.5, tol: 0.01, answer: "=SUMPRODUCT(E4:E15,G4:G15)", hint: "SUMPRODUCT بتضرب كل راتب في نسبته وتجمع النواتج." }
   ];
 
   function sameValue(a, b, tol, strict) {
@@ -484,10 +484,14 @@
       var first = (p1[1] < p2[1] || (p1[1] === p2[1] && p1[0] <= p2[0])) ? p1 : p2;
       var last = (first === p1) ? p2 : p1;
       return first[0] + first[1] + ':' + last[0] + last[1];
-    }).sort().join('|');
+    }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort().join('|');
   }
 
   function check(task, typed) {
+    if (task.requireRe) {
+      var re = new RegExp(task.requireRe, 'i');
+      if (!re.test(String(typed || ''))) return { ok: false, error: 'المطلوب استخدام المرجع المطلق $G$4 في المعادلة' };
+    }
     var res = evaluate(typed);
     if (!res.ok) return { ok: false, error: res.error };
     if (!sameValue(res.value, task.expect, task.tol, task.strict)) {
@@ -592,6 +596,7 @@
     styles();
     var solved = {};
     var tries = {};
+    var shown = {};
 
     var box = document.createElement('section');
     box.className = 'sim-wrap';
@@ -612,8 +617,9 @@
 
     function refresh() {
       var n = Object.keys(solved).length;
+      var sh = Object.keys(shown).length;
       var el = box.querySelector('#simScore');
-      if (el) el.textContent = 'صحيح ' + n + ' من ' + tasks.length;
+      if (el) el.textContent = 'صحيح ' + n + ' من ' + tasks.length + (sh ? ' · حلول ظاهرة: ' + sh : '');
     }
 
     box.querySelectorAll('li[data-task]').forEach(function (li) {
@@ -635,11 +641,22 @@
           solved[id] = true; refresh();
           return;
         }
+        if (tries[id] >= 2) {
+          /* بعد محاولتين: الحل الكامل يتكتب في خانة الإجابة نفسها مع سبب مختصر */
+          input.classList.remove('bad');
+          input.classList.add('ok');
+          input.value = task.answer;
+          input.readOnly = true;
+          btn.disabled = true;
+          fb.className = 'sim-fb hint';
+          fb.textContent = 'الحل: ' + (task.hint || '');
+          shown[id] = true;
+          refresh();
+          return;
+        }
         input.classList.add('bad');
         fb.className = 'sim-fb bad';
-        var msg = res.error === 'الناتج مختلف عن المطلوب' ? 'الناتج مختلف عن المطلوب.' : res.error;
-        if (tries[id] >= 2) msg += ' الإجابة الصحيحة: ' + task.answer;
-        fb.textContent = msg;
+        fb.textContent = (res.error === 'الناتج مختلف عن المطلوب' ? 'الناتج مختلف عن المطلوب.' : res.error) + ' عندك محاولة تانية.';
       }
       btn.addEventListener('click', run);
       input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
