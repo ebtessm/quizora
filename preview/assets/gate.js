@@ -57,8 +57,10 @@
     } catch (e) { return null; }
   }
   function saveCode(o) {
+    /* يُحفظ في التاب وفي الجهاز: المتدرب لا يُطلب منه الكود مرة أخرى عند
+       الانتقال بين صفحات البوابة أو فتح التمرين في تاب جديد. */
     try { sessionStorage.setItem(CODE_KEY, JSON.stringify(o)); } catch (e) {}
-    try { localStorage.removeItem(CODE_KEY); } catch (e) {}
+    try { localStorage.setItem(CODE_KEY, JSON.stringify(o)); } catch (e) {}
   }
   function setName(v) {
     try {
@@ -68,9 +70,13 @@
     } catch (e) {}
   }
   function unlockedThisTab() {
-    try { return sessionStorage.getItem(OPEN_KEY) === '1'; } catch (e) { return false; }
+    try { if (sessionStorage.getItem(OPEN_KEY) === '1') return true; } catch (e) {}
+    try { return localStorage.getItem(OPEN_KEY) === '1'; } catch (e) { return false; }
   }
-  function markUnlocked() { try { sessionStorage.setItem(OPEN_KEY, '1'); } catch (e) {} }
+  function markUnlocked() {
+    try { sessionStorage.setItem(OPEN_KEY, '1'); } catch (e) {}
+    try { localStorage.setItem(OPEN_KEY, '1'); } catch (e) {}
+  }
 
   function publish(info) {
     window.QUIZORA_TRAINEE = info ? {
@@ -259,9 +265,9 @@
       return e && e.type ? e.type : 'navigate';
     } catch (err) { return 'navigate'; }
   })();
-  if (NAV_TYPE !== 'reload') {
-    try { sessionStorage.removeItem(CODE_KEY); sessionStorage.removeItem(OPEN_KEY); } catch (err) {}
-  }
+  /* لم يعد يُمسح الكود عند الانتقال بين صفحات البوابة: الجلسة تبقى محفوظة
+     حتى يضغط المتدرب «تغيير الكود» أو «خروج»، مع إعادة التحقق من الكود
+     في قاعدة البيانات عند كل تحميل. */
 
   var info = readCode();
   var grp = pathGroup();
