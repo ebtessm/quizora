@@ -106,7 +106,19 @@
   /* ---------- مساعدات ---------- */
   function todayISO() { return preview.on && preview.date ? preview.date : L.isoDate(new Date()); }
   function nowMinutes() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  /* صلاحيات الأكواد: الجلسة تفتح فقط لو مفعّلة لكود المتدرب.
+     لو مفيش قائمة مسموحة (كود قديم أو وضع السيرفر) لا نقيّد شيئًا. */
+  function codeAllowed(s) {
+    var t = window.QUIZORA_TRAINEE;
+    if (!t || !Array.isArray(t.sessions) || !t.sessions.length) return true;
+    return t.sessions.indexOf(Number(s.id)) >= 0;
+  }
+  function codeLocked(s) {
+    var t = window.QUIZORA_TRAINEE;
+    return !!(t && Array.isArray(t.sessions) && t.sessions.length && !codeAllowed(s));
+  }
   function unlocked(s) {
+    if (codeLocked(s)) return false;
     if (s.openOverride === false) return false;
     if (s.openOverride === true) return true;
     return L.isUnlocked(s, todayISO(), nowMinutes(), C.meta.unlockRule);
@@ -730,8 +742,8 @@
       app.innerHTML = '<a class="back" href="#/">' + I.arrow + ' رجوع إلى الجلسات</a>' +
         '<div class="panel" style="text-align:center;padding:40px">' +
         '<div style="font-size:34px;margin-bottom:10px">' + I.lock + '</div>' +
-        '<h2 style="font-size:20px;margin-bottom:8px">' + (s.openOverride === false ? 'هذه الجلسة مقفلة الآن' : 'هذه الجلسة لم تفتح بعد') + '</h2>' +
-        '<p class="hint" style="justify-content:center">' + (s.openOverride === false ? 'يفتحها المدرب من إدارة المواهب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
+        '<h2 style="font-size:20px;margin-bottom:8px">' + (codeLocked(s) ? 'هذه الجلسة غير مفعّلة لكودك' : (s.openOverride === false ? 'هذه الجلسة مقفلة الآن' : 'هذه الجلسة لم تفتح بعد')) + '</h2>' +
+        '<p class="hint" style="justify-content:center">' + (codeLocked(s) ? 'كودك مفتوح على جلسات محددة فقط — اطلب من المدرب تفعيل هذه الجلسة لك.' : s.openOverride === false ? 'يفتحها المدرب من إدارة المواهب — موعدها ' + arDate(s.date) + ' — ' + s.time : 'تفتح في ' + arDate(s.date) + ' — ' + s.time) + '</p>' +
         '<p style="margin-top:18px"><a class="btn btn-quiet" href="#/">رجوع إلى الجلسات</a></p></div>';
       syncChrome();
       return;
@@ -766,7 +778,11 @@
 
     var panel = r.tab === 'test' ? testPanel(s, p) : materialPanel(s, p);
 
-    app.innerHTML = head + exFilesBlock(s) + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
+    app.innerHTML = head + exFilesBlock(s) + '<div id="qzSimSlot"></div>' + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
+    if (window.QZ_SIM && typeof window.QZ_SIM.render === 'function') {
+      var simSlot = document.getElementById('qzSimSlot');
+      if (simSlot && /Excel/i.test(s.subjectName || '')) { try { window.QZ_SIM.render(simSlot, s.n); } catch (e) {} }
+    }
     app.style.setProperty('--c1', s.c1);
     app.style.setProperty('--c2', s.c2);
 
