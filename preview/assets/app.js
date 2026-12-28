@@ -1872,6 +1872,8 @@
     if (!settings.timer) return;
     var total = s.testMinutes * 60;
     function tick() {
+      /* حارس: لو الاختبار اتسلم/اتقفل والمؤقت لسه شغال، ما نضربش TypeError */
+      if (!activeTest || !activeTest.deadline) { clearInterval(timerHandle); timerHandle = null; return; }
       var left = Math.round((activeTest.deadline - Date.now()) / 1000);
       if (left < 0) left = 0;
       if (window.QZ_PROGRESS && left % 20 === 0) {
@@ -1927,9 +1929,9 @@
       pending: true
     };
     lastResult = { sessionId: s.id, attempt: attempt };
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
     activeTest = null;
     try { localStorage.removeItem(testKey()); } catch (e) {}
-    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
     musicStop();
     playFinish();
     render();
