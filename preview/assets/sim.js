@@ -783,7 +783,151 @@
       accept: ['مرتين', 'نقرتين', '2', 'نقرتين متتاليتين', 'نقرة مزدوجة'], hint: 'المادة: نقرتان متتاليتان بالزر الأيسر.' }
   ];
 
-  var SESSIONS = { '1': TASKS1, '2': TASKS2, '3': TASKS3, '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10, '15': TASKS15 };
+  var TASKS4 = [
+    { id: 'w-tab', kind: 'text', cell: 'م1', prompt: 'ما اسم التبويب في Word الذي يضم أوامر تنسيق النصوص الأساسية؟',
+      accept: ['الصفحة الرئيسة', 'الصفحة الرئيسية', 'Home'], hint: 'المادة: تبويب الصفحة الرئيسة Home يضم أوامر التنسيق الأساسية.' },
+    { id: 'w-groups', kind: 'text', cell: 'م2', prompt: 'كم مجموعة رئيسة يحتوي عليها تبويب الصفحة الرئيسة في Word؟',
+      accept: ['5', 'خمسة', 'خمس'], hint: 'المادة: يحتوي على خمس مجموعات رئيسة.' },
+    { id: 'w-painter', kind: 'text', cell: 'م3', prompt: 'أي أمر ينسخ تنسيق نص وينقله إلى نص آخر؟',
+      accept: ['Format Painter', 'ناسخ التنسيق', 'نسخ التنسيق'], hint: 'Format Painter ينسخ التنسيق وينقله إلى نص آخر.' },
+    { id: 'w-cut', kind: 'text', cell: 'م4', prompt: 'ما الأمر الذي يقص النص أو الكائن المحدد؟',
+      accept: ['Cut', 'قص'], hint: 'Cut يقص المحدد، وCopy ينسخه.' },
+    { id: 'w-paste', kind: 'text', cell: 'م5', prompt: 'ما الأمر الذي يلصق ما تم قصه أو نسخه سابقًا؟',
+      accept: ['Paste', 'لصق'], hint: 'Paste يلصق ما تم قصه أو نسخه.' },
+    { id: 'w-font', kind: 'text', cell: 'م6', prompt: 'ما اسم المجموعة التي تتحكم بنوع الخط وحجمه ولونه؟',
+      accept: ['خط', 'Font', 'مجموعة خط'], hint: 'مجموعة خط Font.' },
+    { id: 'w-case', kind: 'text', cell: 'م7', prompt: 'ما الأمر الذي يحدد حالة الأحرف الإنجليزية كبيرة أو صغيرة؟',
+      accept: ['Change Case', 'حالة الأحرف', 'تغيير حالة الأحرف'], hint: 'المادة: تحديد حالة الأحرف Capital أو Small.' },
+    { id: 'w-clear', kind: 'text', cell: 'م8', prompt: 'ما الأمر الذي يمسح تنسيق النص المحدد؟',
+      accept: ['Clear Formatting', 'مسح التنسيق'], hint: 'مسح التنسيق Clear Formatting.' },
+    { id: 'w-para', kind: 'text', cell: 'م9', prompt: 'ما اسم المجموعة التي تنسق الفقرات من محاذاة ومسافات؟',
+      accept: ['فقرة', 'Paragraph', 'مجموعة فقرة'], hint: 'مجموعة فقرة Paragraph.' },
+    { id: 'w-size', kind: 'text', cell: 'م10', prompt: 'أي أمر يتحكم بتصغير وتكبير النص المحدد في كل ضغطة؟',
+      accept: ['تكبير الخط', 'تصغير الخط', 'زيادة حجم الخط', 'إنقاص حجم الخط', 'Increase Font Size', 'Decrease Font Size'],
+      acceptContains: true, hint: 'أمرا تكبير وتصغير الخط يغيران الحجم في كل ضغطة.' }
+  ];
+
+  var TASKS5 = [
+    { id: 'd-tab', kind: 'text', cell: 'م1', prompt: 'ما اسم التبويب في Word الذي يتحكم في خصائص المستند كاملًا؟',
+      accept: ['تصميم', 'Design', 'تبويب تصميم'], hint: 'تبويب تصميم Design.' },
+    { id: 'd-groups', kind: 'text', cell: 'م2', prompt: 'كم مجموعة رئيسة يحتوي عليها تبويب تصميم؟',
+      accept: ['2', 'اثنتان', 'مجموعتين'], hint: 'المادة: مجموعتان رئيسيتان.' },
+    { id: 'd-themes', kind: 'text', cell: 'م3', prompt: 'ما الأمر الذي يدرج قالبًا جاهزًا يغير نوع الخط وحجمه ولونه ولون الكائنات؟',
+      accept: ['Themes', 'القوالب', 'الثيمات'], hint: 'Themes يدرج قالبًا جاهزًا يغير الخط والألوان.' },
+    { id: 'd-title', kind: 'text', cell: 'م4', prompt: 'ما الأمر الذي يحتوي قوالب جاهزة تتحكم بخصائص العناوين الرئيسة والفرعية والمتن؟',
+      accept: ['Title', 'عنوان'], hint: 'أمر عنوان Title.' },
+    { id: 'd-colors', kind: 'text', cell: 'م5', prompt: 'ما الأمر الذي يتحكم بألوان النصوص والكائنات في المستند؟',
+      accept: ['Colors', 'ألوان'], hint: 'أمر ألوان Colors.' },
+    { id: 'd-fonts', kind: 'text', cell: 'م6', prompt: 'ما الأمر الذي يتحكم بخطوط المستند؟',
+      accept: ['Fonts', 'خطوط'], hint: 'أمر خطوط Fonts.' },
+    { id: 'd-group', kind: 'text', cell: 'م7', prompt: 'ما اسم المجموعة التي تتحكم بخصائص المستند بصفحاته كافة؟',
+      accept: ['تنسيق مستند', 'Document Format'], hint: 'مجموعة تنسيق المستند Document Format.' }
+  ];
+
+  var TASKS6 = [
+    { id: 'k-fn', kind: 'text', cell: 'م1', prompt: 'كم عدد مفاتيح الوظائف في لوحة المفاتيح؟',
+      accept: ['12', 'اثنا عشر', 'إثنا عشر'], hint: 'اثنا عشر مفتاحًا من F1 إلى F12.' },
+    { id: 'k-range', kind: 'text', cell: 'م2', prompt: 'من أي مفتاح إلى أي مفتاح تمتد مفاتيح الوظائف؟',
+      accept: ['F1 إلى F12', 'F1-F12', 'من F1 إلى F12'], hint: 'من F1 إلى F12.' },
+    { id: 'k-num', kind: 'text', cell: 'م3', prompt: 'ما المفتاح الذي يشغل أو يقفل لوحة الأرقام الجانبية؟',
+      accept: ['Num Lock', 'NumLock', 'نم لوك'], hint: 'Num Lock يشغل اللوحة الرقمية ويقفلها.' },
+    { id: 'k-cursor', kind: 'text', cell: 'م4', prompt: 'كم عدد مفاتيح تحريك المؤشر؟',
+      accept: ['4', 'أربعة'], hint: 'أربعة مفاتيح في الاتجاهات الأربعة.' },
+    { id: 'k-home', kind: 'text', cell: 'م5', prompt: 'ما المفتاح الذي ينقل المؤشر إلى بداية السطر؟',
+      accept: ['Home', 'هوم'], hint: 'Home بداية السطر، وEnd نهايته.' },
+    { id: 'k-end', kind: 'text', cell: 'م6', prompt: 'ما المفتاح الذي ينقل المؤشر إلى نهاية السطر؟',
+      accept: ['End', 'إند'], hint: 'End نهاية السطر.' },
+    { id: 'k-pu', kind: 'text', cell: 'م7', prompt: 'ما المفتاح الذي ينقل إلى بداية الصفحة؟',
+      accept: ['Page Up', 'PageUp', 'بيدج أب'], hint: 'Page Up لبداية الصفحة.' },
+    { id: 'k-pd', kind: 'text', cell: 'م8', prompt: 'ما المفتاح الذي ينقل إلى نهاية الصفحة؟',
+      accept: ['Page Down', 'PageDown', 'بيدج داون'], hint: 'Page Down لنهاية الصفحة.' },
+    { id: 'k-ops', kind: 'text', cell: 'م9', prompt: 'ما العمليات الحسابية الأساسية الموجودة في اللوحة الرقمية؟',
+      accept: ['+ - * /', 'الجمع والطرح والضرب والقسمة', 'جمع وطرح وضرب وقسمة'],
+      acceptContains: true, hint: 'الجمع والطرح والضرب والقسمة.' },
+    { id: 'k-digits', kind: 'text', cell: 'م10', prompt: 'ما الأرقام التي يحتوي عليها صف الأرقام في لوحة المفاتيح؟',
+      accept: ['0-9', 'من 0 إلى 9', '0 إلى 9'], hint: 'الأرقام من 0 إلى 9.' }
+  ];
+
+  var TASKS11 = [
+    { id: 'p-what', kind: 'text', cell: 'م1', prompt: 'برنامج PowerPoint مخصص لإنشاء وعرض ماذا؟',
+      accept: ['شرائح', 'الشرائح', 'Slides'], hint: 'PowerPoint لإنشاء وعرض الشرائح Slides.' },
+    { id: 'p-mix', kind: 'text', cell: 'م2', prompt: 'ما العناصر التي يمكن الجمع بينها في عرض PowerPoint؟',
+      accept: ['النصوص والصور والصوت والفيديو', 'نصوص وصور وصوت وفيديو'],
+      acceptContains: true, hint: 'نصوص وصور وصوت وفيديو.' },
+    { id: 'p-show', kind: 'text', cell: 'م3', prompt: 'عرض الشرائح يكون متعاقبًا حركيًا أو ماذا؟',
+      accept: ['تلقائي', 'تلقائيا', 'Automatic'], hint: 'حركي Animation أو تلقائي Automatic.' },
+    { id: 'p-web', kind: 'text', cell: 'م4', prompt: 'من مميزات البرنامج إمكانية نشر العرض التقديمي على شكل ماذا؟',
+      accept: ['صفحة ويب', 'صفحه ويب'], hint: 'يمكن نشره على شكل صفحة ويب.' },
+    { id: 'p-start', kind: 'text', cell: 'م5', prompt: 'ما أول خطوة لتشغيل PowerPoint؟',
+      accept: ['انقر فوق الزر ابدأ', 'الزر ابدأ', 'Start', 'ابدأ'],
+      acceptContains: true, hint: 'الطريقة الأولى تبدأ بالنقر على زر ابدأ Start.' },
+    { id: 'p-prog', kind: 'text', cell: 'م6', prompt: 'بعد قائمة All Programs نختار أي أمر لتشغيل البرنامج؟',
+      accept: ['MS PowerPoint', 'PowerPoint', 'بوربوينت'], hint: 'All Programs ثم MS PowerPoint.' },
+    { id: 'p-draw', kind: 'text', cell: 'م7', prompt: 'هل يمكن رسم خطوط ومربعات وأشكال أخرى على الشرائح؟',
+      accept: ['نعم', 'Yes'], hint: 'من مميزات البرنامج رسم الخطوط والمربعات والأشكال.' },
+    { id: 'p-word', kind: 'text', cell: 'م8', prompt: 'هل يمكن إضافة نصوص من برنامج Word إلى الشرائح؟',
+      accept: ['نعم', 'Yes'], hint: 'يمكن إضافة نصوص من برامج أخرى مثل Word.' }
+  ];
+
+  var TASKS12 = [
+    { id: 'h-groups', kind: 'text', cell: 'م1', prompt: 'كم مجموعة رئيسة يحتوي عليها تبويب الصفحة الرئيسة في PowerPoint؟',
+      accept: ['6', 'ستة', 'ست'], hint: 'المادة: ست مجاميع رئيسة.' },
+    { id: 'h-new', kind: 'text', cell: 'م2', prompt: 'ما الأمر الذي يضيف شريحة جديدة إلى العرض؟',
+      accept: ['New Slide', 'شريحة جديدة'], hint: 'New Slide يضيف شريحة جديدة.' },
+    { id: 'h-layout', kind: 'text', cell: 'م3', prompt: 'ما الأمر الذي يغير تخطيط شريحة معينة؟',
+      accept: ['Layout', 'التخطيط'], hint: 'Layout يغير تخطيط الشريحة.' },
+    { id: 'h-clip', kind: 'text', cell: 'م4', prompt: 'ما أوامر الحافظة في تبويب الصفحة الرئيسة؟',
+      accept: ['قص ونسخ ولصق', 'Cut Copy Paste', 'قص، نسخ، لصق'],
+      acceptContains: true, hint: 'قص Cut ونسخ Copy ولصق Paste.' },
+    { id: 'h-painter', kind: 'text', cell: 'م5', prompt: 'ما وظيفة Format Painter في PowerPoint؟',
+      accept: ['نسخ التنسيق', 'نسخ تنسيق نص محدد ونقله إلى نص آخر'],
+      acceptContains: true, hint: 'ينسخ تنسيق نص وينقله إلى نص آخر.' },
+    { id: 'h-insert', kind: 'text', cell: 'م6', prompt: 'يضم تبويب الصفحة الرئيسة أوامر تنسيق النصوص وإدراج ماذا؟',
+      accept: ['الشرائح والأشكال التلقائية', 'الشرائح والأشكال', 'شرائح وأشكال'],
+      acceptContains: true, hint: 'تنسيق النصوص وإدراج الشرائح والأشكال التلقائية.' }
+  ];
+
+  var TASKS13 = [
+    { id: 'i-tab', kind: 'text', cell: 'م1', prompt: 'ما اسم التبويب الذي يستخدم لإدراج الكائنات في العرض؟',
+      accept: ['إدراج', 'Insert', 'تبويب إدراج'], hint: 'تبويب إدراج Insert.' },
+    { id: 'i-table', kind: 'text', cell: 'م2', prompt: 'لإضافة جدول نبدأ من تبويب إدراج ثم نختار الأمر ماذا؟',
+      accept: ['جدول', 'Table'], hint: 'إدراج ثم جدول Table.' },
+    { id: 'i-fields', kind: 'text', cell: 'م3', prompt: 'في نافذة إدراج جدول، ما الحقلان المطلوب تحديدهما؟',
+      accept: ['عدد الأعمدة وعدد الأسطر', 'عدد الأعمدة والأسطر', 'الأعمدة والأسطر'],
+      acceptContains: true, hint: 'عدد الأعمدة Number of Columns وعدد الأسطر Number of Rows.' },
+    { id: 'i-ok', kind: 'text', cell: 'م4', prompt: 'بعد تحديد الأعمدة والأسطر نضغط أي زر؟',
+      accept: ['موافق', 'OK'], hint: 'زر موافق OK.' },
+    { id: 'i-pic', kind: 'text', cell: 'م5', prompt: 'لإدراج صورة نختار من قائمة إدراج الأمر ماذا؟',
+      accept: ['صورة', 'Picture'], hint: 'إدراج ثم صورة Picture.' },
+    { id: 'i-open', kind: 'text', cell: 'م6', prompt: 'بعد تحديد مكان الصورة واسمها نضغط أي زر؟',
+      accept: ['فتح', 'Open'], hint: 'زر فتح Open.' }
+  ];
+
+  var TASKS14 = [
+    { id: 't-what', kind: 'text', cell: 'م1', prompt: 'ما المقصود بالانتقال بين الشرائح؟',
+      accept: ['الحركة البصرية عند الانتقال من شريحة إلى أخرى', 'الحركة البصرية'],
+      acceptContains: true, hint: 'الحركة البصرية عند الانتقال من شريحة إلى أخرى.' },
+    { id: 't-preview', kind: 'text', cell: 'م2', prompt: 'ما وظيفة مجموعة Preview؟',
+      accept: ['استعراض حركة انتقال الشريحة', 'استعراض الانتقال', 'معاينة'],
+      acceptContains: true, hint: 'استعراض حركة الانتقال قبل الانتقال إلى شريحة أخرى.' },
+    { id: 't-group', kind: 'text', cell: 'م3', prompt: 'ما اسم المجموعة التي نختار منها أحد الانتقالات لتطبيقها على الشريحة المحددة؟',
+      accept: ['Transition to This Slide', 'الانتقال إلى هذه الشريحة'], hint: 'Transition to This Slide.' },
+    { id: 't-effect', kind: 'text', cell: 'م4', prompt: 'ما وظيفة Effect Options؟',
+      accept: ['اختيار تأثير للانتقالة المختارة', 'خيارات التأثير', 'تأثيرات الانتقال'],
+      acceptContains: true, hint: 'اختيار أحد التأثيرات للانتقالة المختارة.' },
+    { id: 't-sound', kind: 'text', cell: 'م5', prompt: 'أي أمر يضيف صوتًا عند الانتقال من شريحة إلى أخرى؟',
+      accept: ['صوت', 'Sound'], hint: 'قائمة صوت Sound.' },
+    { id: 't-duration', kind: 'text', cell: 'م6', prompt: 'أي أمر يتحكم بزمن عرض الشريحة؟',
+      accept: ['Duration', 'المدة', 'زمن العرض'], hint: 'Duration يحدد زمن العرض.' },
+    { id: 't-all', kind: 'text', cell: 'م7', prompt: 'أي أمر يطبق تأثير الانتقال الحالي على كافة الشرائح؟',
+      accept: ['Apply To All', 'تطبيق على الكل'], hint: 'Apply To All.' },
+    { id: 't-click', kind: 'text', cell: 'م8', prompt: 'أي خيار يجعل الانتقال يدويًا بالضغط على الفأرة؟',
+      accept: ['On Mouse Click', 'النقر بالفأرة', 'نقرة الفأرة'], hint: 'On Mouse Click للانتقال اليدوي.' },
+    { id: 't-after', kind: 'text', cell: 'م9', prompt: 'أي خيار يجعل الانتقال تلقائيًا بعد وقت محدد؟',
+      accept: ['After', 'بعد'], hint: 'خيار After يحدد الوقت للانتقال التلقائي.' }
+  ];
+
+  var SESSIONS = { '1': TASKS1, '2': TASKS2, '3': TASKS3, '4': TASKS4, '5': TASKS5, '6': TASKS6, '7': TASKS7, '8': TASKS8, '9': TASKS9, '10': TASKS10, '11': TASKS11, '12': TASKS12, '13': TASKS13, '14': TASKS14, '15': TASKS15 };
 
   root.QZ_SIM = {
     rows: ROWS, tasks: TASKS9, evaluate: evaluate, check: check, norm: norm,
