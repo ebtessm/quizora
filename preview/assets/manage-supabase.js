@@ -55,6 +55,14 @@
       });
     },
 
+    /* صلاحيات الأكواد */
+    code_access_matrix: function (p) {
+      return rpc('qz_code_access_matrix', { p_group: (p && p.group) || 'G1' });
+    },
+    set_code_access: function (p) {
+      return rpc('qz_set_code_access', { p_code: (p && p.code) || '', p_sessions: (p && p.sessions) || [] });
+    },
+
     login: function (p) {
       var mail = p.email || email();
       mail = /@/.test(String(mail)) ? String(mail).trim() : String(mail).trim() + '@talents.app';
