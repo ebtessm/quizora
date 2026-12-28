@@ -1289,7 +1289,7 @@
   }
 
   function feedbackHtml(q, v, sess) {
-    var ok = L.isCorrect(q, v);
+    var ok = (typeof q.correct === 'boolean') ? q.correct : L.isCorrect(q, v);
     var note = q.note ? String(q.note).trim() : '';
     var right = ok ? '' : plainText(L.correctText(q));
     var partial = '';
@@ -1521,7 +1521,8 @@
           var cell = document.getElementById('revC' + r.i);
           if (!cell || !res) return;
           if (!absorbDragAnswer(r.q, res.answer)) r.q.answer = res.answer;
-          var ok = L.isCorrect(r.q, r.v);
+          if (res.note) r.q.note = res.note;
+          var ok = (typeof res.correct === 'boolean') ? res.correct : L.isCorrect(r.q, r.v);
           cell.innerHTML = (ok ? '<span class="rev-ok">✓ صحيحة</span>' : '<span class="rev-no">✗ غير صحيحة</span>') +
             ' — الإجابة الصحيحة: <b>' + esc(L.answerText(r.q, r.q.answer)) + '</b>' +
             (r.q.page ? ' · <span class="muted">' + esc(String(r.q.page)) + '</span>' : '');
@@ -1546,18 +1547,23 @@
       if (!activeTest.revealed) activeTest.revealed = [];
       var q = s.quiz[activeTest.index];
       var i = activeTest.index;
-      function show() {
+      function show(server) {
         activeTest.revealed[i] = true;
+        /* التصحيح من قاعدة البيانات: الدالة ترجع صح/غلط مع الإجابة والملاحظة */
+        if (q && server) {
+          if (typeof server.correct === 'boolean') q.correct = server.correct;
+          if (server.note) q.note = server.note;
+        }
         saveJSON(testKey(), activeTest);
         /* كل الأنواع الستة تمر من هنا عند كشف الإجابة */
-        playFeedback(L.isCorrect(s.quiz[i], activeTest.answers[i]));
+        playFeedback((q && typeof q.correct === 'boolean') ? q.correct : L.isCorrect(s.quiz[i], activeTest.answers[i]));
         render();
       }
       function afterSave() {
         if (q && (q.answer === undefined || q.answer === null) && window.QUIZORA_API && window.QUIZORA_API.revealAnswer) {
           window.QUIZORA_API.revealAnswer(q.id).then(function (r) {
             if (r) { if (!absorbDragAnswer(q, r.answer)) q.answer = r.answer; }
-            show();
+            show(r);
           }, function () { show(); });
           return;
         }

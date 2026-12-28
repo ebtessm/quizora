@@ -18,7 +18,7 @@
     'id', 'group_id', 'day_no', 'phase', 'session_date', 'weekday', 'start_time', 'end_time',
     'subject_id', 'instructor', 'title', 'summary', 'topics_json', 'page_from', 'page_to',
     'pdf_path', 'pdf_page', 'material_available', 'material_file', 'material_name', 'material_size', 'test_minutes', 'timer_enabled', 'open_override',
-    'questions(id,position,body,choices_json,items_json,accepted,question_type:qtype,page_label,note)'
+    'questions(id,position,body,choices_json,items_json,question_type:qtype,page_label)'
   ].join(',');
 
   var TOKEN_KEY = 'quizora-instructor-token';
@@ -170,11 +170,16 @@
         var body = { p_question_id: questionId };
         try { if (S.traineeCode) body.p_code = S.traineeCode(); } catch (e) {}
         try { if (S.traineeName) body.p_name = S.traineeName(); } catch (e) {}
-        return send('POST', 'rpc/qz_reveal_answer', body)
+        return send('POST', 'rpc/qz_answer_check', body)
+          .catch(function () { return send('POST', 'rpc/qz_reveal_answer', body); })
           .then(function (rows) {
             var r = Array.isArray(rows) ? rows[0] : rows;
             if (!r || r.ok === false) return null;
-            return { answer: (r.answer_json === null || r.answer_json === undefined) ? r.answer_index : r.answer_json };
+            return {
+              answer: (r.answer_json === null || r.answer_json === undefined) ? r.answer_index : r.answer_json,
+              correct: (typeof r.correct === 'boolean') ? r.correct : null,
+              note: r.note || null
+            };
           });
       },
 
