@@ -733,7 +733,11 @@
 
     var panel = r.tab === 'test' ? testPanel(s, p) : materialPanel(s, p);
 
-    app.innerHTML = head + exFilesBlock(s) + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
+    app.innerHTML = head + exFilesBlock(s) + '<div id="qzSimSlot"></div>' + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
+    if (window.QZ_SIM && typeof window.QZ_SIM.render === 'function') {
+      var simSlot = document.getElementById('qzSimSlot');
+      if (simSlot) { try { window.QZ_SIM.render(simSlot, s.n); } catch (e) {} }
+    }
     app.style.setProperty('--c1', s.c1);
     app.style.setProperty('--c2', s.c2);
 
