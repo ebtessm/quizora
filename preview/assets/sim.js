@@ -667,7 +667,7 @@
           /* بعد محاولتين: الحل الكامل يتكتب في خانة الإجابة نفسها مع سبب مختصر */
           input.classList.remove('bad');
           input.classList.add('ok');
-          input.value = task.answer;
+          input.value = task.answer || (task.accept && task.accept[0]) || '';
           input.readOnly = true;
           btn.disabled = true;
           fb.className = 'sim-fb hint';
