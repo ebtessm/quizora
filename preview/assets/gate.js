@@ -81,7 +81,8 @@
   function publish(info) {
     window.QUIZORA_TRAINEE = info ? {
       code: info.code, group_id: info.group_id, session_id: info.session_id,
-      full_name: clean(info.full_name), job_title: info.job_title, department: info.department
+      full_name: clean(info.full_name), job_title: info.job_title, department: info.department,
+      sessions: Array.isArray(info.sessions) ? info.sessions.map(Number) : null
     } : null;
   }
 
@@ -185,10 +186,12 @@
             return;
           }
           var holder = clean(res.trainee_name) || 'متدرب';
-          saveCode({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder, sb: 1 });
+          saveCode({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder, sb: 1,
+                     sessions: Array.isArray(res.sessions) ? res.sessions : null });
           setName(holder);
           markUnlocked();
-          publish({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder });
+          publish({ code: res.code || code, group_id: got, session_id: res.session_id, full_name: holder,
+                    sessions: Array.isArray(res.sessions) ? res.sessions : null });
           location.hash = '';
           location.reload();
         }).catch(function () {
@@ -272,6 +275,25 @@
   var info = readCode();
   var grp = pathGroup();
   publish(info);
+  /* تحديث قائمة الجلسات المسموحة من قاعدة البيانات عند كل تحميل */
+  (function () {
+    var c = sbCfg();
+    if (!info || !info.code || !c.url || !c.key) return;
+    fetch(c.url + '/rest/v1/rpc/qz_code_check', {
+      method: 'POST',
+      headers: { 'apikey': c.key, 'Authorization': 'Bearer ' + c.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: info.code })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res || !res.ok) return;
+      var sess = Array.isArray(res.sessions) ? res.sessions.map(Number) : null;
+      if (!sess) return;
+      var next = { code: info.code, group_id: info.group_id, session_id: info.session_id,
+                   full_name: info.full_name, sb: 1, sessions: sess };
+      try { sessionStorage.setItem(CODE_KEY, JSON.stringify(next)); localStorage.setItem(CODE_KEY, JSON.stringify(next)); } catch (e) {}
+      publish(next);
+      if (window.QZ_ACCESS_CHANGED) { try { window.QZ_ACCESS_CHANGED(sess); } catch (e) {} }
+    }).catch(function () {});
+  })();
   if (info && info.code && String((window.QUIZORA_CONFIG || {}).mode || '') === 'supabase') {
     var cc = sbCfg();
     if (cc.url && cc.key) {
