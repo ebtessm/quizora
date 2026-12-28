@@ -771,10 +771,10 @@
      خريطة ثابتة: رقم الجلسة → ملفاتها. الملفات تُرفع في مجلد preview/files/
      ويُضاف سطر لكل ملف. لا تغيير في قاعدة البيانات. */
   var EXFILES = {
-    /* '9': [
-      { name: 'شيت تمرين — دوال الإكسل', file: 'session-9-exercise.xlsx' },
-      { name: 'حل شيت التمرين', file: 'session-9-solution.xlsx' }
-    ] */
+    '9': [
+      { name: 'شيت تمرين — دوال الإكسل', file: 'exercises/s09-exercise.xlsx' },
+      { name: 'حل شيت التمرين', file: 'exercises/s09-solution.xlsx' }
+    ]
   };
   function exFilesBlock(s) {
     var list = EXFILES[String(s.id)] || [];
