@@ -1586,7 +1586,8 @@
     function fillReview(sess, attempt) {
       var box = document.getElementById('reviewList');
       if (!box || !attempt || !Array.isArray(attempt.answers)) return;
-      var rows = sess.quiz.map(function (q, i) {
+      var qs = (Array.isArray(attempt.quiz) && attempt.quiz.length) ? attempt.quiz : sess.quiz;
+      var rows = qs.map(function (q, i) {
         var v = attempt.answers[i];
         var empty = (v === null || v === undefined) || (Array.isArray(v) && v.length === 0) || (typeof v === 'string' && !v.trim());
         return { q: q, i: i, v: v, empty: empty };
@@ -1924,6 +1925,7 @@
       at: new Date().toISOString(),
       seconds: payload.seconds,
       answers: answers,
+      quiz: s.quiz,
       timedOut: !!timedOut,
       name: payload.name,
       pending: true
@@ -1986,7 +1988,8 @@
       ' ' + pad2(when.getHours()) + ':' + pad2(when.getMinutes()));
     lines.push('');
     lines.push('تفصيل الأسئلة:');
-    s.quiz.forEach(function (q, i) {
+    var qsF = (Array.isArray(attempt.quiz) && attempt.quiz.length) ? attempt.quiz : s.quiz;
+    qsF.forEach(function (q, i) {
       var chosen = attempt.answers[i];
       var ok = L.isCorrect(q, chosen);
       lines.push((i + 1) + ') ' + (ok ? 'صحيحة' : 'خطأ') + ' — [' + L.QTYPE_NAMES[L.qType(q)] + '] ' + q.q + ' (' + q.page + ')');
