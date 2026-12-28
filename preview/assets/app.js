@@ -234,11 +234,17 @@
   }
   function nextSessionLine() {
     var t = todayISO();
+    var best = null;
     for (var i = 0; i < C.sessions.length; i++) {
       var s = C.sessions[i];
-      if (s.date >= t) return 'الجلسة القادمة: اليوم ' + s.n + ' — ' + s.weekday + ' ' + arDate(s.date) + ' · ' + s.subjectShort;
+      /* الاختبارات القبلية والبعدية أرقامها سالبة أو فوق 900، ومش محاضرات،
+         وكانت بتظهر كأنها «الجلسة القادمة» لأن ترتيبها بيسبق الجلسات. */
+      if (!(Number(s.n) >= 1 && Number(s.n) <= 99)) continue;
+      if (s.date >= t && (!best || s.date < best.date)) best = s;
     }
-    return 'انتهت جميع الجلسات المجدولة في هذا البرنامج';
+    if (!best) return 'انتهت جميع الجلسات المجدولة في هذا البرنامج';
+    var label = (best.date === t) ? 'جلسة اليوم: اليوم ' : 'الجلسة القادمة: اليوم ';
+    return label + best.n + ' — ' + best.weekday + ' ' + arDate(best.date) + ' · ' + best.subjectShort;
   }
 
   /* ---------- التوجيه ---------- */
@@ -727,7 +733,7 @@
 
     var panel = r.tab === 'test' ? testPanel(s, p) : materialPanel(s, p);
 
-    app.innerHTML = head + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
+    app.innerHTML = head + exFilesBlock(s) + scoreCard(s, p) + '<div class="test-shell" style="max-width:100%">' + panel + '</div>';
     app.style.setProperty('--c1', s.c1);
     app.style.setProperty('--c2', s.c2);
 
@@ -759,6 +765,30 @@
     if (s.pdfPage) frag.push('page=' + encodeURIComponent(s.pdfPage));
     frag.push('zoom=page-fit');
     return s.pdf + '#' + frag.join('&');
+  }
+
+  /* ---------- ملفات التمرين ----------
+     خريطة ثابتة: رقم الجلسة → ملفاتها. الملفات تُرفع في مجلد preview/files/
+     ويُضاف سطر لكل ملف. لا تغيير في قاعدة البيانات. */
+  var EXFILES = {
+    /* '9': [
+      { name: 'شيت تمرين — دوال الإكسل', file: 'session-9-exercise.xlsx' },
+      { name: 'حل شيت التمرين', file: 'session-9-solution.xlsx' }
+    ] */
+  };
+  function exFilesBlock(s) {
+    var list = EXFILES[String(s.id)] || [];
+    if (!list.length) return '';
+    var base = String(window.QUIZORA_ROOT || '');
+    var rows = list.map(function (f) {
+      return '<a class="btn btn-quiet btn-sm" href="' + escAttr(base + 'files/' + f.file) + '" download>' +
+        (I.book || '') + ' ' + esc(f.name) + '</a>';
+    }).join('');
+    return '<section class="panel" style="max-width:100%;margin:0 0 14px">' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">' +
+      '<strong style="font-size:14px">ملفات التمرين</strong>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' + rows + '</div>' +
+      '</div></section>';
   }
 
   /* ---------- المادة ---------- */
