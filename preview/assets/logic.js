@@ -203,6 +203,9 @@
   }
 
   function correctText(q) {
+    /* نص المفتاح الجاهز من السيرفر (كل الأنواع) — بيمنع «لم يجب» المضلّلة */
+    if (q && q.keyMissing) return 'مفتاح هذا السؤال غير مسجل في بنك الأسئلة — بلّغي المدربة';
+    if (q && q.keyText) return String(q.keyText);
     var t = qType(q);
     if (t === 'drag') {
       return (q.items || []).map(function (it) { return it.t + ' ← ' + (q.groups[it.g] || ''); }).join(' · ');
